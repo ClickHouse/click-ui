@@ -90,6 +90,8 @@ import Folder_Closed from '../Folder-Closed';
 import Folder_Open from '../Folder-Open';
 import Gear from '../Gear';
 import Gift from '../Gift';
+import Git_Branch from '../Git-Branch';
+import Git_Branch_Plus from '../Git-Branch-Plus';
 import Git_Merge from '../Git-Merge';
 import Globe from '../Globe';
 import Grid_Dots from '../Grid-Dots';
@@ -271,6 +273,8 @@ const IconsDark: Record<IconName, ComponentType<SVGAssetProps>> = {
   'folder-open': Folder_Open,
   gear: Gear,
   gift: Gift,
+  'git-branch': Git_Branch,
+  'git-branch-plus': Git_Branch_Plus,
   'git-merge': Git_Merge,
   globe: Globe,
   'grid-dots': Grid_Dots,
