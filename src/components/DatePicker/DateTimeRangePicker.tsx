@@ -244,6 +244,7 @@ interface GetClickedDayDateTimeArgs {
   day: Date;
   existingDate: Date | undefined;
   isFutureDisabled: boolean;
+  shouldShowSeconds: boolean;
   timezone: Timezone;
 }
 
@@ -255,6 +256,7 @@ const getClickedDayDateTime = ({
   day,
   existingDate,
   isFutureDisabled,
+  shouldShowSeconds,
   timezone,
 }: GetClickedDayDateTimeArgs): Date => {
   const dateTime = new Date(day);
@@ -275,7 +277,9 @@ const getClickedDayDateTime = ({
     );
   }
 
+  // Hidden seconds would put a start clamped later than an end clamped in the same shown minute
   const now = new Date();
+  now.setSeconds(shouldShowSeconds ? now.getSeconds() : 0, 0);
   if (isFutureDisabled && dateTime > now) {
     return now;
   }
@@ -290,6 +294,7 @@ interface CalendarProps {
   futureStartDatesDisabled: boolean;
   maxRangeLength: number;
   setSelectedDate: SetSelectedDate;
+  shouldShowSeconds: boolean;
   startDate?: Date;
   endDate?: Date;
   timezone: Timezone;
@@ -302,6 +307,7 @@ const Calendar = ({
   futureStartDatesDisabled,
   maxRangeLength,
   setSelectedDate,
+  shouldShowSeconds,
   startDate,
   endDate,
   timezone,
@@ -407,6 +413,7 @@ const Calendar = ({
               isFutureDisabled:
                 futureDatesDisabled ||
                 (futureStartDatesDisabled && calendarType === 'startDate'),
+              shouldShowSeconds,
               timezone,
             });
 
@@ -587,7 +594,11 @@ interface DoesTimeStringShowDateArgs {
   timeString: string;
 }
 
-// An hour up to 12 is read with the am/pm toggle, which follows the date
+// 00 and 13–23 exist only on the 24-hour clock; other hours are read with the am/pm toggle
+const isTwentyFourHourOnly = (timeString: string, hour: number): boolean => {
+  return hour > 12 || timeString.trim().split(':')[0] === '00';
+};
+
 const doesTimeStringShowDate = ({
   date,
   shouldShowSeconds,
@@ -599,7 +610,9 @@ const doesTimeStringShowDate = ({
   }
 
   const hour = parsedDate.hour();
-  const doesHourMatch = hour > 12 ? hour === date.hour() : hour % 12 === date.hour() % 12;
+  const doesHourMatch = isTwentyFourHourOnly(timeString, hour)
+    ? hour === date.hour()
+    : hour % 12 === date.hour() % 12;
 
   return (
     doesHourMatch &&
@@ -688,9 +701,10 @@ const TimeInput = ({ date, setDate, shouldShowSeconds, timezone }: TimeInputProp
       setDateIsValid(true);
 
       const parsedHour = parsedDate.hour();
-      // Up to 12, the hour is on the 12-hour clock of the selected meridiem: 12 am is midnight
-      const hour =
-        parsedHour > 12 ? parsedHour : (parsedHour % 12) + (meridiem === 'pm' ? 12 : 0);
+      // On the 12-hour clock, 12 am is midnight
+      const hour = isTwentyFourHourOnly(trimmedTime, parsedHour)
+        ? parsedHour
+        : (parsedHour % 12) + (meridiem === 'pm' ? 12 : 0);
 
       const newDate = shouldShowSeconds
         ? dayjsDate
@@ -896,6 +910,7 @@ const TabbedCalendar = ({
               futureStartDatesDisabled={futureStartDatesDisabled}
               maxRangeLength={maxRangeLength}
               setSelectedDate={setSelectedDate}
+              shouldShowSeconds={shouldShowSeconds}
               startDate={startDate}
               timezone={timezone}
             />
@@ -922,6 +937,7 @@ const TabbedCalendar = ({
               futureStartDatesDisabled={futureStartDatesDisabled}
               maxRangeLength={maxRangeLength}
               setSelectedDate={setSelectedDate}
+              shouldShowSeconds={shouldShowSeconds}
               startDate={startDate}
               timezone={timezone}
             />
