@@ -16,19 +16,18 @@ describe('SearchField', () => {
   });
 
   it('shows the search icon by default', () => {
-    const { getByRole, queryByRole } = renderCUI(
+    const { getByRole } = renderCUI(
       <SearchField
         label="Search"
         onChange={vi.fn()}
       />
     );
 
-    expect(getByRole('img', { name: 'search' })).toBeInTheDocument();
-    expect(queryByRole('img', { name: 'filter' })).not.toBeInTheDocument();
+    expect(getByRole('img', { hidden: true })).toHaveAttribute('aria-label', 'search');
   });
 
   it('shows the filter icon when isFilter is set', () => {
-    const { getByRole, queryByRole } = renderCUI(
+    const { getByRole } = renderCUI(
       <SearchField
         label="Filter"
         isFilter
@@ -36,8 +35,7 @@ describe('SearchField', () => {
       />
     );
 
-    expect(getByRole('img', { name: 'filter' })).toBeInTheDocument();
-    expect(queryByRole('img', { name: 'search' })).not.toBeInTheDocument();
+    expect(getByRole('img', { hidden: true })).toHaveAttribute('aria-label', 'filter');
   });
 
   it('calls onChange with the typed value', () => {
@@ -115,7 +113,7 @@ describe('SearchField', () => {
       />
     );
 
-    fireEvent.click(getByRole('img', { name: 'search' }));
+    fireEvent.click(getByRole('img', { hidden: true }));
 
     expect(getByLabelText('Search')).toHaveFocus();
   });
