@@ -1,9 +1,8 @@
 /* Design tokens use camelCase segments (e.g. genericMenu). */
 /* stylelint-disable custom-property-pattern */
 
-/* PopoverTrigger / PopoverContent = styled(RadixPopover.Trigger/Content). These
-   wrap the raw Radix primitives (no CSS Module base), so the classes apply
-   directly with no cascade competition. */
+/* Applied to UI SDK's PopoverTrigger / PopoverContent parts, which carry no
+   classes of their own, so there is no cascade competition. */
 .popover-trigger {
   /* stylelint-disable-next-line plugin/no-unsupported-browser-features -- the original styled-components used this width; preserved for byte-for-byte parity. */
   width: fit-content;

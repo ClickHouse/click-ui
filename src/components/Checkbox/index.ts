@@ -1,2 +1,7 @@
 export { Checkbox } from './Checkbox';
-export type { CheckboxVariants, CheckboxProps } from './Checkbox.types';
+export type {
+  CheckboxChangeDetails,
+  CheckboxProps,
+  CheckboxVariants,
+  CheckedState,
+} from './Checkbox.types';

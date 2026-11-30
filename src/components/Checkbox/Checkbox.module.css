@@ -4,6 +4,9 @@
    FormRoot's `align-items: flex-start` regardless of stylesheet insertion
    order between CSS Modules and the runtime-injected styled-components. */
 .wrapper.wrapper {
+  /* Positions UI SDK's hidden form input, which is absolutely placed, so it
+     stays inside the control and scrolls with it. */
+  position: relative;
   /* stylelint-disable-next-line plugin/no-unsupported-browser-features -- `fit-content`
      keyword on `max-width` is widely supported on evergreen browsers; the original
      styled-components rule used the same value. */
@@ -103,8 +106,8 @@
   outline-offset: 2px;
 }
 
-.checkinput[data-state='checked'],
-.checkinput[data-state='indeterminate'] {
+.checkinput[data-checked],
+.checkinput[data-indeterminate] {
   border-color: var(--checkbox-stroke-active);
   background: var(--checkbox-bg-active);
 }
@@ -119,8 +122,8 @@
   cursor: not-allowed;
 }
 
-.checkinput[data-disabled][data-state='checked'],
-.checkinput[data-disabled][data-state='indeterminate'] {
+.checkinput[data-disabled][data-checked],
+.checkinput[data-disabled][data-indeterminate] {
   border-color: var(--click-checkbox-color-stroke-disabled);
   background: var(--click-checkbox-color-background-disabled);
 }

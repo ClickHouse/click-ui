@@ -12,7 +12,14 @@ import { renderCUI } from '@/utils/test-utils';
 describe('Icon', () => {
   // Names outside IconName are the whole point here, so cast at the boundary
   // the same way an untyped (JS) consumer would reach this code path.
-  const renderIcon = (name: string) => renderCUI(<Icon name={name as ImageName} />);
+  // Labelled, because an unlabelled icon is decorative and has no role to query.
+  const renderIcon = (name: string) =>
+    renderCUI(
+      <Icon
+        name={name as ImageName}
+        aria-label="Test icon"
+      />
+    );
 
   let warn: ReturnType<typeof vi.spyOn>;
 
@@ -61,9 +68,82 @@ describe('Icon', () => {
     expect(queryByRole('img')).not.toBeInTheDocument();
   });
 
-  it('labels the icon with the resolved name, not the deprecated one', () => {
-    const { getByRole } = renderIcon('share-arrow');
-    expect(getByRole('img')).toHaveAttribute('aria-label', 'share');
+  describe('accessible name', () => {
+    it('is decorative by default: aria-hidden, no role, no token-name label', () => {
+      const { container, queryByRole } = renderCUI(<Icon name="share" />);
+      const svg = container.querySelector('svg');
+      expect(queryByRole('img')).not.toBeInTheDocument();
+      expect(svg).toHaveAttribute('aria-hidden', 'true');
+      expect(svg).not.toHaveAttribute('role');
+      expect(svg).not.toHaveAttribute('aria-label');
+    });
+
+    it('is exposed as an image named by aria-label', () => {
+      const { getByRole } = renderCUI(
+        <Icon
+          name="share"
+          aria-label="Share"
+        />
+      );
+      const img = getByRole('img', { name: 'Share' });
+      expect(img).not.toHaveAttribute('aria-hidden');
+    });
+
+    it('is exposed as an image named by aria-labelledby', () => {
+      const { getByRole } = renderCUI(
+        <>
+          <span id="icon-name">Shared with you</span>
+          <Icon
+            name="share"
+            aria-labelledby="icon-name"
+          />
+        </>
+      );
+      expect(getByRole('img', { name: 'Shared with you' })).not.toHaveAttribute(
+        'aria-label'
+      );
+    });
+
+    it('is exposed as an image named by title', () => {
+      const { getByRole } = renderCUI(
+        <Icon
+          name="share"
+          title="Share"
+        />
+      );
+      expect(getByRole('img', { name: 'Share' })).toBeInTheDocument();
+    });
+
+    it('stays hidden when aria-hidden is passed along with a label', () => {
+      const { queryByRole, container } = renderCUI(
+        <Icon
+          name="share"
+          aria-hidden
+          aria-label="Share"
+        />
+      );
+      expect(queryByRole('img')).not.toBeInTheDocument();
+      expect(container.querySelector('svg')).not.toHaveAttribute('aria-label');
+    });
+
+    it.each(['c#', 'visa', 'united-states'])(
+      'applies the same default to the %s asset (logo, payment, flag)',
+      name => {
+        const { container, queryByRole } = renderCUI(<Icon name={name as ImageName} />);
+        expect(queryByRole('img')).not.toBeInTheDocument();
+        expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+      }
+    );
+
+    it('names a logo only with the label it is given', () => {
+      const { getByRole } = renderCUI(
+        <Icon
+          name="clickhouse"
+          aria-label="ClickHouse"
+        />
+      );
+      expect(getByRole('img', { name: 'ClickHouse' })).toBeInTheDocument();
+    });
   });
 
   // Regression (CUI inline-nesting fix): an icon is inline content, so its
@@ -75,7 +155,10 @@ describe('Icon', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const { getByRole } = renderCUI(
       <p>
-        <Icon name="share" />
+        <Icon
+          name="share"
+          aria-label="Share"
+        />
       </p>
     );
 

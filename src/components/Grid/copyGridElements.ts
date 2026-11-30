@@ -10,7 +10,7 @@ interface CopyGridElementsProps {
   columnCount: number;
   rowStart?: number;
   focus: SelectionFocus;
-  outerRef: RefObject<HTMLDivElement>;
+  outerRef: RefObject<HTMLDivElement | null>;
 }
 
 const addCellToRow = (

@@ -1,4 +1,14 @@
-import * as RadixDialog from '@radix-ui/react-dialog';
+import {
+  createDialogController,
+  Dialog as SdkDialog,
+  DialogBackdrop,
+  DialogClose as SdkDialogClose,
+  DialogContent as SdkDialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger as SdkDialogTrigger,
+} from '@ui-sdk/react/dialog';
+import { isValidElement, useMemo, useRef } from 'react';
 import { Button, ButtonProps } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { Spacer } from '@/components/Spacer';
@@ -6,10 +16,52 @@ import { CrossButton } from '@/components/CrossButton';
 import { cn, cva } from '@/lib/cva';
 import { DialogContentProps, DialogProps, DialogTriggerProps } from './Dialog.types';
 import { useResolvedPortalContainer } from '@/providers/PortalContext';
+import {
+  allowsDismissal,
+  DialogCompatContext,
+  DialogDismissHandlers,
+  DialogEscapeListener,
+  renderAsChild,
+  useDialogDismissHandlers,
+  useDialogFocusProps,
+  useDialogModal,
+} from './dialogCompat';
 import styles from './Dialog.module.css';
 
-export const Dialog = ({ children, ...props }: DialogProps) => {
-  return <RadixDialog.Root {...props}>{children}</RadixDialog.Root>;
+export const Dialog = ({
+  children,
+  modal = true,
+  onOpenChange,
+  ...props
+}: DialogProps) => {
+  const dismissHandlers = useRef<DialogDismissHandlers>({});
+  const controller = useMemo(() => createDialogController(), []);
+  const context = useMemo(
+    () => ({ modal, dismissHandlers, controller }),
+    [modal, controller]
+  );
+
+  return (
+    <SdkDialog
+      {...props}
+      controller={controller}
+      modal={modal}
+      // Radix closed non-modal dialogs on an outside press too; the content's
+      // dismissal callbacks decide whether the close goes ahead.
+      closeOnOutsidePress
+      onOpenChange={(open, details) => {
+        if (!open && !allowsDismissal(details, dismissHandlers.current)) {
+          details.cancel();
+          return;
+        }
+        onOpenChange?.(open, details);
+      }}
+    >
+      <DialogCompatContext.Provider value={context}>
+        {children}
+      </DialogCompatContext.Provider>
+    </SdkDialog>
+  );
 };
 
 const DialogTrigger = ({
@@ -18,14 +70,23 @@ const DialogTrigger = ({
   className,
   ...props
 }: DialogTriggerProps) => {
+  if (asChild && isValidElement<Record<string, unknown>>(children)) {
+    return (
+      <SdkDialogTrigger
+        {...props}
+        className={className}
+        render={renderAsChild(children)}
+      />
+    );
+  }
+
   return (
-    <RadixDialog.Trigger
-      asChild={asChild}
-      className={asChild ? className : cn(styles.trigger, className)}
+    <SdkDialogTrigger
       {...props}
+      className={cn(styles.trigger, className)}
     >
       {children}
-    </RadixDialog.Trigger>
+    </SdkDialogTrigger>
   );
 };
 
@@ -33,13 +94,15 @@ DialogTrigger.displayName = 'DialogTrigger';
 Dialog.Trigger = DialogTrigger;
 
 const DialogClose = ({ label = 'Close', type = 'secondary', ...props }: ButtonProps) => (
-  <RadixDialog.Close asChild>
-    <Button
-      type={type}
-      label={label}
-      {...props}
-    />
-  </RadixDialog.Close>
+  <SdkDialogClose
+    render={renderAsChild(
+      <Button
+        type={type}
+        label={label}
+        {...props}
+      />
+    )}
+  />
 );
 
 DialogClose.displayName = 'DialogClose';
@@ -62,14 +125,21 @@ const titleAreaVariants = cva(styles['title-area'], {
 });
 
 const CloseButton = ({ onClose }: { onClose?: () => void }) => (
-  <RadixDialog.Close asChild>
-    <CrossButton onClick={onClose}>
-      <Icon
-        name="cross"
-        size="lg"
-      />
-    </CrossButton>
-  </RadixDialog.Close>
+  <SdkDialogClose
+    render={renderAsChild(
+      <CrossButton
+        aria-label="Close"
+        data-testid="click-dialog-close"
+        onClick={onClose}
+      >
+        <Icon
+          name="cross"
+          size="lg"
+          aria-hidden
+        />
+      </CrossButton>
+    )}
+  />
 );
 
 const DialogContent = ({
@@ -83,52 +153,63 @@ const DialogContent = ({
   showOverlay = true,
   reducePadding = false,
   className,
+  onEscapeKeyDown,
+  onPointerDownOutside,
+  onInteractOutside,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Radix-only prop with no UI SDK equivalent; kept off the DOM
+  onFocusOutside: _onFocusOutside,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Radix-only prop with no UI SDK equivalent; kept off the DOM
+  asChild: _asChild,
   ...props
 }: DialogContentProps) => {
   const portalContainer = useResolvedPortalContainer(container);
+  const modal = useDialogModal();
+  const contentRef = useRef<HTMLDivElement>(null);
+  const focusProps = useDialogFocusProps(contentRef, {
+    onOpenAutoFocus,
+    onCloseAutoFocus,
+  });
+  useDialogDismissHandlers({ onEscapeKeyDown, onPointerDownOutside, onInteractOutside });
 
   return (
-    <RadixDialog.Portal
-      forceMount={forceMount}
-      container={portalContainer}
-    >
-      {showOverlay && <RadixDialog.Overlay className={styles.overlay} />}
-      <RadixDialog.Content
+    <>
+      {showOverlay && modal && <DialogBackdrop className={styles.overlay} />}
+      <SdkDialogContent
         data-testid="click-dialog-contentarea"
         {...props}
+        {...focusProps}
+        ref={contentRef}
+        container={portalContainer}
+        keepMounted={forceMount}
         className={cn(contentAreaVariants({ reducePadding }), className)}
       >
+        <DialogEscapeListener />
         {(title || showClose) && (
           <>
             <div className={cn(titleAreaVariants({ onlyClose: !!showClose && !title }))}>
               {title && (
-                <RadixDialog.Title
+                <DialogTitle
                   data-testid="click-dialog-title"
                   className={styles.title}
                 >
                   {title}
-                </RadixDialog.Title>
+                </DialogTitle>
               )}
-              {showClose && (
-                <CloseButton
-                  data-testid="click-dialog-close"
-                  onClose={onClose}
-                />
-              )}
+              {showClose && <CloseButton onClose={onClose} />}
             </div>
             <Spacer size="sm" />
           </>
         )}
-        {description ? (
-          <RadixDialog.Description className={styles.description}>
+        {description && (
+          <DialogDescription className={styles.description}>
             {description}
-          </RadixDialog.Description>
-        ) : (
-          <RadixDialog.Description hidden />
+          </DialogDescription>
         )}
         {children}
-      </RadixDialog.Content>
-    </RadixDialog.Portal>
+      </SdkDialogContent>
+    </>
   );
 };
 

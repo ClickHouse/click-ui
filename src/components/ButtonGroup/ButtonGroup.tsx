@@ -1,5 +1,6 @@
 import { forwardRef, useCallback, useState } from 'react';
 import { Icon } from '@/components/Icon';
+import { getIconLabel, useDevWarning } from '@/components/Icon/iconLabel';
 import { cn, cva } from '@/lib/cva';
 import { ButtonGroupProps, SelectionValue } from './ButtonGroup.types';
 import styles from './ButtonGroup.module.css';
@@ -114,6 +115,27 @@ export const ButtonGroup = forwardRef<HTMLDivElement, ButtonGroupProps>(
       [currentSelection, multiple, isControlled, onClick]
     );
 
+    // An icon-only option needs a name of its own; its icon's token name, as
+    // words, is only a last resort.
+    const unnamedIcons = iconOnly
+      ? options
+          .filter(
+            option =>
+              option.icon &&
+              !option['aria-label'] &&
+              !option['aria-labelledby'] &&
+              !option.title
+          )
+          .map(option => `"${option.icon}"`)
+          .join(', ')
+      : '';
+
+    useDevWarning(
+      unnamedIcons
+        ? `ButtonGroup: icon-only options have no accessible name (${unnamedIcons}). Pass \`aria-label\` on each option; falling back to the icon name.`
+        : undefined
+    );
+
     const buttons = options.map(
       ({
         value,
@@ -124,6 +146,12 @@ export const ButtonGroup = forwardRef<HTMLDivElement, ButtonGroupProps>(
         ...buttonProps
       }) => {
         const isActive = isValueSelected(value, currentSelection);
+        const needsFallbackLabel =
+          iconOnly &&
+          !!icon &&
+          !ariaLabel &&
+          !buttonProps['aria-labelledby'] &&
+          !buttonProps.title;
 
         return (
           <button
@@ -133,7 +161,7 @@ export const ButtonGroup = forwardRef<HTMLDivElement, ButtonGroupProps>(
             aria-pressed={isActive}
             onClick={() => onButtonGroupClickCommonHandler(value)}
             {...buttonProps}
-            aria-label={ariaLabel ?? (iconOnly && icon ? icon.toString() : undefined)}
+            aria-label={needsFallbackLabel ? getIconLabel(icon) : ariaLabel}
           >
             {iconOnly && icon ? (
               <span
@@ -145,7 +173,6 @@ export const ButtonGroup = forwardRef<HTMLDivElement, ButtonGroupProps>(
                 <Icon
                   name={icon}
                   size="sm"
-                  aria-hidden
                 />
               </span>
             ) : (

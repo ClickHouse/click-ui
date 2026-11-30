@@ -1,4 +1,5 @@
 import { fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { FileTabs, FileTabStatusType } from '@/components/FileTabs';
 import { renderCUI } from '@/utils/test-utils';
@@ -94,6 +95,100 @@ describe('FileTabs', () => {
 
         expect(indicator).toHaveAttribute('data-indicator', 'warning');
       });
+    });
+  });
+
+  describe('accessibility', () => {
+    it('names each tab by its text and marks the selected one', () => {
+      const { getByRole, getAllByRole } = renderTabs({ selectedIndex: 1 });
+
+      expect(getByRole('tab', { name: 'Tab 1 value-tab2' })).toHaveAttribute(
+        'aria-selected',
+        'true'
+      );
+      expect(getByRole('tab', { name: 'Tab 0 value-tab1' })).toHaveAttribute(
+        'aria-selected',
+        'false'
+      );
+      expect(getAllByRole('tab', { selected: true })).toHaveLength(1);
+    });
+
+    it('is a single Tab stop on the selected tab, with no positive tabindex', () => {
+      const { getAllByRole } = renderTabs({ selectedIndex: 1 });
+
+      expect(getAllByRole('tab').map(tab => tab.getAttribute('tabindex'))).toEqual([
+        '-1',
+        '0',
+        '-1',
+      ]);
+    });
+
+    it('puts the Tab stop on the first tab when nothing is selected', () => {
+      const { getAllByRole } = renderTabs({});
+
+      expect(getAllByRole('tab').map(tab => tab.getAttribute('tabindex'))).toEqual([
+        '0',
+        '-1',
+        '-1',
+      ]);
+    });
+
+    it('moves focus between tabs with the arrow keys, Home and End', async () => {
+      const { getAllByRole } = renderTabs({ selectedIndex: 0 });
+      const [first, second, third] = getAllByRole('tab');
+
+      first.focus();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(second).toHaveFocus();
+      await userEvent.keyboard('{End}');
+      expect(third).toHaveFocus();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(first).toHaveFocus();
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(third).toHaveFocus();
+      await userEvent.keyboard('{Home}');
+      expect(first).toHaveFocus();
+      expect(onSelect).not.toHaveBeenCalled();
+    });
+
+    it('selects the focused tab with Enter and with Space', async () => {
+      const { getAllByRole } = renderTabs({ selectedIndex: 0 });
+
+      getAllByRole('tab')[1].focus();
+      await userEvent.keyboard('{Enter}');
+      expect(onSelect).toHaveBeenLastCalledWith(1);
+
+      getAllByRole('tab')[2].focus();
+      await userEvent.keyboard(' ');
+      expect(onSelect).toHaveBeenLastCalledWith(2);
+    });
+
+    it('closes the focused tab with Delete', async () => {
+      const { getAllByRole } = renderTabs({ selectedIndex: 0 });
+
+      getAllByRole('tab')[1].focus();
+      await userEvent.keyboard('{Delete}');
+
+      expect(onClose).toHaveBeenCalledWith(1);
+    });
+
+    it('names each close button after its tab and keeps its icon decorative', () => {
+      const { getByRole, queryByRole } = renderTabs({});
+
+      const close = getByRole('button', { name: 'Close Tab 0 value-tab1' });
+      expect(close.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+      expect(queryByRole('button', { name: 'cross' })).not.toBeInTheDocument();
+      expect(queryByRole('img')).not.toBeInTheDocument();
+    });
+
+    it('closes without selecting when Enter is pressed on the close button', async () => {
+      const { getByRole } = renderTabs({});
+
+      getByRole('button', { name: 'Close Tab 2 value-tab3' }).focus();
+      await userEvent.keyboard('{Enter}');
+
+      expect(onClose).toHaveBeenCalledWith(2);
+      expect(onSelect).not.toHaveBeenCalled();
     });
   });
 });

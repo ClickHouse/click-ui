@@ -57,6 +57,13 @@
   padding-inline: var(--click-dialog-space-x);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .overlay,
+  .content {
+    animation: none;
+  }
+}
+
 .content_reduce-padding {
   padding-block: var(--sizes-4);
   padding-inline: var(--sizes-4);

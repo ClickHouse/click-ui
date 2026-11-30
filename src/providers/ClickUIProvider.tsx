@@ -1,15 +1,12 @@
 'use client';
 
-import {
-  Provider as TooltipProvider,
-  TooltipProviderProps,
-} from '@radix-ui/react-tooltip';
+import { TooltipConfigContext } from '@/components/Tooltip/TooltipConfigContext';
 import { ToastProvider } from '@/components/Toast/Toast';
 import type { ToastProviderProps } from '@/components/Toast/Toast.types';
 import { THEMES, themes } from '@/theme/theme.core';
 import type { ThemeName } from '@/theme/theme.types';
 import { ThemeContext } from '@/theme/ThemeContext';
-import { ReactNode, useEffect } from 'react';
+import { ReactNode, useEffect, useMemo } from 'react';
 import { setRootThemeAttribute, removeRootThemeAttribute } from '@/utils/dom';
 import { CUI_THEME_STORAGE_KEY } from '@/utils/localStorage';
 import { isValidThemeName, getFallbackThemeName } from '@/theme/theme.utils';
@@ -18,9 +15,22 @@ import '@/theme/styles/tokens-light.css';
 import '@/theme/styles/tokens-dark.css';
 import '@/theme/styles/global.css';
 
+interface TooltipProviderConfig {
+  /** Milliseconds the pointer rests on a trigger before its tooltip opens. */
+  delayDuration?: number;
+  /**
+   * @deprecated No effect. Moving between tooltips without the delay is handled by the tooltips themselves.
+   */
+  skipDelayDuration?: number;
+  /**
+   * @deprecated No effect. Tooltip content always stays open while the pointer is over it.
+   */
+  disableHoverableContent?: boolean;
+}
+
 interface Props {
   config?: {
-    tooltip?: Omit<TooltipProviderProps, 'children'>;
+    tooltip?: TooltipProviderConfig;
     toast?: Omit<ToastProviderProps, 'children'>;
   };
   theme: ThemeName;
@@ -37,6 +47,8 @@ export const ClickUIProvider = ({
   storageKey = CUI_THEME_STORAGE_KEY,
 }: Props) => {
   const { toast = {}, tooltip = {} } = config;
+  const { delayDuration } = tooltip;
+  const tooltipConfig = useMemo(() => ({ delayDuration }), [delayDuration]);
   const hasValidTheme = isValidThemeName(theme);
   const safeTheme = getFallbackThemeName(theme);
 
@@ -71,7 +83,9 @@ export const ClickUIProvider = ({
   return (
     <ThemeContext.Provider value={themes[safeTheme]}>
       <ToastProvider {...toast}>
-        <TooltipProvider {...tooltip}>{children}</TooltipProvider>
+        <TooltipConfigContext.Provider value={tooltipConfig}>
+          {children}
+        </TooltipConfigContext.Provider>
       </ToastProvider>
     </ThemeContext.Provider>
   );

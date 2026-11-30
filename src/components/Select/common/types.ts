@@ -1,7 +1,6 @@
 import { HTMLAttributes, KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import type { HorizontalDirection } from '@/types';
 import type { ImageName } from '@/components/Icon/Icon.types';
-import { PopoverProps } from '@radix-ui/react-popover';
 
 export interface NoAvailableOptionsFactoryProps {
   search: string;
@@ -81,9 +80,18 @@ type SelectChildrenType = {
 
 export type SelectionType = 'custom' | 'default';
 
+/** The popover root props the select types have always exposed. */
+interface SelectPopoverProps {
+  children?: ReactNode;
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  modal?: boolean;
+}
+
 interface InternalSelectProps
   extends
-    PopoverProps,
+    SelectPopoverProps,
     Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'dir' | 'onSelect' | 'children'> {
   onChange: (selectedValues: string[]) => void;
   onOpenChange: (open: boolean) => void;

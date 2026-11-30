@@ -3,7 +3,7 @@ import {
   ConfirmationDialog,
   ConfirmationDialogProps,
 } from '@/components/ConfirmationDialog';
-import { fireEvent } from '@testing-library/dom';
+import { fireEvent, waitFor } from '@testing-library/dom';
 
 describe('Dialog Component', () => {
   const renderDialog = (
@@ -141,8 +141,53 @@ describe('Dialog Component', () => {
     expect(document.activeElement).toBe(confirmButton);
   });
 
+  it('keeps focus on the confirm button after the dialog settles', async () => {
+    const { getByTestId } = renderDialog({ open: true });
+    const confirmButton = getByTestId('confirm-action-button');
+
+    // UI SDK moves focus into the dialog after it mounts; it must pick the
+    // primary action, not the first focusable element.
+    await new Promise(resolve => setTimeout(resolve, 50));
+    await waitFor(() => expect(document.activeElement).toBe(confirmButton));
+  });
+
+  it.each([['loading'], ['disabled']] as const)(
+    'focuses the cancel button when the confirm button is %s',
+    async state => {
+      const { getByTestId } = renderCUI(
+        <ConfirmationDialog
+          open
+          title="Dialog Title"
+          message="Are you sure you want to proceed?"
+          {...{ [state]: true }}
+        />
+      );
+
+      await new Promise(resolve => setTimeout(resolve, 50));
+      await waitFor(() => expect(getByTestId('cancel-action-button')).toHaveFocus());
+      expect(getByTestId('confirm-action-button')).toBeDisabled();
+    }
+  );
+
   it('does not focus when dialog is closed', () => {
     const { queryByTestId } = renderDialog({ open: false });
     expect(queryByTestId('confirm-action-button')).toBeNull();
+  });
+
+  it('calls onCancel when Escape is pressed', () => {
+    const onCancel = vi.fn();
+    const { getByRole } = renderDialog({ open: true, onCancel });
+
+    fireEvent.keyDown(getByRole('dialog'), { key: 'Escape' });
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('names the dialog from its title', () => {
+    const { getByRole } = renderDialog({ title: 'Delete table', open: true });
+
+    expect(getByRole('dialog', { name: 'Delete table' })).toHaveAttribute(
+      'aria-modal',
+      'true'
+    );
   });
 });

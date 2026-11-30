@@ -1,3 +1,4 @@
+import { polymorphicForwardRef } from '@/lib/polymorphicForwardRef';
 import {
   ComponentProps,
   ComponentPropsWithRef,
@@ -81,7 +82,7 @@ const SidebarItemWrapperRender = <T extends ElementType = 'div'>(
   );
 };
 
-export const SidebarItemWrapper: SidebarItemWrapperComponent = forwardRef(
+export const SidebarItemWrapper: SidebarItemWrapperComponent = polymorphicForwardRef(
   SidebarItemWrapperRender
 );
 

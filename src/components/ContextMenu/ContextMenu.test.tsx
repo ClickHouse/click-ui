@@ -1,7 +1,7 @@
 import { fireEvent, waitFor } from '@testing-library/react';
-import { ContextMenuProps } from '@radix-ui/react-context-menu';
 import userEvent from '@testing-library/user-event';
 import { ContextMenu } from '@/components/ContextMenu';
+import type { ContextMenuProps } from '@/components/ContextMenu';
 import { renderCUI } from '@/utils/test-utils';
 
 interface Props extends ContextMenuProps {
@@ -176,5 +176,56 @@ describe('ContextMenu', () => {
 
     expect(defaultItem).not.toBeNull();
     expect(dangerItem).not.toBeNull();
+  });
+
+  it.each([
+    ['Enter', '{Enter}'],
+    ['Space', ' '],
+  ])('runs an item onClick and onSelect once when %s activates it', async (_, key) => {
+    const onClick = vi.fn();
+    const onSelect = vi.fn();
+    const { getByText, getByRole, queryByRole } = renderCUI(
+      <ContextMenu>
+        <ContextMenu.Trigger>
+          <div>ContextMenu Trigger</div>
+        </ContextMenu.Trigger>
+        <ContextMenu.Content>
+          <ContextMenu.Item
+            onClick={onClick}
+            onSelect={onSelect}
+          >
+            Rename
+          </ContextMenu.Item>
+        </ContextMenu.Content>
+      </ContextMenu>
+    );
+
+    fireEvent.contextMenu(getByText('ContextMenu Trigger'));
+    // A context menu opens with focus on its first item.
+    await waitFor(() => expect(getByRole('menuitem', { name: 'Rename' })).toHaveFocus());
+    await userEvent.keyboard(key);
+
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(queryByRole('menu')).toBeNull());
+  });
+
+  it('runs an item onClick once on a pointer click', () => {
+    const onClick = vi.fn();
+    const { getByText } = renderCUI(
+      <ContextMenu>
+        <ContextMenu.Trigger>
+          <div>ContextMenu Trigger</div>
+        </ContextMenu.Trigger>
+        <ContextMenu.Content>
+          <ContextMenu.Item onClick={onClick}>Rename</ContextMenu.Item>
+        </ContextMenu.Content>
+      </ContextMenu>
+    );
+
+    fireEvent.contextMenu(getByText('ContextMenu Trigger'));
+    fireEvent.click(getByText('Rename'));
+
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 });

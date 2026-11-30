@@ -20,7 +20,6 @@ import {
   SelectItemProps,
 } from './types';
 import { Error, FormElementContainer, FormRoot } from '@/components/FormContainer';
-import { Portal } from '@radix-ui/react-popover';
 import { Checkbox } from '@/components/Checkbox';
 import type { CheckboxVariants } from '@/components/Checkbox';
 import { Container } from '@/components/Container';
@@ -156,13 +155,22 @@ const childrenToNormalizedOptions = (
   register: RegisterItem
 ): NormalizedOption[] => {
   return Children.toArray(children).flatMap(child => {
-    if (isValidElement(child) && child && typeof child === 'object') {
+    if (
+      isValidElement<{
+        children?: ReactNode;
+        heading?: ReactNode;
+        value?: string;
+        disabled?: boolean;
+      }>(child) &&
+      child &&
+      typeof child === 'object'
+    ) {
       const type = child.type as FunctionComponent;
       if (type.displayName === 'Select.Group') {
         return childrenToNormalizedOptions(child.props.children, register);
       } else if (type.displayName === 'Select.Item') {
-        const { value, disabled } = child.props;
-        register(value, child.props);
+        const { value, disabled } = child.props as SelectItemProps;
+        register(value, child.props as SelectItemProps);
         return { value, disabled };
       } else if ('props' in child && child.props.children) {
         return childrenToNormalizedOptions(child.props.children, register);
@@ -300,6 +308,15 @@ export const InternalSelect = ({
     setSearch('');
   };
 
+  // The search input takes focus on open, shown or not: it owns the keyboard.
+  const getSearchInput = useCallback(() => inputRef.current, []);
+
+  const onOpenChangeComplete = useCallback((nextOpen: boolean) => {
+    if (!nextOpen) {
+      setSearch('');
+    }
+  }, []);
+
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     if (!e.defaultPrevented) {
       if (e.key === 'Enter') {
@@ -373,7 +390,8 @@ export const InternalSelect = ({
       <FormElementContainer>
         <SelectPopoverRoot
           open={open}
-          onOpenChange={onOpenChange}
+          onOpenChange={nextOpen => onOpenChange(nextOpen)}
+          onOpenChangeComplete={onOpenChangeComplete}
           modal={true}
         >
           <StyledSelectTrigger
@@ -430,107 +448,104 @@ export const InternalSelect = ({
               ))}
             </HiddenSelectElement>
           )}
-          <Portal container={portalContainer}>
-            <SelectPopoverContent
-              {...inputModalityProps}
-              sideOffset={5}
-              onFocus={onFocus}
-              onCloseAutoFocus={() => {
-                setSearch('');
-              }}
-              align="start"
-              $useFullWidthItems={useFullWidthItems}
-              $itemCharacterLimit={itemCharacterLimit}
-            >
-              <SelectList>
-                <SearchBarContainer $showSearch={showSearch}>
-                  <SearchBar
-                    ref={inputRef}
-                    value={search}
-                    onChange={e => onSearchChange(e.target.value)}
-                    data-testid="select-search-input"
-                    onKeyDown={onKeyDown}
-                    $showSearch={showSearch}
-                  />
-                  <IconButton
-                    className={cn(
-                      selectStyles['search-close'],
-                      search.length > 0 && selectStyles['search-close_show-close']
-                    )}
-                    htmlType="button"
-                    icon="cross"
-                    onClick={clearSearch}
-                    data-testid="select-search-close"
-                    size="xs"
-                  />
-                </SearchBarContainer>
-                <SelectListContent
-                  ref={listNode}
-                  $maxHeight={maxHeight}
-                >
-                  <OptionContext.Provider value={optionContextValue}>
-                    {options && options.length > 0
-                      ? options.map((props, index) => {
-                          if ('options' in props) {
-                            const { options: itemList = [], ...groupProps } = props;
-                            return (
-                              <SelectGroup
-                                key={`select-${id}-group-${index}`}
-                                {...groupProps}
-                              >
-                                {itemList.map((itemProps, itemIndex) => {
-                                  if (checkbox) {
-                                    return (
-                                      <MultiSelectCheckboxItem
-                                        key={`select-${id}-group-${index}-item-${itemIndex}`}
-                                        {...itemProps}
-                                      />
-                                    );
-                                  }
+          <SelectPopoverContent
+            {...inputModalityProps}
+            container={portalContainer}
+            sideOffset={5}
+            onFocus={onFocus}
+            initialFocus={getSearchInput}
+            align="start"
+            $useFullWidthItems={useFullWidthItems}
+            $itemCharacterLimit={itemCharacterLimit}
+          >
+            <SelectList>
+              <SearchBarContainer $showSearch={showSearch}>
+                <SearchBar
+                  ref={inputRef}
+                  value={search}
+                  onChange={e => onSearchChange(e.target.value)}
+                  data-testid="select-search-input"
+                  onKeyDown={onKeyDown}
+                  $showSearch={showSearch}
+                />
+                <IconButton
+                  className={cn(
+                    selectStyles['search-close'],
+                    search.length > 0 && selectStyles['search-close_show-close']
+                  )}
+                  htmlType="button"
+                  icon="cross"
+                  onClick={clearSearch}
+                  data-testid="select-search-close"
+                  size="xs"
+                />
+              </SearchBarContainer>
+              <SelectListContent
+                ref={listNode}
+                $maxHeight={maxHeight}
+              >
+                <OptionContext.Provider value={optionContextValue}>
+                  {options && options.length > 0
+                    ? options.map((props, index) => {
+                        if ('options' in props) {
+                          const { options: itemList = [], ...groupProps } = props;
+                          return (
+                            <SelectGroup
+                              key={`select-${id}-group-${index}`}
+                              {...groupProps}
+                            >
+                              {itemList.map((itemProps, itemIndex) => {
+                                if (checkbox) {
                                   return (
-                                    <SelectItem
+                                    <MultiSelectCheckboxItem
                                       key={`select-${id}-group-${index}-item-${itemIndex}`}
                                       {...itemProps}
                                     />
                                   );
-                                })}
-                              </SelectGroup>
-                            );
-                          } else {
-                            if (checkbox) {
-                              return (
-                                <MultiSelectCheckboxItem
-                                  key={`select-${id}-item-${index}`}
-                                  {...props}
-                                />
-                              );
-                            }
+                                }
+                                return (
+                                  <SelectItem
+                                    key={`select-${id}-group-${index}-item-${itemIndex}`}
+                                    {...itemProps}
+                                  />
+                                );
+                              })}
+                            </SelectGroup>
+                          );
+                        } else {
+                          if (checkbox) {
                             return (
-                              <SelectItem
+                              <MultiSelectCheckboxItem
                                 key={`select-${id}-item-${index}`}
                                 {...props}
                               />
                             );
                           }
-                        })
-                      : children}
-                  </OptionContext.Provider>
-                </SelectListContent>
-                {matchedOptions.length === 0 &&
-                  (allowCreateOption || !!noAvailableOptions) && (
-                    <NoOptionsDisplay
-                      allowCreateOption={allowCreateOption}
-                      search={search}
-                      customText={customText}
-                      noAvailableOptions={noAvailableOptions}
-                      onCreateOption={onCreateOption}
-                      onOpenChange={onOpenChange}
-                      containerProps={props}
-                    />
-                  )}
-              </SelectList>
-            </SelectPopoverContent>
-          </Portal>
+                          return (
+                            <SelectItem
+                              key={`select-${id}-item-${index}`}
+                              {...props}
+                            />
+                          );
+                        }
+                      })
+                    : children}
+                </OptionContext.Provider>
+              </SelectListContent>
+              {matchedOptions.length === 0 &&
+                (allowCreateOption || !!noAvailableOptions) && (
+                  <NoOptionsDisplay
+                    allowCreateOption={allowCreateOption}
+                    search={search}
+                    customText={customText}
+                    noAvailableOptions={noAvailableOptions}
+                    onCreateOption={onCreateOption}
+                    onOpenChange={onOpenChange}
+                    containerProps={props}
+                  />
+                )}
+            </SelectList>
+          </SelectPopoverContent>
         </SelectPopoverRoot>
         {!!error && error !== true && <Error>{error}</Error>}
       </FormElementContainer>

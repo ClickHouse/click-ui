@@ -1,40 +1,46 @@
-import * as RadixSwitch from '@radix-ui/react-switch';
-import { forwardRef, useId } from 'react';
+import { Switch as SdkSwitch, SwitchThumb } from '@ui-sdk/react/switch';
+import { useId } from 'react';
 import { FormRoot } from '@/components/FormContainer';
 import { GenericLabel } from '@/components/GenericLabel';
 import { cn } from '@/lib/cva';
 import styles from './Switch.module.css';
 import { SwitchProps } from './Switch.types';
 
-export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(
-  ({ checked, disabled, orientation, dir, label, id, className, ...props }, ref) => {
-    const defaultId = useId();
-    return (
-      <FormRoot
-        $orientation={orientation}
-        $dir={dir}
-        className={styles.wrapper}
+export const Switch = ({
+  checked,
+  disabled,
+  orientation,
+  dir,
+  label,
+  id,
+  className,
+  ...props
+}: SwitchProps) => {
+  const defaultId = useId();
+  return (
+    <FormRoot
+      $orientation={orientation}
+      $dir={dir}
+      className={styles.wrapper}
+    >
+      <SdkSwitch
+        id={id ?? defaultId}
+        disabled={disabled}
+        checked={checked}
+        {...props}
+        className={cn(styles.switch, className)}
       >
-        <RadixSwitch.Root
-          ref={ref}
-          id={id ?? defaultId}
+        <SwitchThumb className={styles.switch__thumb} />
+      </SdkSwitch>
+      {label && (
+        <GenericLabel
+          htmlFor={id ?? defaultId}
           disabled={disabled}
-          aria-label={`${label}`}
-          checked={checked}
-          {...props}
-          className={cn(styles.switch, className)}
         >
-          <RadixSwitch.Thumb className={styles.switch__thumb} />
-        </RadixSwitch.Root>
-        {label && (
-          <GenericLabel
-            htmlFor={id ?? defaultId}
-            disabled={disabled}
-          >
-            {label}
-          </GenericLabel>
-        )}
-      </FormRoot>
-    );
-  }
-);
+          {label}
+        </GenericLabel>
+      )}
+    </FormRoot>
+  );
+};
+Switch.displayName = 'Switch';

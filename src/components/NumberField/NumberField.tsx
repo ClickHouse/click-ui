@@ -100,6 +100,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
               <Icon
                 name="loading-animated"
                 size="sm"
+                aria-label="Loading"
               />
             )}
           </InputEndContent>

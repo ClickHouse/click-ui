@@ -1,9 +1,9 @@
+import { polymorphicForwardRef } from '@/lib/polymorphicForwardRef';
 import {
   ComponentProps,
   ComponentPropsWithRef,
   CSSProperties,
   ElementType,
-  forwardRef,
   ReactNode,
   useMemo,
 } from 'react';
@@ -150,4 +150,4 @@ const GridContainerRender = <T extends ElementType = 'div'>(
 };
 
 export const GridContainer: GridContainerPolymorphicComponent =
-  forwardRef(GridContainerRender);
+  polymorphicForwardRef(GridContainerRender);

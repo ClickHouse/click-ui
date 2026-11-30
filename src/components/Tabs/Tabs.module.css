@@ -10,7 +10,7 @@
   border-top-right-radius: var(--click-tabs-radii-all);
 }
 
-.tabs__trigger[data-state='active'] {
+.tabs__trigger[data-selected] {
   border-bottom: 2px solid var(--click-tabs-basic-color-stroke-active);
   color: var(--click-tabs-basic-color-text-active);
   font: var(--click-tabs-typography-label-active);
@@ -23,9 +23,19 @@
   font: var(--click-tabs-typography-label-hover);
 }
 
-.tabs__trigger:hover[data-state='active'] {
+.tabs__trigger:hover[data-selected] {
   border-bottom: 2px solid var(--click-tabs-basic-color-stroke-active);
   font: var(--click-tabs-typography-label-active);
+}
+
+/* A disabled tab stays focusable (`aria-disabled`), so it needs its own look. */
+.tabs__trigger[data-disabled],
+.tabs__trigger[data-disabled]:hover {
+  border-bottom: 2px solid var(--click-tabs-basic-color-stroke-default);
+  background-color: var(--click-tabs-basic-color-background-default);
+  color: var(--click-global-color-text-disabled);
+  font: var(--click-tabs-typography-label-default);
+  cursor: not-allowed;
 }
 
 /* stylelint-disable-next-line block-no-empty -- base element required by BEM */

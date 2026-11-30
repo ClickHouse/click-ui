@@ -68,6 +68,18 @@ describe('Progress bar', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
+  it('names the cancel button "Cancel"', () => {
+    const { getByRole, queryByRole } = renderPopover({
+      type: 'default',
+      progress: 38,
+      dismissable: true,
+      onCancel: vi.fn(),
+    });
+
+    expect(getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+    expect(queryByRole('button', { name: 'cross' })).not.toBeInTheDocument();
+  });
+
   it('should percentage if success message is not present', () => {
     const { queryAllByTestId } = renderPopover({ type: 'default', progress: 100 });
     const progressBar = queryAllByTestId('progressbar');

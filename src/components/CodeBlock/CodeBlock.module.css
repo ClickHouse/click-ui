@@ -79,3 +79,11 @@
 [data-cui-theme='dark'] .codeblock__button-container::before {
   background: var(--palette-neutral-900);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .codeblock__button-container,
+  .codeblock:hover .codeblock__button-container,
+  .codeblock:focus-within .codeblock__button-container {
+    transition: none;
+  }
+}

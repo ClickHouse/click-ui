@@ -1,10 +1,5 @@
-import {
-  ComponentProps,
-  ComponentPropsWithRef,
-  ElementType,
-  ReactNode,
-  forwardRef,
-} from 'react';
+import { polymorphicForwardRef } from '@/lib/polymorphicForwardRef';
+import { ComponentProps, ComponentPropsWithRef, ElementType, ReactNode } from 'react';
 import { cn, cva } from '@/lib/cva';
 import { IconWrapper } from '@/components/Collapsible/IconWrapper';
 import { SidebarNavigationTitleProps } from './SidebarNavigationTitle.types';
@@ -58,7 +53,7 @@ const SidebarTitleWrapperRender = <T extends ElementType = 'button'>(
   );
 };
 
-export const SidebarTitleWrapper: SidebarTitleWrapperComponent = forwardRef(
+export const SidebarTitleWrapper: SidebarTitleWrapperComponent = polymorphicForwardRef(
   SidebarTitleWrapperRender
 );
 

@@ -1,3 +1,4 @@
+import { polymorphicForwardRef } from '@/lib/polymorphicForwardRef';
 import { Error, FormElementContainer, FormRoot } from '@/components/FormContainer';
 import { Label } from '@/components/Label';
 import { cn, cva } from '@/lib/cva';
@@ -147,7 +148,7 @@ const InputElementRender = <T extends ElementType = 'input'>(
 };
 
 export const InputElement: InputElementPolymorphicComponent =
-  forwardRef(InputElementRender);
+  polymorphicForwardRef(InputElementRender);
 
 export interface NumberInputElementProps extends InputHTMLAttributes<HTMLInputElement> {
   $hasStartContent?: boolean;

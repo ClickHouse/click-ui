@@ -1,7 +1,7 @@
 import { GenericLabel } from '@/components/GenericLabel';
 import { Icon } from '@/components/Icon';
 
-import * as RadixCheckbox from '@radix-ui/react-checkbox';
+import { Checkbox as SdkCheckbox, CheckboxIndicator } from '@ui-sdk/react/checkbox';
 import { useId } from 'react';
 import { FormRoot } from '@/components/FormContainer';
 import { cn, cva } from '@/lib/cva';
@@ -44,22 +44,23 @@ export const Checkbox = ({
       $dir={dir}
       className={styles.wrapper}
     >
-      <RadixCheckbox.Root
+      <SdkCheckbox
         id={id ?? defaultId}
         data-testid="checkbox"
         disabled={disabled}
-        aria-label={`${label}`}
         checked={checked}
         {...delegated}
         className={cn(checkInputVariants({ variant }), className)}
       >
-        <RadixCheckbox.Indicator className={styles.checkicon}>
-          <Icon
-            name={checked === 'indeterminate' ? 'minus' : 'check'}
-            size="sm"
-          />
-        </RadixCheckbox.Indicator>
-      </RadixCheckbox.Root>
+        <CheckboxIndicator className={styles.checkicon}>
+          {({ indeterminate }) => (
+            <Icon
+              name={indeterminate ? 'minus' : 'check'}
+              size="sm"
+            />
+          )}
+        </CheckboxIndicator>
+      </SdkCheckbox>
       {label && (
         <GenericLabel
           htmlFor={id ?? defaultId}

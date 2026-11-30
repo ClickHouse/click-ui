@@ -1,10 +1,10 @@
 import { renderHook, act } from '@testing-library/react';
 import useColumns from './useColumns';
 import { VariableSizeGrid, VariableSizeGridProps } from 'react-window';
-import { ReactInstance, RefObject } from 'react';
+import { RefObject } from 'react';
 
 describe('useColumns', () => {
-  let mockGridRef: RefObject<VariableSizeGrid>;
+  let mockGridRef: RefObject<VariableSizeGrid | null>;
   let mockOuterGridRef: { current: HTMLDivElement };
 
   beforeEach(() => {
@@ -21,7 +21,6 @@ describe('useColumns', () => {
         render: () => void {},
         props: {} as Readonly<VariableSizeGridProps<unknown>>,
         state: () => {},
-        refs: {} as { [key: string]: ReactInstance },
       },
     };
     mockOuterGridRef = { current: document.createElement('div') };

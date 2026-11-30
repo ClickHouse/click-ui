@@ -1,4 +1,4 @@
-import { CSSProperties, useMemo } from 'react';
+import { CSSProperties, SVGAttributes, useMemo } from 'react';
 import { cn, cva } from '@/lib/cva';
 import { IconName, IconProps, ImageName, ImageType } from './Icon.types';
 import { ICONS_MAP } from '@/components/Icon/IconCommon';
@@ -74,11 +74,49 @@ const SVGIcon = ({
   );
 };
 
-const SvgImage = ({ name: rawName, size, theme, ...props }: ImageType) => {
+/**
+ * An icon is decorative unless the consumer names it. With no `aria-label`,
+ * `aria-labelledby` or `title` it is hidden from assistive technology
+ * (`aria-hidden="true"`, no role); with one it is exposed as `role="img"`
+ * carrying that name. An explicit `aria-hidden` or `role` is always honored.
+ * The keys are always present so they also replace the name-based defaults of
+ * the Flag, Logo and Payment components this dispatches to.
+ */
+const getAccessibilityProps = (props: SVGAttributes<SVGElement> & { title?: string }) => {
+  const {
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
+    'aria-hidden': ariaHidden,
+    role,
+    title,
+  } = props;
+  const isHidden = ariaHidden === true || ariaHidden === 'true';
+  const hasName = Boolean(ariaLabel || ariaLabelledBy || title);
+
+  if (isHidden || !hasName) {
+    return {
+      role,
+      'aria-label': undefined,
+      'aria-labelledby': undefined,
+      'aria-hidden': ariaHidden ?? true,
+    };
+  }
+
+  return {
+    role: role ?? 'img',
+    // The `title` attribute alone does not reliably name an <svg>.
+    'aria-label': ariaLabel ?? (ariaLabelledBy ? undefined : title),
+    'aria-labelledby': ariaLabelledBy,
+    'aria-hidden': ariaHidden,
+  };
+};
+
+const SvgImage = ({ name: rawName, size, theme, ...rest }: ImageType) => {
   // Resolve aliases and deprecated names once, before dispatching to the
   // per-asset components - they each resolve too, but only ever see the raw
   // name via the kebab-case key checks below.
   const name = resolveAssetName(rawName) as ImageName;
+  const props = { ...rest, ...getAccessibilityProps(rest) };
 
   if (Object.keys(FlagsLight).includes(name)) {
     return (
@@ -112,8 +150,6 @@ const SvgImage = ({ name: rawName, size, theme, ...props }: ImageType) => {
     <SVGIcon
       name={name as IconName}
       size={size}
-      role="img"
-      aria-label={name}
       {...props}
     />
   );

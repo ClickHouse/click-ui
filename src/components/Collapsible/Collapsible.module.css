@@ -11,7 +11,9 @@
   transform: rotate(90deg);
 }
 
-.collapsible [data-collapsible-header]:hover [data-trigger-icon] {
+.collapsible [data-collapsible-header]:hover [data-trigger-icon],
+.collapsible [data-collapsible-header]:focus-within [data-trigger-icon],
+.collapsible .collapsible__trigger:focus-visible [data-trigger-icon] {
   visibility: visible;
 }
 
@@ -76,4 +78,10 @@
 .collapsible__ellipsis > *:not(button) {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collapsible [data-trigger-icon] {
+    transition: none;
+  }
 }

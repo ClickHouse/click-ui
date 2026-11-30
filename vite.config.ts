@@ -44,6 +44,7 @@ const buildOptions: BuildOptions = {
     entry: {
       index: path.resolve(srcDir, 'index.ts'),
       'hooks/index': path.resolve(srcDir, 'hooks/index.ts'),
+      'agent/index': path.resolve(srcDir, 'agent/index.ts'),
     },
   },
   rollupOptions: {

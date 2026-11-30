@@ -1,6 +1,7 @@
 import {
   act,
   fireEvent,
+  waitFor,
   queryByText as queryByTestingText,
   within,
 } from '@testing-library/react';
@@ -321,7 +322,7 @@ describe('MultiSelect', () => {
       expect(queryByText('Group label')).not.toBeVisible();
     });
 
-    it('on clear show all data', () => {
+    it('on clear show all data', async () => {
       const { queryByText, getByTestId } = renderSelect({
         showSearch: true,
       });
@@ -343,7 +344,8 @@ describe('MultiSelect', () => {
       expect(queryByText('Content2')).toBeVisible();
       expect(queryByText('Content3')).toBeVisible();
       expect(queryByText('Content4')).toBeVisible();
-      expect(document.activeElement).toBe(selectInput);
+      // UI SDK moves focus into the popup after it has bound, not synchronously.
+      await waitFor(() => expect(document.activeElement).toBe(selectInput));
     });
     it('on no options available show no data', () => {
       const { queryByText, getByTestId } = renderSelect({

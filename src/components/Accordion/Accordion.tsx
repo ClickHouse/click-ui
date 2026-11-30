@@ -1,10 +1,17 @@
-import * as RadixAccordion from '@radix-ui/react-accordion';
+import {
+  Accordion as SdkAccordion,
+  AccordionItem,
+  AccordionPanel,
+  AccordionTrigger,
+} from '@ui-sdk/react/accordion';
+import { KeyboardEvent } from 'react';
 import { Icon } from '@/components/Icon';
 import { Spacer } from '@/components/Spacer';
 import { Text } from '@/components/Text';
 import { cn, cva } from '@/lib/cva';
 import styles from './Accordion.module.css';
 import { AccordionProps } from './Accordion.types';
+import { handleAccordionKeyDown } from './accordionKeyboard';
 
 const rootVariants = cva(styles.accordion, {
   variants: {
@@ -41,6 +48,12 @@ const triggerVariants = cva(styles.accordion__trigger, {
   },
 });
 
+const ITEM_VALUE = 'item';
+
+/** Click UI keeps one string value; UI SDK lists the open items in an array. */
+const toOpenItems = (value: string | undefined) =>
+  value === undefined ? undefined : value ? [value] : [];
+
 const Accordion = ({
   title,
   size = 'md',
@@ -51,22 +64,33 @@ const Accordion = ({
   children,
   fillWidth = false,
   className,
+  value,
+  defaultValue,
+  onValueChange,
+  orientation = 'vertical',
+  onKeyDown,
   ...delegated
 }: AccordionProps) => (
-  <RadixAccordion.Root
-    type="single"
-    collapsible
+  <SdkAccordion
+    data-orientation={orientation}
     {...delegated}
+    onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
+      onKeyDown?.(event);
+      handleAccordionKeyDown(event, { orientation, dir: delegated.dir });
+    }}
+    value={toOpenItems(value)}
+    defaultValue={toOpenItems(defaultValue)}
+    onValueChange={(openItems: string[]) => onValueChange?.(openItems[0] ?? '')}
     className={cn(rootVariants({ fillWidth }), className)}
   >
-    <RadixAccordion.Item value="item">
-      <RadixAccordion.Trigger className={triggerVariants({ size, color, fillWidth })}>
+    <AccordionItem value={ITEM_VALUE}>
+      <AccordionTrigger className={triggerVariants({ size, color, fillWidth })}>
         <div className={styles['accordion__icons-wrapper']}>
           <div className={styles['accordion__icon-wrapper']}>
             <Icon
               name="chevron-right"
               size={iconSize || size}
-              aria-label="accordion icon"
+              aria-hidden="true"
             />
           </div>
           {icon ? (
@@ -83,13 +107,13 @@ const Accordion = ({
         >
           {title}
         </Text>
-      </RadixAccordion.Trigger>
-      <RadixAccordion.Content>
+      </AccordionTrigger>
+      <AccordionPanel>
         <Spacer size={gap} />
         {children}
-      </RadixAccordion.Content>
-    </RadixAccordion.Item>
-  </RadixAccordion.Root>
+      </AccordionPanel>
+    </AccordionItem>
+  </SdkAccordion>
 );
 
 const SidebarAccordion = ({ className, ...props }: AccordionProps) => (

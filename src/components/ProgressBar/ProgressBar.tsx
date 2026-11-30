@@ -75,6 +75,7 @@ export const ProgressBar = ({
             size="sm"
             type="ghost"
             icon="cross"
+            aria-label="Cancel"
             onClick={onCancel}
             data-testid="progressbar-close"
             className={closeButtonVariants({ dismissable })}

@@ -13,36 +13,43 @@
 }
 
 .generic-menu-panel_type_popover {
-  max-width: var(--radix-popover-content-available-width);
-  max-height: var(--radix-popover-content-available-height);
+  max-width: var(--available-width);
+  max-height: var(--available-height);
+}
+
+/* A menu is a top-layer popover and UI SDK leaves the browser's popover
+   padding and color on it. */
+.generic-menu-panel_type_dropdown-menu,
+.generic-menu-panel_type_context-menu {
+  padding: 0;
+  color: inherit;
 }
 
 .generic-menu-panel_type_dropdown-menu {
-  max-width: var(--radix-dropdown-menu-content-available-width);
-  max-height: var(--radix-dropdown-menu-content-available-height);
+  max-width: var(--available-width);
+  max-height: var(--available-height);
   /* Kept in this file (not Dropdown.module.css) so it can't lose to `overflow: hidden` above due to cross-file import order. */
   overflow-y: auto;
 }
 
 .generic-menu-panel_type_context-menu {
-  max-width: var(--radix-context-menu-content-available-width);
-  max-height: var(--radix-context-menu-content-available-height);
+  max-width: var(--available-width);
+  max-height: var(--available-height);
 }
 
-.generic-menu-panel_show-arrow[data-side='bottom'] {
-  margin-top: -1px;
+/* The arrow sits outside the panel's box. */
+.generic-menu-panel_show-arrow {
+  overflow: visible;
 }
 
-.generic-menu-panel_show-arrow[data-side='top'] {
-  margin-bottom: 1px;
-}
-
-.generic-menu-panel_show-arrow[data-side='left'] {
-  margin-right: -1px;
-}
-
-.generic-menu-panel_show-arrow[data-side='right'] {
-  margin-left: -1px;
+.generic-menu-panel__body {
+  display: flex;
+  width: 100%;
+  max-height: inherit;
+  overflow: hidden auto;
+  flex-direction: column;
+  align-items: flex-start;
+  border-radius: inherit;
 }
 
 .generic-popover-menu-panel {
@@ -60,17 +67,49 @@
 }
 
 .generic-popover-menu-panel_type_popover {
-  max-width: var(--radix-popover-content-available-width);
-  max-height: var(--radix-popover-content-available-height);
+  max-width: var(--available-width);
+  max-height: var(--available-height);
 }
 
 .generic-popover-menu-panel_type_hover-card {
-  max-width: var(--radix-hover-card-content-available-width);
-  max-height: var(--radix-hover-card-content-available-height);
+  max-width: var(--available-width);
+  max-height: var(--available-height);
 }
 
 .generic-popover-menu-panel_show-arrow {
-  margin: -1px 0;
+  overflow: visible;
+}
+
+/* Placed by UI SDK's `data-side` and `--arrow-offset` on the popup. The SVG
+   points down, the side a popup above its anchor needs. */
+.popup-arrow {
+  display: flex;
+  position: absolute;
+  left: var(--arrow-offset);
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+[data-side='top'] > .popup-arrow {
+  top: 100%;
+}
+
+[data-side='bottom'] > .popup-arrow {
+  bottom: 100%;
+  transform: translateX(-50%) rotate(180deg);
+}
+
+[data-side='left'] > .popup-arrow {
+  top: var(--arrow-offset);
+  left: 100%;
+  transform: translate(-25%, -50%) rotate(-90deg);
+}
+
+[data-side='right'] > .popup-arrow {
+  top: var(--arrow-offset);
+  right: 100%;
+  left: auto;
+  transform: translate(25%, -50%) rotate(90deg);
 }
 
 .arrow {
@@ -138,11 +177,15 @@
   cursor: pointer;
 }
 
-[data-input-modality='keyboard'] .generic-menu-item[data-highlighted] {
+/* UI SDK keeps a submenu's trigger highlighted while its submenu is open. The
+   ring follows focus, which is then on an item of the submenu. */
+[data-input-modality='keyboard']
+  .generic-menu-item[data-highlighted]:not([data-open]:not(:focus)) {
   outline: 2px solid var(--click-global-color-accent-default);
   outline-offset: -2px;
 }
 
+.generic-menu-item[data-open],
 .generic-menu-item[data-state='open'] {
   background: var(--gmi-background-hover);
   color: var(--gmi-text-hover);
@@ -150,8 +193,9 @@
   cursor: pointer;
 }
 
+.generic-menu-item[data-checked],
 .generic-menu-item[data-state='checked'],
-.generic-menu-item[data-selected='true'] {
+.generic-menu-item[data-selected]:not([data-selected='false']) {
   background: var(--gmi-background-active);
   color: var(--gmi-text-active);
   font: var(--click-genericMenu-item-typography-label-active);
@@ -172,6 +216,7 @@
 }
 
 .generic-menu-item:hover .dropdown-arrow,
+.generic-menu-item[data-open] .dropdown-arrow,
 .generic-menu-item[data-state='open'] .dropdown-arrow {
   left: 0.5rem;
 }

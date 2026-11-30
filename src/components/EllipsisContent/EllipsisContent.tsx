@@ -1,9 +1,9 @@
+import { polymorphicForwardRef } from '@/lib/polymorphicForwardRef';
 import {
   ComponentProps,
   ComponentPropsWithRef,
   ElementType,
   ReactNode,
-  forwardRef,
   useState,
 } from 'react';
 import { mergeRefs } from '@/utils/mergeRefs';
@@ -64,6 +64,6 @@ const EllipsisContentComponent = <T extends ElementType = 'div'>(
 /**
  * @deprecated Use `TextTruncate` instead. This component will be removed in a future version.
  */
-export const EllipsisContent: EllipsisPolymorphicComponent = forwardRef(
+export const EllipsisContent: EllipsisPolymorphicComponent = polymorphicForwardRef(
   EllipsisContentComponent
 );

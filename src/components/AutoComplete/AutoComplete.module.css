@@ -1,8 +1,11 @@
 /* stylelint-disable custom-property-pattern -- design tokens use camelCase (e.g. genericMenu, sectionHeader) */
 
 .popover-content {
+  /* `--available-height` does not inherit; `.select-list` reads this copy. */
+  --autocomplete-available-height: var(--available-height);
+
   display: flex;
-  width: var(--radix-popover-trigger-width);
+  width: var(--anchor-width);
   flex-direction: column;
   align-items: flex-start;
   gap: 5px;
@@ -80,7 +83,7 @@
 .select-list {
   display: flex;
   width: inherit;
-  max-height: var(--radix-popover-content-available-height);
+  max-height: var(--autocomplete-available-height);
   flex-direction: column;
   border: 1px solid var(--click-genericMenu-item-color-default-stroke-default);
   border-radius: 0.25rem;

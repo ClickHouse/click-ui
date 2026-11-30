@@ -1,4 +1,5 @@
 import { act, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { AutoComplete } from '@/components/AutoComplete';
 import type { AutoCompleteProps } from '@/components/AutoComplete';
 import { renderCUI } from '@/utils/test-utils';
@@ -301,5 +302,67 @@ describe('AutoComplete', () => {
       btn && fireEvent.click(btn);
       expect(btn).not.toBeNull();
     });
+  });
+
+  describe('keyboard', () => {
+    it('opens the list with ArrowDown from the focused field, without a pointer', async () => {
+      const { queryByText, getByRole } = renderAutocomplete({});
+
+      await userEvent.tab();
+      expect(getByRole('textbox', { name: 'Test Select Label' })).toHaveFocus();
+      expect(queryByText('Content0')).toBeNull();
+
+      await userEvent.keyboard('{ArrowDown}');
+
+      expect(queryByText('Content0')).not.toBeNull();
+      expect(getByRole('textbox', { name: 'Test Select Label' })).toHaveFocus();
+    });
+
+    it('opens on the first enabled option, so Enter selects it', async () => {
+      const onSelect = vi.fn();
+      renderAutocomplete({ onSelect });
+
+      await userEvent.tab();
+      await userEvent.keyboard('{ArrowDown}');
+      await userEvent.keyboard('{Enter}');
+
+      expect(onSelect).toHaveBeenCalledWith('content0');
+    });
+
+    it('opens the list when the user types into the closed field', async () => {
+      const { queryByText } = renderAutocomplete({});
+
+      await userEvent.tab();
+      await userEvent.keyboard('Content3');
+
+      expect(queryByText('Content3')).not.toBeNull();
+      expect(queryByText('Content0')).toBeNull();
+    });
+
+    it('does not open a disabled field from the keyboard', () => {
+      const { queryByText, getByPlaceholderText } = renderAutocomplete({
+        disabled: true,
+      });
+
+      fireEvent.keyDown(getByPlaceholderText('Search'), { key: 'ArrowDown' });
+
+      expect(queryByText('Content0')).toBeNull();
+    });
+  });
+
+  it('does not pass allowCreateOption to the DOM', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- the test covers the deprecated prop on purpose
+    const { getByPlaceholderText } = renderAutocomplete({ allowCreateOption: true });
+
+    const input = getByPlaceholderText('Search');
+    expect(input).not.toHaveAttribute('allowcreateoption');
+    expect(input).not.toHaveAttribute('allowCreateOption');
+    expect(
+      error.mock.calls.some(call =>
+        call.some(arg => String(arg).includes('allowCreateOption'))
+      )
+    ).toBe(false);
+    error.mockRestore();
   });
 });

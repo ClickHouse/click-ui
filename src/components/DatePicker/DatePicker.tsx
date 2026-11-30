@@ -1,6 +1,6 @@
 import { KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isSameDate, UseCalendarOptions } from '@h6s/calendar';
-import * as Popover from '@radix-ui/react-popover';
+import { Popover, PopoverContent, PopoverTrigger } from '@ui-sdk/react/popover';
 import { Body, CalendarRenderer, DatePickerInput, DateTableCell } from './Common';
 import {
   isDateNotInAllowList,
@@ -12,6 +12,9 @@ import { useResolvedPortalContainer } from '@/providers/PortalContext';
 import styles from './DatePicker.module.css';
 
 const DAYS_IN_WEEK = 7;
+
+// The day in the tab order: the selected date, else today. It takes focus on open.
+const FOCUSED_DAY_SELECTOR = '[role="gridcell"][tabindex="0"]';
 
 interface CalendarProps {
   allowOnlyDatesList?: readonly Date[];
@@ -175,6 +178,7 @@ export interface DatePickerProps {
   futureDatesDisabled?: boolean;
   onSelectDate: (selectedDate: Date) => void;
   placeholder?: string;
+  /** Has no effect: the calendar popup always stays inside the viewport. */
   responsivePositioning?: boolean;
   timezone?: Timezone;
 }
@@ -188,7 +192,6 @@ export const DatePicker = ({
   futureDatesDisabled = false,
   onSelectDate,
   placeholder,
-  responsivePositioning = true,
   timezone = 'system',
 }: DatePickerProps) => {
   const [isOpen, setIsOpen] = useState<boolean>(false);
@@ -259,11 +262,11 @@ export const DatePicker = ({
   }, []);
 
   return (
-    <Popover.Root
+    <Popover
       onOpenChange={onOpenChange}
       open={isOpen}
     >
-      <Popover.Trigger
+      <PopoverTrigger
         className={styles['popover-trigger']}
         data-testid={dataTestId}
         disabled={disabled}
@@ -278,36 +281,35 @@ export const DatePicker = ({
           selectedDate={selectedDate}
           timezone={timezone}
         />
-      </Popover.Trigger>
-      <Popover.Portal container={portalContainer}>
-        <Popover.Content
-          className={styles['popover-content']}
-          align="start"
-          avoidCollisions={responsivePositioning}
-          sideOffset={4}
+      </PopoverTrigger>
+      <PopoverContent
+        className={styles['popover-content']}
+        align="start"
+        container={portalContainer}
+        initialFocus={FOCUSED_DAY_SELECTOR}
+        sideOffset={4}
+      >
+        <CalendarRenderer
+          calendarOptions={calendarOptions}
+          onYearSelect={onYearSelect}
+          onMonthSelect={onMonthSelect}
+          selectedDate={selectedDate}
+          timezone={timezone}
         >
-          <CalendarRenderer
-            calendarOptions={calendarOptions}
-            onYearSelect={onYearSelect}
-            onMonthSelect={onMonthSelect}
-            selectedDate={selectedDate}
-            timezone={timezone}
-          >
-            {body => (
-              <Calendar
-                allowOnlyDatesList={allowOnlyDatesList}
-                calendarBody={body}
-                closeDatepicker={onCloseDatePicker}
-                focusOnOpen={autoFocusCalendar}
-                futureDatesDisabled={futureDatesDisabled}
-                selectedDate={selectedDate}
-                setSelectedDate={onDateSelect}
-                timezone={timezone}
-              />
-            )}
-          </CalendarRenderer>
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
+          {body => (
+            <Calendar
+              allowOnlyDatesList={allowOnlyDatesList}
+              calendarBody={body}
+              closeDatepicker={onCloseDatePicker}
+              focusOnOpen={autoFocusCalendar}
+              futureDatesDisabled={futureDatesDisabled}
+              selectedDate={selectedDate}
+              setSelectedDate={onDateSelect}
+              timezone={timezone}
+            />
+          )}
+        </CalendarRenderer>
+      </PopoverContent>
+    </Popover>
   );
 };

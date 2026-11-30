@@ -2,7 +2,9 @@ import {
   HTMLAttributes,
   useContext,
   Children,
+  isValidElement,
   useState,
+  KeyboardEvent,
   MouseEvent,
   useEffect,
   ReactNode,
@@ -78,6 +80,48 @@ export const FileTabs = ({
     onClose,
   };
 
+  const tabCount = Children.count(children);
+  // Roving tabindex (WAI-ARIA APG Tabs pattern): the tablist is one Tab stop,
+  // on the selected tab, or on the first tab when none is selected.
+  const tabStopIndex =
+    typeof selectedIndex === 'number' && selectedIndex >= 0 && selectedIndex < tabCount
+      ? selectedIndex
+      : 0;
+  const isVertical = direction === 'vertical';
+
+  const onTabKeyDown = (index: number) => (evt: KeyboardEvent<HTMLDivElement>) => {
+    // Keys pressed on the close button inside the tab belong to that button.
+    if (evt.target !== evt.currentTarget) {
+      return;
+    }
+    const tabElements = Array.from(
+      evt.currentTarget.parentElement?.querySelectorAll<HTMLElement>(
+        ':scope > [role="tab"]'
+      ) ?? []
+    );
+    const focusTab = (nextIndex: number) => {
+      evt.preventDefault();
+      tabElements[(nextIndex + tabElements.length) % tabElements.length]?.focus();
+    };
+    const position = tabElements.indexOf(evt.currentTarget);
+
+    if (evt.key === 'Enter' || evt.key === ' ') {
+      evt.preventDefault();
+      onSelectProp(index);
+    } else if (evt.key === (isVertical ? 'ArrowDown' : 'ArrowRight')) {
+      focusTab(position + 1);
+    } else if (evt.key === (isVertical ? 'ArrowUp' : 'ArrowLeft')) {
+      focusTab(position - 1);
+    } else if (evt.key === 'Home') {
+      focusTab(0);
+    } else if (evt.key === 'End') {
+      focusTab(tabElements.length - 1);
+    } else if (evt.key === 'Delete') {
+      evt.preventDefault();
+      onClose(index);
+    }
+  };
+
   const onWheel = (evt: WheelEvent<HTMLDivElement>) => {
     if (ref.current) {
       ref.current.scrollLeft += evt.deltaY;
@@ -89,6 +133,7 @@ export const FileTabs = ({
         ref={ref}
         onWheel={onWheel}
         role="tablist"
+        aria-orientation={isVertical ? 'vertical' : 'horizontal'}
         onScroll={e => {
           e.preventDefault();
           e.stopPropagation();
@@ -124,9 +169,14 @@ export const FileTabs = ({
         >
           {Children.map(children, (child, index) => (
             <div
-              tabIndex={index + 1}
+              tabIndex={index === tabStopIndex ? 0 : -1}
               role="tab"
+              aria-selected={selectedIndex === index}
+              // Named by the tab text alone, so the close button inside the
+              // tab is not read as part of the tab's name.
+              aria-label={isValidElement(child) ? child.props.text : undefined}
               onClick={onSelect(index)}
+              onKeyDown={onTabKeyDown(index)}
               key={`tab-element-${index}`}
             >
               {child}
@@ -194,6 +244,7 @@ const Tab = ({
   };
 
   return (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- not a control: the handler only scrolls the pressed tab into view; the interactive element is the role="tab" wrapper FileTabs renders around it, which the browser scrolls into view on keyboard focus
     <div
       onMouseDown={onMouseDown}
       data-testid={testId ? `${testId}-${index}` : undefined}
@@ -215,6 +266,7 @@ const Tab = ({
         className={styles['empty-button']}
         htmlType="button"
         icon="cross"
+        aria-label={`Close ${text}`}
         onClick={onClose}
         data-type="close"
         data-testid={testId ? `${testId}-${index}-close` : undefined}

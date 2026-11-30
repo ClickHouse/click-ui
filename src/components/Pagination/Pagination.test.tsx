@@ -254,4 +254,44 @@ describe('Pagination', () => {
     expect(onChange).toHaveBeenNthCalledWith(1, 3);
     expect(onChange).toHaveBeenNthCalledWith(2, 1);
   });
+
+  describe('accessible names', () => {
+    it('names the previous and next buttons', () => {
+      const { getByRole } = renderPagination({
+        currentPage: 2,
+        totalPages: 5,
+        onChange,
+      });
+
+      expect(getByRole('button', { name: 'Previous page' })).toBeEnabled();
+      expect(getByRole('button', { name: 'Next page' })).toBeEnabled();
+    });
+
+    it('names the page input by its purpose, not by its value', () => {
+      const { getByRole, queryByRole } = renderPagination({
+        currentPage: 3,
+        totalPages: 5,
+        onChange,
+      });
+
+      expect(getByRole('spinbutton', { name: 'Current page' })).toHaveValue(3);
+      expect(queryByRole('spinbutton', { name: '3' })).not.toBeInTheDocument();
+    });
+
+    it('moves between pages from the keyboard', async () => {
+      const { getByRole } = renderPagination({
+        currentPage: 2,
+        totalPages: 5,
+        onChange,
+      });
+
+      getByRole('button', { name: 'Next page' }).focus();
+      await userEvent.keyboard('{Enter}');
+      expect(onChange).toHaveBeenLastCalledWith(3);
+
+      getByRole('button', { name: 'Previous page' }).focus();
+      await userEvent.keyboard('{Enter}');
+      expect(onChange).toHaveBeenLastCalledWith(1);
+    });
+  });
 });

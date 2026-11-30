@@ -225,3 +225,11 @@
 .closeicon_state_info.closeicon_state_info {
   color: var(--click-badge-opaque-color-text-info);
 }
+
+/* The dismiss control. EmptyButton supplies the reset and the focus ring; this
+   only keeps the button's box the size of the icon it wraps. */
+.closebutton {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+}

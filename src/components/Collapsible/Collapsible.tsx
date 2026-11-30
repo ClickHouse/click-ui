@@ -4,6 +4,7 @@ import {
   HTMLAttributes,
   useContext,
   useEffect,
+  useId,
   forwardRef,
 } from 'react';
 
@@ -19,11 +20,15 @@ import styles from './Collapsible.module.css';
 type ContextProps = {
   open: boolean;
   onOpenChange: () => void;
+  /** Id of the mounted `Collapsible.Content`; the trigger's `aria-controls`. */
+  contentId?: string;
+  setContentId: (id: string | undefined) => void;
 };
 
 const NavContext = createContext<ContextProps>({
   open: false,
   onOpenChange: () => null,
+  setContentId: () => null,
 });
 
 export const Collapsible = ({
@@ -34,6 +39,7 @@ export const Collapsible = ({
   ...props
 }: CollapsibleProps) => {
   const [open, setOpen] = useState(openProp ?? false);
+  const [contentId, setContentId] = useState<string>();
   const onOpenChange = () => {
     setOpen(open => {
       if (typeof onOpenChangeProp === 'function') {
@@ -50,6 +56,8 @@ export const Collapsible = ({
   const value = {
     open: openProp ?? open,
     onOpenChange,
+    contentId,
+    setContentId,
   };
   return (
     <div
@@ -95,7 +103,15 @@ const CollapsipleHeader = forwardRef<HTMLDivElement, CollapsipleHeaderProps>(
     ref
   ) => {
     const { onOpenChange } = useContext(NavContext);
+    const labelId = useId();
+    // The header's own trigger is an icon-only button; name it from the label.
+    const trigger = children ? (
+      <Collapsible.Trigger aria-labelledby={labelId} />
+    ) : (
+      <Collapsible.Trigger />
+    );
     return (
+      // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- pointer-only convenience: the header cannot be a <button> because it contains the Collapsible.Trigger <button>, which is the keyboard and assistive-technology control for the same toggle
       <div
         ref={ref}
         onClick={e => {
@@ -110,16 +126,17 @@ const CollapsipleHeader = forwardRef<HTMLDivElement, CollapsipleHeaderProps>(
         {...props}
         className={cn(headerVariants({ indicatorDir }), className)}
       >
-        {indicatorDir === 'start' && <Collapsible.Trigger />}
+        {indicatorDir === 'start' && trigger}
         {children && (
           <IconWrapper
+            id={labelId}
             icon={icon}
             iconDir={iconDir}
           >
             {children}
           </IconWrapper>
         )}
-        {indicatorDir === 'end' && <Collapsible.Trigger />}
+        {indicatorDir === 'end' && trigger}
       </div>
     );
   }
@@ -141,9 +158,11 @@ const CollapsipleTrigger = ({
   icon,
   iconDir = 'start',
   className,
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
   ...props
 }: CollapsipleTriggerProps) => {
-  const { open, onOpenChange } = useContext(NavContext);
+  const { open, onOpenChange, contentId } = useContext(NavContext);
   const onClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
     e.stopPropagation();
@@ -156,7 +175,12 @@ const CollapsipleTrigger = ({
   return (
     <EmptyButton
       onClick={onClick}
-      aria-label="trigger children"
+      aria-expanded={open}
+      aria-controls={contentId}
+      // The name comes from the trigger's content. A trigger that is only the
+      // chevron has none, so it falls back to a generic name.
+      aria-label={ariaLabel ?? (children || ariaLabelledBy ? undefined : 'Toggle')}
+      aria-labelledby={ariaLabelledBy}
       {...props}
       className={cn(styles.collapsible__trigger, className)}
     >
@@ -203,15 +227,30 @@ const contentVariants = cva(styles.collapsible__content, {
 const CollapsipleContent = ({
   indicatorDir,
   className,
+  id: idProp,
   ...props
 }: HTMLAttributes<HTMLDivElement> & { indicatorDir?: HorizontalDirection }) => {
-  const { open } = useContext(NavContext);
+  const { open, setContentId } = useContext(NavContext);
+  const defaultId = useId();
+  const id = idProp ?? defaultId;
+
+  // Registered only while mounted, so `aria-controls` never points at a node
+  // that is not in the document.
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    setContentId(id);
+    return () => setContentId(undefined);
+  }, [id, open, setContentId]);
+
   if (!open) {
     return;
   }
   return (
     <div
       {...props}
+      id={id}
       className={cn(contentVariants({ indicatorDir }), className)}
     />
   );

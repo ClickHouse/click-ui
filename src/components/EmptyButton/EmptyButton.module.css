@@ -19,3 +19,12 @@
 :where(.empty-button):disabled {
   cursor: not-allowed;
 }
+
+/* The base rule removes the outline, so keyboard focus needs its own ring.
+   The pseudo-class sits inside :where() to keep this at zero specificity too:
+   it wins over the base rule by source order alone, and any consumer rule
+   (CrossButton, a close/copy button) can still restyle or replace it. */
+:where(.empty-button:focus-visible) {
+  outline: 2px solid var(--click-global-color-outline-default);
+  outline-offset: 2px;
+}

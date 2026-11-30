@@ -1,10 +1,5 @@
-import {
-  ComponentProps,
-  ComponentPropsWithRef,
-  ElementType,
-  ReactNode,
-  forwardRef,
-} from 'react';
+import { polymorphicForwardRef } from '@/lib/polymorphicForwardRef';
+import { ComponentProps, ComponentPropsWithRef, ElementType, ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
 import { cn, cva } from '@/lib/cva';
 
@@ -86,4 +81,4 @@ const LinkRender = <T extends ElementType = 'a'>(
     </Component>
   );
 };
-export const Link: LinkPolymorphicComponent = forwardRef(LinkRender);
+export const Link: LinkPolymorphicComponent = polymorphicForwardRef(LinkRender);

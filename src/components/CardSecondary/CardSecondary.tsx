@@ -40,10 +40,15 @@ export const CardSecondary = ({
 }: CardSecondaryProps) => {
   const isInfoLink = !disabled && !!infoUrl && infoUrl.length > 0;
   const InfoComponent = isInfoLink ? 'a' : 'div';
+  // The card is a Tab stop only when the consumer makes the whole card
+  // interactive (a selectable card). Otherwise the stop did nothing: the
+  // control inside the card is the one to reach. A consumer `tabIndex` still wins.
+  const isCardInteractive =
+    typeof props.onClick === 'function' || typeof props.onKeyDown === 'function';
   return (
     <div
       aria-disabled={disabled}
-      tabIndex={0}
+      tabIndex={isCardInteractive ? 0 : undefined}
       {...props}
       className={cn(wrapperVariants({ shadow: hasShadow }), className)}
     >

@@ -1,14 +1,13 @@
 import React from 'react';
 import { Meta, StoryObj } from '@storybook/react-vite';
-import { DropdownMenuProps } from '@radix-ui/react-dropdown-menu';
 import { Dropdown } from '@/components/Dropdown';
 import { GridCenter } from '@/components/GridCenter';
 import { Button } from '@/components/Button';
 import { Key } from 'react';
 
-import type { DropdownItemProps } from '@/components/Dropdown';
+import type { DropdownItemProps, DropdownProps } from '@/components/Dropdown';
 
-interface DropdownExampleProps extends DropdownMenuProps {
+interface DropdownExampleProps extends DropdownProps {
   disabled?: boolean;
   showArrow?: boolean;
   side: 'top' | 'right' | 'left' | 'bottom';

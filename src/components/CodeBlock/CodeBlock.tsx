@@ -154,6 +154,8 @@ export const CodeBlock = ({
           <IconButton
             className={styles['codeblock__button']}
             icon="document"
+            aria-label="Wrap lines"
+            aria-pressed={wrap}
             onClick={wrapElement}
           />
         )}
@@ -169,6 +171,7 @@ export const CodeBlock = ({
             } as React.CSSProperties
           }
           icon={copied ? 'check' : errorCopy ? 'warning' : 'copy'}
+          aria-label={copied ? 'Copied' : errorCopy ? 'Copy failed' : 'Copy code'}
           onClick={copyCodeToClipboard}
         />
       </div>

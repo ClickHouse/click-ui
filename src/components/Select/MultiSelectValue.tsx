@@ -80,6 +80,8 @@ export const MultiSelectValue = ({
           otherProps = {
             ...otherProps,
             dismissible: true,
+            // The badges render inside the trigger button.
+            closeElement: 'span',
             onClose: (e: MouseEvent<HTMLOrSVGElement>) => {
               e.preventDefault();
               e.stopPropagation();

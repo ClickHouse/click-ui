@@ -28,7 +28,7 @@ const config: StorybookConfig = {
       shouldRemoveUndefinedFromOptional: true,
       shouldExtractLiteralValuesFromEnum: true,
       propFilter: prop =>
-        prop.parent ? !/node_modules\/(?!@radix-ui)/.test(prop.parent.fileName) : true,
+        prop.parent ? !/node_modules\/(?!@ui-sdk)/.test(prop.parent.fileName) : true,
     },
   },
 

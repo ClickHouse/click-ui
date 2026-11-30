@@ -150,7 +150,6 @@ export const Alert = ({
         <div className={cn(iconWrapperVariants({ state, size, type }))}>
           <Icon
             size={sizeIconMap[size]}
-            aria-hidden
             name={customIcon || stateIconMap[state]}
             className={cn(iconVariants({ size }))}
           />
@@ -173,13 +172,11 @@ export const Alert = ({
         <button
           type="button"
           data-testid="click-alert-dismiss-button"
+          aria-label="Close"
           onClick={handleDismiss}
           className={styles.alert__dismiss}
         >
-          <Icon
-            name="cross"
-            aria-label="close"
-          />
+          <Icon name="cross" />
         </button>
       )}
     </div>

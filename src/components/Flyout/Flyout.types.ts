@@ -21,16 +21,40 @@ export interface FlyoutContentProps extends HTMLAttributes<HTMLDivElement> {
   size?: FlyoutSizeType;
   type?: FlyoutType;
   strategy?: FlyoutStrategy;
+  /**
+   * Whether a press outside the flyout closes it. Defaults to `false`. Focus
+   * moving out of the flyout (with Tab, for example) never closes it.
+   */
   closeOnInteractOutside?: boolean;
   width?: string;
   align?: FlyoutAlignmentType;
   /** Whether to show a shadow on the flyout */
   hasShadow?: boolean;
+  /**
+   * Runs on a press outside the flyout; focus moving out does not call it.
+   * `preventDefault()` keeps it open when `closeOnInteractOutside` is set.
+   * `event.target` is the element that was pressed.
+   */
   onInteractOutside?: (event: CustomEvent) => void;
+  /** Runs when Escape asks to close the flyout. `preventDefault()` keeps it open. */
   onEscapeKeyDown?: (event: KeyboardEvent) => void;
+  /**
+   * Runs on a press outside the flyout, before `onInteractOutside`.
+   * `event.target` is the element that was pressed.
+   */
   onPointerDownOutside?: (event: CustomEvent) => void;
+  /**
+   * Accepted for compatibility with the Radix-based Flyout. Never called: focus
+   * leaving the flyout does not close it.
+   */
   onFocusOutside?: (event: CustomEvent) => void;
+  /** Runs before focus moves into the flyout. `preventDefault()` keeps focus where the handler left it. */
   onOpenAutoFocus?: (event: Event) => void;
+  /**
+   * Runs before focus leaves the closing flyout. `preventDefault()` stops focus
+   * returning to the trigger: it stays where the handler moved it, or goes
+   * nowhere when the handler did not move it.
+   */
   onCloseAutoFocus?: (event: Event) => void;
 }
 

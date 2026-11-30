@@ -407,3 +407,11 @@
   display: inline-flex;
   vertical-align: text-bottom;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .table__resizer,
+  .table__sort-icon,
+  .table__close-button svg {
+    transition: none;
+  }
+}

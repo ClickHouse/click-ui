@@ -50,3 +50,9 @@
   color: inherit;
   cursor: pointer;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .wrapper {
+    transition: none;
+  }
+}

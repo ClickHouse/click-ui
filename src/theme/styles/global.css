@@ -6,3 +6,13 @@ body {
   color: var(--click-global-color-text-default);
   background-color: var(--click-global-color-background-default);
 }
+
+/* UI SDK keeps some closed content in the page with the `hidden` attribute
+   (a tooltip's text names its trigger before it opens) and hides it with CSS
+   it injects on the client. Until then, and with JavaScript off, a component
+   class that sets `display` would show that content, so hide it here too.
+   `until-found` is left alone so find-in-page can still open a closed panel. */
+/* stylelint-disable-next-line declaration-no-important -- must beat any component class that sets display, as UI SDK's own rule does */
+:where([data-slot][hidden]:not([hidden='until-found'])) {
+  display: none !important;
+}
