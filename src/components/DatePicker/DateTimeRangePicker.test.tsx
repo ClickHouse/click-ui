@@ -1,7 +1,74 @@
+import { useState } from 'react';
+import { screen, within } from '@testing-library/react';
 import { renderCUI } from '@/utils/test-utils';
-import { DateTimeRangePicker } from './DateTimeRangePicker';
+import { DateTimeRangePicker, DateTimeRangePickerProps } from './DateTimeRangePicker';
 import userEvent from '@testing-library/user-event';
 import { getPredefinedTimePeriodsForDateTimePicker } from './utils';
+
+interface ControlledDateTimeRangePickerProps extends Omit<
+  DateTimeRangePickerProps,
+  'endDate' | 'startDate'
+> {
+  initialEndDate?: Date;
+  initialStartDate?: Date;
+  normalizeDate?: (date: Date) => Date;
+}
+
+const copyDate = (date: Date): Date => {
+  return new Date(date.getTime());
+};
+
+// Passes every selected range back as new Date objects, like a parent that keeps the range in the URL
+const ControlledDateTimeRangePicker = ({
+  initialEndDate,
+  initialStartDate,
+  normalizeDate = copyDate,
+  onSelectDateRange,
+  ...props
+}: ControlledDateTimeRangePickerProps) => {
+  const [range, setRange] = useState({
+    endDate: initialEndDate,
+    startDate: initialStartDate,
+  });
+
+  const handleSelectDateRange: DateTimeRangePickerProps['onSelectDateRange'] = (
+    ...args
+  ) => {
+    onSelectDateRange(...args);
+    const [startDate, endDate] = args;
+    setRange({
+      endDate: normalizeDate(endDate),
+      startDate: normalizeDate(startDate),
+    });
+  };
+
+  return (
+    <DateTimeRangePicker
+      {...props}
+      endDate={range.endDate}
+      onSelectDateRange={handleSelectDateRange}
+      startDate={range.startDate}
+    />
+  );
+};
+
+const openPicker = async (): Promise<void> => {
+  await userEvent.click(screen.getByTestId('datetimepicker-input'));
+};
+
+const getTimeField = (): HTMLInputElement => {
+  const field = within(screen.getByRole('tabpanel')).getByRole('textbox', {
+    name: 'Time',
+  });
+  if (!(field instanceof HTMLInputElement)) {
+    throw new Error('The time field is not an input');
+  }
+  return field;
+};
+
+const getTriggerText = (): string | null => {
+  return screen.getByTestId('datetimepicker-input').textContent;
+};
 
 describe('DateTimeRangePicker', () => {
   it('opens the calendar on click', async () => {
@@ -47,7 +114,7 @@ describe('DateTimeRangePicker', () => {
     );
 
     expect(getByTestId('datetimepicker-input').textContent).toBe(
-      'Jul 04, 12:00 pm – end date'
+      'Jul 04, 12:00 am – end date'
     );
   });
 
@@ -64,7 +131,7 @@ describe('DateTimeRangePicker', () => {
     );
 
     expect(getByTestId('datetimepicker-input').textContent).toBe(
-      'Jul 04, 12:00 pm – Jul 05, 12:00 pm'
+      'Jul 04, 12:00 am – Jul 05, 12:00 am'
     );
   });
 
@@ -96,7 +163,7 @@ describe('DateTimeRangePicker', () => {
     );
 
     expect(getByTestId('datetimepicker-input').textContent).toBe(
-      'start date – Jul 05, 12:00 pm'
+      'start date – Jul 05, 12:00 am'
     );
   });
 
@@ -1446,6 +1513,608 @@ describe('DateTimeRangePicker', () => {
 
       const timeInputs = getAllByTestId('date-time-picker-time-input');
       expect((timeInputs[0] as HTMLInputElement).value).toBe('08:00');
+    });
+  });
+
+  describe('when the parent passes each selected range back', () => {
+    beforeEach(() => {
+      vi.setSystemTime(new Date(2026, 10, 18, 11, 20, 35));
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('shows a start time after midnight in the morning', () => {
+      renderCUI(
+        <ControlledDateTimeRangePicker
+          initialEndDate={new Date(2026, 10, 18, 11, 0)}
+          initialStartDate={new Date(2026, 10, 18, 0, 30)}
+          onSelectDateRange={vi.fn()}
+        />
+      );
+
+      expect(getTriggerText()).toBe('Nov 18, 12:30 am – Nov 18, 11:00 am');
+    });
+
+    it('selects am for a start time after midnight', async () => {
+      renderCUI(
+        <ControlledDateTimeRangePicker
+          initialEndDate={new Date(2026, 10, 18, 11, 0)}
+          initialStartDate={new Date(2026, 10, 18, 0, 30)}
+          onSelectDateRange={vi.fn()}
+        />
+      );
+
+      await openPicker();
+
+      expect(screen.getByRole('button', { name: 'am' })).toHaveAttribute(
+        'aria-pressed',
+        'true'
+      );
+    });
+
+    it('sends the start time of 00:14 when the user deletes the hour of 10:14 and types 0', async () => {
+      const handleSelectDateRange = vi.fn();
+      renderCUI(
+        <ControlledDateTimeRangePicker
+          initialEndDate={new Date(2026, 10, 18, 11, 14)}
+          initialStartDate={new Date(2026, 10, 18, 10, 14)}
+          onSelectDateRange={handleSelectDateRange}
+        />
+      );
+
+      await openPicker();
+      await userEvent.click(getTimeField());
+      await userEvent.keyboard('{Home}{Delete}{Delete}0');
+
+      expect(handleSelectDateRange).toHaveBeenLastCalledWith(
+        new Date(2026, 10, 18, 0, 14),
+        new Date(2026, 10, 18, 11, 14)
+      );
+    });
+
+    it('shows a start time of 00:14 typed by the user as 12:14 am', async () => {
+      renderCUI(
+        <ControlledDateTimeRangePicker
+          initialEndDate={new Date(2026, 10, 18, 11, 14)}
+          initialStartDate={new Date(2026, 10, 18, 10, 14)}
+          onSelectDateRange={vi.fn()}
+        />
+      );
+
+      await openPicker();
+      await userEvent.click(getTimeField());
+      await userEvent.keyboard('{Home}{Delete}{Delete}0');
+
+      expect(getTriggerText()).toBe('Nov 18, 12:14 am – Nov 18, 11:14 am');
+    });
+
+    it('keeps the hour the user is typing in the time field', async () => {
+      renderCUI(
+        <ControlledDateTimeRangePicker
+          initialEndDate={new Date(2026, 10, 18, 11, 14)}
+          initialStartDate={new Date(2026, 10, 18, 10, 14)}
+          onSelectDateRange={vi.fn()}
+        />
+      );
+
+      await openPicker();
+      await userEvent.click(getTimeField());
+      await userEvent.keyboard('{Home}{Delete}{Delete}0');
+
+      expect(getTimeField()).toHaveValue('0:14');
+    });
+
+    it('sends 09:14 when the user replaces the hour of 10:14 with 0 and then 9', async () => {
+      const handleSelectDateRange = vi.fn();
+      renderCUI(
+        <ControlledDateTimeRangePicker
+          initialEndDate={new Date(2026, 10, 18, 11, 14)}
+          initialStartDate={new Date(2026, 10, 18, 10, 14)}
+          onSelectDateRange={handleSelectDateRange}
+        />
+      );
+
+      await openPicker();
+      await userEvent.click(getTimeField());
+      await userEvent.keyboard('{Home}{Delete}{Delete}0');
+      await userEvent.keyboard('9');
+
+      expect(handleSelectDateRange).toHaveBeenLastCalledWith(
+        new Date(2026, 10, 18, 9, 14),
+        new Date(2026, 10, 18, 11, 14)
+      );
+    });
+
+    it('shows a valid range after the user replaces the hour of 10:14 with 0 and then 9', async () => {
+      renderCUI(
+        <ControlledDateTimeRangePicker
+          initialEndDate={new Date(2026, 10, 18, 11, 14)}
+          initialStartDate={new Date(2026, 10, 18, 10, 14)}
+          onSelectDateRange={vi.fn()}
+        />
+      );
+
+      await openPicker();
+      await userEvent.click(getTimeField());
+      await userEvent.keyboard('{Home}{Delete}{Delete}0');
+      await userEvent.keyboard('9');
+
+      expect(getTriggerText()).toBe('Nov 18, 09:14 am – Nov 18, 11:14 am');
+      expect(getTimeField()).toHaveValue('09:14');
+      expect(screen.getByRole('button', { name: 'am' })).toHaveAttribute(
+        'aria-pressed',
+        'true'
+      );
+    });
+
+    it('sends midnight when the user types 00:00', async () => {
+      const handleSelectDateRange = vi.fn();
+      renderCUI(
+        <ControlledDateTimeRangePicker
+          initialEndDate={new Date(2026, 10, 18, 11, 0)}
+          initialStartDate={new Date(2026, 10, 18, 10, 14)}
+          onSelectDateRange={handleSelectDateRange}
+        />
+      );
+
+      await openPicker();
+      await userEvent.clear(getTimeField());
+      await userEvent.keyboard('00:00');
+
+      expect(handleSelectDateRange).toHaveBeenLastCalledWith(
+        new Date(2026, 10, 18, 0, 0),
+        new Date(2026, 10, 18, 11, 0)
+      );
+    });
+
+    it('sends a midnight start date unchanged when the user edits the end time', async () => {
+      const handleSelectDateRange = vi.fn();
+      renderCUI(
+        <ControlledDateTimeRangePicker
+          defaultActiveTab="endDate"
+          initialEndDate={new Date(2026, 10, 18, 11, 0)}
+          initialStartDate={new Date(2026, 10, 18, 0, 0)}
+          onSelectDateRange={handleSelectDateRange}
+        />
+      );
+
+      await openPicker();
+      await userEvent.clear(getTimeField());
+      await userEvent.keyboard('10:30');
+
+      expect(handleSelectDateRange).toHaveBeenLastCalledWith(
+        new Date(2026, 10, 18, 0, 0),
+        new Date(2026, 10, 18, 10, 30)
+      );
+    });
+
+    it('keeps the midnight time when the user clicks another start day', async () => {
+      const handleSelectDateRange = vi.fn();
+      renderCUI(
+        <ControlledDateTimeRangePicker
+          initialEndDate={new Date(2026, 10, 18, 11, 0)}
+          initialStartDate={new Date(2026, 10, 17, 0, 0)}
+          onSelectDateRange={handleSelectDateRange}
+        />
+      );
+
+      await openPicker();
+      await userEvent.click(screen.getByText('16'));
+
+      expect(handleSelectDateRange).toHaveBeenLastCalledWith(
+        new Date(2026, 10, 16, 0, 0),
+        new Date(2026, 10, 18, 11, 0)
+      );
+    });
+
+    it('keeps the text the user is typing when the parent drops the seconds', async () => {
+      const dropSeconds = (date: Date): Date => {
+        const copy = new Date(date.getTime());
+        copy.setSeconds(0, 0);
+        return copy;
+      };
+      renderCUI(
+        <ControlledDateTimeRangePicker
+          initialEndDate={new Date(2026, 10, 18, 21, 0)}
+          initialStartDate={new Date(2026, 10, 18, 10, 14, 35, 456)}
+          normalizeDate={dropSeconds}
+          onSelectDateRange={vi.fn()}
+        />
+      );
+
+      await openPicker();
+      await userEvent.click(getTimeField());
+      await userEvent.keyboard('{Home}{Delete}{Delete}19');
+
+      expect(getTimeField()).toHaveValue('19:14');
+    });
+
+    it('keeps the text the user is typing when the parent passes a new Date for the same time', async () => {
+      const { rerender } = renderCUI(
+        <DateTimeRangePicker
+          endDate={new Date(2026, 10, 18, 11, 0)}
+          onSelectDateRange={vi.fn()}
+          startDate={new Date(2026, 10, 18, 10, 14)}
+        />
+      );
+
+      await openPicker();
+      await userEvent.type(getTimeField(), '{Delete}', {
+        initialSelectionEnd: 2,
+        initialSelectionStart: 0,
+      });
+      rerender(
+        <DateTimeRangePicker
+          endDate={new Date(2026, 10, 18, 11, 0)}
+          onSelectDateRange={vi.fn()}
+          startDate={new Date(2026, 10, 18, 10, 14)}
+        />
+      );
+
+      expect(getTimeField()).toHaveValue(':14');
+    });
+
+    it('sends 00:15 when the user changes only the minutes of 12:14 am', async () => {
+      const handleSelectDateRange = vi.fn();
+      renderCUI(
+        <ControlledDateTimeRangePicker
+          initialEndDate={new Date(2026, 10, 18, 11, 14)}
+          initialStartDate={new Date(2026, 10, 18, 0, 14)}
+          onSelectDateRange={handleSelectDateRange}
+        />
+      );
+
+      await openPicker();
+      await userEvent.click(getTimeField());
+      await userEvent.keyboard('{End}{Backspace}5');
+
+      expect(handleSelectDateRange).toHaveBeenLastCalledWith(
+        new Date(2026, 10, 18, 0, 15),
+        new Date(2026, 10, 18, 11, 14)
+      );
+    });
+
+    it('keeps 12:14 am when the user presses Enter in the time field', async () => {
+      const handleSelectDateRange = vi.fn();
+      renderCUI(
+        <ControlledDateTimeRangePicker
+          initialEndDate={new Date(2026, 10, 18, 11, 14)}
+          initialStartDate={new Date(2026, 10, 18, 0, 14)}
+          onSelectDateRange={handleSelectDateRange}
+        />
+      );
+
+      await openPicker();
+      await userEvent.click(getTimeField());
+      await userEvent.keyboard('{Enter}');
+
+      expect(handleSelectDateRange).toHaveBeenLastCalledWith(
+        new Date(2026, 10, 18, 0, 14),
+        new Date(2026, 10, 18, 11, 14)
+      );
+    });
+
+    it('reads a typed 12 as noon when pm is selected', async () => {
+      const handleSelectDateRange = vi.fn();
+      renderCUI(
+        <ControlledDateTimeRangePicker
+          initialEndDate={new Date(2026, 10, 18, 21, 0)}
+          initialStartDate={new Date(2026, 10, 18, 13, 0)}
+          onSelectDateRange={handleSelectDateRange}
+        />
+      );
+
+      await openPicker();
+      await userEvent.clear(getTimeField());
+      await userEvent.keyboard('12:30');
+
+      expect(handleSelectDateRange).toHaveBeenLastCalledWith(
+        new Date(2026, 10, 18, 12, 30),
+        new Date(2026, 10, 18, 21, 0)
+      );
+    });
+
+    it('shows the new time when the parent changes the date while the time field is open', async () => {
+      const { rerender } = renderCUI(
+        <DateTimeRangePicker
+          endDate={new Date(2026, 10, 18, 11, 0)}
+          onSelectDateRange={vi.fn()}
+          startDate={new Date(2026, 10, 18, 10, 14)}
+        />
+      );
+
+      await openPicker();
+      rerender(
+        <DateTimeRangePicker
+          endDate={new Date(2026, 10, 18, 11, 0)}
+          onSelectDateRange={vi.fn()}
+          startDate={new Date(2026, 10, 18, 8, 5)}
+        />
+      );
+
+      expect(getTimeField()).toHaveValue('08:05');
+    });
+
+    it('shows the new time when the parent changes only the minutes', async () => {
+      const { rerender } = renderCUI(
+        <DateTimeRangePicker
+          endDate={new Date(2026, 10, 18, 11, 0)}
+          onSelectDateRange={vi.fn()}
+          startDate={new Date(2026, 10, 18, 10, 14)}
+        />
+      );
+
+      await openPicker();
+      rerender(
+        <DateTimeRangePicker
+          endDate={new Date(2026, 10, 18, 11, 0)}
+          onSelectDateRange={vi.fn()}
+          startDate={new Date(2026, 10, 18, 10, 45)}
+        />
+      );
+
+      expect(getTimeField()).toHaveValue('10:45');
+    });
+
+    it('shows the new time when the parent changes only the seconds and seconds are shown', async () => {
+      const { rerender } = renderCUI(
+        <DateTimeRangePicker
+          endDate={new Date(2026, 10, 18, 11, 0)}
+          onSelectDateRange={vi.fn()}
+          shouldShowSeconds
+          startDate={new Date(2026, 10, 18, 10, 14, 5)}
+        />
+      );
+
+      await openPicker();
+      rerender(
+        <DateTimeRangePicker
+          endDate={new Date(2026, 10, 18, 11, 0)}
+          onSelectDateRange={vi.fn()}
+          shouldShowSeconds
+          startDate={new Date(2026, 10, 18, 10, 14, 30)}
+        />
+      );
+
+      expect(getTimeField()).toHaveValue('10:14:30');
+    });
+
+    it('shows the new time when the parent moves a typed 24-hour time by 12 hours', async () => {
+      const { rerender } = renderCUI(
+        <DateTimeRangePicker
+          endDate={new Date(2026, 10, 18, 22, 0)}
+          onSelectDateRange={vi.fn()}
+          startDate={new Date(2026, 10, 18, 10, 14)}
+        />
+      );
+
+      await openPicker();
+      await userEvent.clear(getTimeField());
+      await userEvent.keyboard('19:14');
+      rerender(
+        <DateTimeRangePicker
+          endDate={new Date(2026, 10, 18, 22, 0)}
+          onSelectDateRange={vi.fn()}
+          startDate={new Date(2026, 10, 18, 7, 14)}
+        />
+      );
+
+      expect(getTimeField()).toHaveValue('07:14');
+    });
+
+    it('shows a time the user typed earlier when the parent changes the date back to it', async () => {
+      const { rerender } = renderCUI(
+        <DateTimeRangePicker
+          endDate={new Date(2026, 10, 18, 11, 0)}
+          onSelectDateRange={vi.fn()}
+          startDate={new Date(2026, 10, 18, 10, 14)}
+        />
+      );
+
+      await openPicker();
+      await userEvent.clear(getTimeField());
+      await userEvent.keyboard('9:14');
+      rerender(
+        <DateTimeRangePicker
+          endDate={new Date(2026, 10, 18, 11, 0)}
+          onSelectDateRange={vi.fn()}
+          startDate={new Date(2026, 10, 18, 8, 5)}
+        />
+      );
+      rerender(
+        <DateTimeRangePicker
+          endDate={new Date(2026, 10, 18, 11, 0)}
+          onSelectDateRange={vi.fn()}
+          startDate={new Date(2026, 10, 18, 9, 14)}
+        />
+      );
+
+      expect(getTimeField()).toHaveValue('09:14');
+    });
+  });
+
+  describe('typing on the day clocks move forward', () => {
+    let originalTimezone: string | undefined;
+
+    beforeEach(() => {
+      originalTimezone = process.env.TZ;
+      process.env.TZ = 'Europe/Berlin';
+    });
+
+    afterEach(() => {
+      if (originalTimezone === undefined) {
+        delete process.env.TZ;
+      } else {
+        process.env.TZ = originalTimezone;
+      }
+    });
+
+    it('keeps the text the user is typing when an hour typed on the way does not exist', async () => {
+      const handleSelectDateRange = vi.fn();
+      renderCUI(
+        <ControlledDateTimeRangePicker
+          initialEndDate={new Date(2026, 2, 29, 23, 0)}
+          initialStartDate={new Date(2026, 2, 29, 10, 14)}
+          onSelectDateRange={handleSelectDateRange}
+        />
+      );
+
+      await openPicker();
+      await userEvent.type(getTimeField(), '{Delete}20', {
+        initialSelectionEnd: 2,
+        initialSelectionStart: 0,
+      });
+
+      expect(getTimeField()).toHaveValue('20:14');
+      expect(handleSelectDateRange).toHaveBeenLastCalledWith(
+        new Date(2026, 2, 29, 20, 14),
+        new Date(2026, 2, 29, 23, 0)
+      );
+    });
+  });
+
+  describe('clicking a day when future dates are disabled', () => {
+    beforeEach(() => {
+      vi.setSystemTime(new Date(2026, 10, 18, 11, 20, 35));
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('uses the current time for a start date on today, when noon is still ahead', async () => {
+      const handleSelectDateRange = vi.fn();
+      renderCUI(
+        <DateTimeRangePicker
+          endDate={new Date(2026, 10, 18, 11, 20, 35)}
+          futureDatesDisabled
+          onSelectDateRange={handleSelectDateRange}
+        />
+      );
+
+      await openPicker();
+      await userEvent.click(screen.getByText('18'));
+
+      expect(handleSelectDateRange).toHaveBeenLastCalledWith(
+        new Date(2026, 10, 18, 11, 20, 35),
+        new Date(2026, 10, 18, 11, 20, 35)
+      );
+    });
+
+    it('uses the current time for an end date on today, when noon is still ahead', async () => {
+      const handleSelectDateRange = vi.fn();
+      renderCUI(
+        <DateTimeRangePicker
+          defaultActiveTab="endDate"
+          futureDatesDisabled
+          onSelectDateRange={handleSelectDateRange}
+          startDate={new Date(2026, 10, 17, 9, 0)}
+        />
+      );
+
+      await openPicker();
+      await userEvent.click(screen.getByText('18'));
+
+      expect(handleSelectDateRange).toHaveBeenLastCalledWith(
+        new Date(2026, 10, 17, 9, 0),
+        new Date(2026, 10, 18, 11, 20, 35)
+      );
+    });
+
+    it('uses noon for a past day', async () => {
+      const handleSelectDateRange = vi.fn();
+      renderCUI(
+        <DateTimeRangePicker
+          endDate={new Date(2026, 10, 18, 11, 0)}
+          futureDatesDisabled
+          onSelectDateRange={handleSelectDateRange}
+        />
+      );
+
+      await openPicker();
+      await userEvent.click(screen.getByText('17'));
+
+      expect(handleSelectDateRange).toHaveBeenLastCalledWith(
+        new Date(2026, 10, 17, 12, 0),
+        new Date(2026, 10, 18, 11, 0)
+      );
+    });
+
+    it('uses the current time when the time already set would be ahead of now on today', async () => {
+      renderCUI(
+        <DateTimeRangePicker
+          futureStartDatesDisabled
+          onSelectDateRange={vi.fn()}
+          startDate={new Date(2026, 10, 17, 18, 0)}
+        />
+      );
+
+      await openPicker();
+      await userEvent.click(screen.getByText('18'));
+
+      expect(getTriggerText()).toBe('Nov 18, 11:20 am – end date');
+    });
+
+    it('shows the current time in the time field after the time is moved back to now', async () => {
+      renderCUI(
+        <DateTimeRangePicker
+          futureStartDatesDisabled
+          onSelectDateRange={vi.fn()}
+          startDate={new Date(2026, 10, 17, 18, 0)}
+        />
+      );
+
+      await openPicker();
+      await userEvent.click(screen.getByText('18'));
+
+      expect(getTimeField()).toHaveValue('11:20');
+      expect(screen.getByRole('button', { name: 'am' })).toHaveAttribute(
+        'aria-pressed',
+        'true'
+      );
+    });
+
+    it('still uses noon for an end date on today when only future start dates are disabled', async () => {
+      const handleSelectDateRange = vi.fn();
+      renderCUI(
+        <DateTimeRangePicker
+          defaultActiveTab="endDate"
+          futureStartDatesDisabled
+          onSelectDateRange={handleSelectDateRange}
+          startDate={new Date(2026, 10, 17, 9, 0)}
+        />
+      );
+
+      await openPicker();
+      await userEvent.click(screen.getByText('18'));
+
+      expect(handleSelectDateRange).toHaveBeenLastCalledWith(
+        new Date(2026, 10, 17, 9, 0),
+        new Date(2026, 10, 18, 12, 0)
+      );
+    });
+
+    it('uses the current time for today in the UTC timezone, when noon UTC is still ahead', async () => {
+      vi.setSystemTime(new Date(Date.UTC(2026, 10, 18, 11, 20, 35)));
+      const handleSelectDateRange = vi.fn();
+      renderCUI(
+        <DateTimeRangePicker
+          endDate={new Date(Date.UTC(2026, 10, 18, 11, 20, 35))}
+          futureDatesDisabled
+          onSelectDateRange={handleSelectDateRange}
+          timezone="UTC"
+        />
+      );
+
+      await openPicker();
+      await userEvent.click(screen.getByText('18'));
+
+      expect(handleSelectDateRange).toHaveBeenLastCalledWith(
+        new Date(Date.UTC(2026, 10, 18, 11, 20, 35)),
+        new Date(Date.UTC(2026, 10, 18, 11, 20, 35))
+      );
     });
   });
 });

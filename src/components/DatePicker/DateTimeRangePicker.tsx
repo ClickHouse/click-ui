@@ -240,6 +240,49 @@ type SetSelectedDate = (selectedDate: Date, calendarType: CalendarType) => void;
 
 type SetDate = (date: Date) => void;
 
+interface GetClickedDayDateTimeArgs {
+  day: Date;
+  existingDate: Date | undefined;
+  isFutureDisabled: boolean;
+  timezone: Timezone;
+}
+
+/**
+ * The date and time for a clicked calendar day: the time already set on that side,
+ * or noon when that side has no date yet. Never later than now when future dates are disabled.
+ */
+const getClickedDayDateTime = ({
+  day,
+  existingDate,
+  isFutureDisabled,
+  timezone,
+}: GetClickedDayDateTimeArgs): Date => {
+  const dateTime = new Date(day);
+
+  if (timezone === 'UTC') {
+    dateTime.setUTCHours(
+      existingDate?.getUTCHours() ?? 12,
+      existingDate?.getUTCMinutes() ?? 0,
+      existingDate?.getUTCSeconds() ?? 0,
+      existingDate?.getUTCMilliseconds() ?? 0
+    );
+  } else {
+    dateTime.setHours(
+      existingDate?.getHours() ?? 12,
+      existingDate?.getMinutes() ?? 0,
+      existingDate?.getSeconds() ?? 0,
+      existingDate?.getMilliseconds() ?? 0
+    );
+  }
+
+  const now = new Date();
+  if (isFutureDisabled && dateTime > now) {
+    return now;
+  }
+
+  return dateTime;
+};
+
 interface CalendarProps {
   calendarBody: Body;
   calendarType: CalendarType;
@@ -358,37 +401,16 @@ const Calendar = ({
               return false;
             }
 
-            const originalFullDate = shiftFromTimezone(fullDate, timezone);
+            const clickedDate = getClickedDayDateTime({
+              day: shiftFromTimezone(fullDate, timezone),
+              existingDate: calendarType === 'startDate' ? startDate : endDate,
+              isFutureDisabled:
+                futureDatesDisabled ||
+                (futureStartDatesDisabled && calendarType === 'startDate'),
+              timezone,
+            });
 
-            // If the user selects a start date and changes the start date
-            // use any hours, minutes, seconds they've already set
-            if (calendarType === 'startDate' && startDate) {
-              if (timezone === 'UTC') {
-                originalFullDate.setUTCHours(startDate.getUTCHours());
-                originalFullDate.setUTCMinutes(startDate.getUTCMinutes());
-                originalFullDate.setUTCSeconds(startDate.getUTCSeconds());
-              } else {
-                originalFullDate.setHours(startDate.getHours());
-                originalFullDate.setMinutes(startDate.getMinutes());
-                originalFullDate.setSeconds(startDate.getSeconds());
-              }
-            }
-
-            // If the user selects an end date and changes the end date
-            // use any hours, minutes, seconds they've already set
-            if (calendarType === 'endDate' && endDate) {
-              if (timezone === 'UTC') {
-                originalFullDate.setUTCHours(endDate.getUTCHours());
-                originalFullDate.setUTCMinutes(endDate.getUTCMinutes());
-                originalFullDate.setUTCSeconds(endDate.getUTCSeconds());
-              } else {
-                originalFullDate.setHours(endDate.getHours());
-                originalFullDate.setMinutes(endDate.getMinutes());
-                originalFullDate.setSeconds(endDate.getSeconds());
-              }
-            }
-
-            setSelectedDate(originalFullDate, calendarType);
+            setSelectedDate(clickedDate, calendarType);
           };
 
           return (
@@ -559,6 +581,33 @@ const parseTimeString = (
 
 const validTimeRegex = /^\d{1,2}(:\d{1,2}(:\d{1,2})?)?$/;
 
+interface DoesTimeStringShowDateArgs {
+  date: Dayjs;
+  shouldShowSeconds: boolean;
+  timeString: string;
+}
+
+// An hour up to 12 is read with the am/pm toggle, which follows the date
+const doesTimeStringShowDate = ({
+  date,
+  shouldShowSeconds,
+  timeString,
+}: DoesTimeStringShowDateArgs): boolean => {
+  const { isValid, parsedDate } = parseTimeString(timeString.trim());
+  if (!isValid || !parsedDate) {
+    return false;
+  }
+
+  const hour = parsedDate.hour();
+  const doesHourMatch = hour > 12 ? hour === date.hour() : hour % 12 === date.hour() % 12;
+
+  return (
+    doesHourMatch &&
+    parsedDate.minute() === date.minute() &&
+    (!shouldShowSeconds || parsedDate.second() === date.second())
+  );
+};
+
 interface TimeInputProps {
   date: Date | undefined;
   setDate: (date: Date) => void;
@@ -587,6 +636,30 @@ const TimeInput = ({ date, setDate, shouldShowSeconds, timezone }: TimeInputProp
     }
   }, [date, dayjsDate]);
 
+  // Rewriting the text would move the caret while the user types. The date can differ from the
+  // text after an edit, e.g. a nonexistent 02:30 on a DST day becomes 03:30, so own edits are kept.
+  // Keyed on the timestamp: a parent may pass a new Date for the same time on every render.
+  const typedTimeRef = useRef<number | undefined>(undefined);
+  const dateTime = date?.getTime();
+  useEffect(() => {
+    if (dateTime === undefined || dateTime === typedTimeRef.current) {
+      return;
+    }
+
+    typedTimeRef.current = undefined;
+    const zonedDate = timezone === 'UTC' ? dayjs.utc(dateTime) : dayjs(dateTime);
+    setTimeString(currentTimeString => {
+      return doesTimeStringShowDate({
+        date: zonedDate,
+        shouldShowSeconds,
+        timeString: currentTimeString,
+      })
+        ? currentTimeString
+        : formattedDate;
+    });
+    setDateIsValid(true);
+  }, [dateTime, formattedDate, shouldShowSeconds, timezone]);
+
   const handleTimeChange = useCallback(
     (newTimeString: string) => {
       setTimeString(newTimeString);
@@ -614,19 +687,10 @@ const TimeInput = ({ date, setDate, shouldShowSeconds, timezone }: TimeInputProp
 
       setDateIsValid(true);
 
-      let hour = parsedDate.hour();
-
-      // If the meridiem is set to am and the user enters a time greater than 12,
-      // e.g. 18:00, it's a pretty clear indication they mean afternoon, so set the
-      // meridiem to pm
-      if (meridiem === 'am' && hour >= 12) {
-        setMeridiem('pm');
-      }
-      // It's not as easy to infer that a user intended 8:00 to mean 08:00 when the meridiem
-      // is set to pm, so don't change the meridiem in that case
-      if (meridiem === 'pm' && hour < 12) {
-        hour = parsedDate.hour() + 12;
-      }
+      const parsedHour = parsedDate.hour();
+      // Up to 12, the hour is on the 12-hour clock of the selected meridiem: 12 am is midnight
+      const hour =
+        parsedHour > 12 ? parsedHour : (parsedHour % 12) + (meridiem === 'pm' ? 12 : 0);
 
       const newDate = shouldShowSeconds
         ? dayjsDate
@@ -636,6 +700,7 @@ const TimeInput = ({ date, setDate, shouldShowSeconds, timezone }: TimeInputProp
             .toDate()
         : dayjsDate.hour(hour).minute(parsedDate.minute()).toDate();
 
+      typedTimeRef.current = newDate.getTime();
       setDate(newDate);
     },
     [date, dayjsDate, meridiem, setDate, shouldShowSeconds]
@@ -934,44 +999,16 @@ export const DateTimeRangePicker = ({
   const calendarContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!startDate) {
-      return;
+    if (startDate) {
+      setSelectedStartDate(startDate);
     }
-
-    const startDateCopy = new Date(startDate);
-
-    const hours =
-      timezone === 'UTC' ? startDateCopy.getUTCHours() : startDateCopy.getHours();
-
-    if (hours === 0) {
-      if (timezone === 'UTC') {
-        startDateCopy.setUTCHours(12);
-      } else {
-        startDateCopy.setHours(12);
-      }
-    }
-
-    setSelectedStartDate(startDateCopy);
-  }, [startDate, timezone]);
+  }, [startDate]);
 
   useEffect(() => {
-    if (!endDate) {
-      return;
+    if (endDate) {
+      setSelectedEndDate(endDate);
     }
-
-    const endDateCopy = new Date(endDate);
-
-    const hours = timezone === 'UTC' ? endDateCopy.getUTCHours() : endDateCopy.getHours();
-    if (hours === 0) {
-      if (timezone === 'UTC') {
-        endDateCopy.setUTCHours(12);
-      } else {
-        endDateCopy.setHours(12);
-      }
-    }
-
-    setSelectedEndDate(endDateCopy);
-  }, [endDate, timezone]);
+  }, [endDate]);
 
   useLayoutEffect(() => {
     if (shouldShowCustomRange && calendarContainerRef.current) {
@@ -1000,25 +1037,6 @@ export const DateTimeRangePicker = ({
 
   const handleSelectDate = useCallback(
     (selectedDate: Date, calendarType: CalendarType): void => {
-      const isMidnight =
-        timezone === 'UTC'
-          ? selectedDate.getUTCHours() === 0 &&
-            selectedDate.getUTCMinutes() === 0 &&
-            selectedDate.getUTCSeconds() === 0
-          : selectedDate.getHours() === 0 &&
-            selectedDate.getMinutes() === 0 &&
-            selectedDate.getSeconds() === 0;
-
-      if (isMidnight) {
-        // set the time to 12 noon if time hasn't been set yet
-
-        if (timezone === 'UTC') {
-          selectedDate.setUTCHours(12);
-        } else {
-          selectedDate.setHours(12);
-        }
-      }
-
       if (calendarType === 'startDate') {
         setSelectedStartDate(selectedDate);
 
@@ -1064,7 +1082,6 @@ export const DateTimeRangePicker = ({
       selectedEndDate,
       selectedStartDate,
       shouldFireIfInvalid,
-      timezone,
     ]
   );
 
