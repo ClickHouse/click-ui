@@ -1,11 +1,11 @@
-import { fireEvent, waitFor, within } from '@testing-library/react';
-import { DropdownMenuProps } from '@radix-ui/react-dropdown-menu';
+import { fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
 import { Dropdown } from '@/components/Dropdown';
+import type { DropdownProps } from '@/components/Dropdown';
 import { renderCUI } from '@/utils/test-utils';
 
-interface Props extends DropdownMenuProps {
+interface Props extends DropdownProps {
   disabled?: boolean;
 }
 
@@ -67,10 +67,7 @@ describe('Dropdown', () => {
     expect(dropdownTrigger).not.toBeNull();
     await userEvent.click(dropdownTrigger);
     expect(queryByText('Content0')).not.toBeNull();
-    fireEvent.pointerDown(dropdownTrigger, {
-      ctrlKey: false,
-      button: 0,
-    });
+    await userEvent.click(document.body);
     expect(queryByText('Content0')).toBeNull();
   });
 
@@ -174,7 +171,7 @@ describe('Dropdown', () => {
 
     await userEvent.click(getByText('Dropdown Trigger'));
 
-    // Nothing hovers "More": the submenu is open only because `open` reached Radix.
+    // Nothing hovers "More": the submenu is open only because `open` reached UI SDK.
     await waitFor(() => {
       expect(queryByText('Nested item')).not.toBeNull();
     });
@@ -200,7 +197,7 @@ describe('Dropdown', () => {
     await userEvent.hover(getByText('More'));
 
     await waitFor(() => {
-      expect(onOpenChange).toHaveBeenCalledWith(true);
+      expect(onOpenChange).toHaveBeenCalledWith(true, expect.anything());
     });
   });
 
@@ -242,7 +239,8 @@ describe('Dropdown', () => {
 
     const item = getByRole('menuitem', { name: /Docs/ });
     expect(item.tagName).toBe('A');
-    expect(within(item).getByRole('img', { name: 'user' })).toBeInTheDocument();
+    // The icon is decorative, so it has no role to query by.
+    expect(item.querySelector('svg')).toBeInTheDocument();
   });
 
   it('should reject more than one child when asChild is set', () => {
@@ -258,7 +256,7 @@ describe('Dropdown', () => {
 
   it('should activate an asChild link from the keyboard', async () => {
     const onLinkClick = vi.fn((event: React.MouseEvent) => event.preventDefault());
-    const { getByText } = renderCUI(
+    const { getByText, getByRole } = renderCUI(
       <Dropdown>
         <Dropdown.Trigger>Dropdown Trigger</Dropdown.Trigger>
         <Dropdown.Content>
@@ -275,6 +273,8 @@ describe('Dropdown', () => {
     );
 
     await userEvent.click(getByText('Dropdown Trigger'));
+    // A pointer open moves focus into the menu on the next frame.
+    await waitFor(() => expect(getByRole('menu')).toHaveFocus());
     await userEvent.keyboard('{ArrowDown}{Enter}');
 
     expect(onLinkClick).toHaveBeenCalledTimes(1);
@@ -340,5 +340,106 @@ describe('Dropdown', () => {
     const item = getByRole('menuitem', { name: 'Docs' });
     expect(item.tagName).toBe('A');
     expect(ref.current).toBe(item);
+  });
+
+  describe('item onClick', () => {
+    const renderItems = (handlers: {
+      onClick: () => void;
+      onSelect?: (event: Event) => void;
+    }) =>
+      renderCUI(
+        <Dropdown>
+          <Dropdown.Trigger>Dropdown Trigger</Dropdown.Trigger>
+          <Dropdown.Content>
+            <Dropdown.Item {...handlers}>Rename</Dropdown.Item>
+            <Dropdown.Item>Delete</Dropdown.Item>
+          </Dropdown.Content>
+        </Dropdown>
+      );
+
+    const openAndFocusMenu = async (
+      getByText: (text: string) => HTMLElement,
+      getByRole: (role: string) => HTMLElement
+    ) => {
+      await userEvent.click(getByText('Dropdown Trigger'));
+      // A pointer open moves focus into the menu on the next frame.
+      await waitFor(() => expect(getByRole('menu')).toHaveFocus());
+    };
+
+    it.each([
+      ['Enter', '{Enter}'],
+      ['Space', ' '],
+    ])('runs onClick and onSelect once when %s activates the item', async (_, key) => {
+      const calls: string[] = [];
+      const onClick = vi.fn(() => calls.push('click'));
+      const onSelect = vi.fn(() => calls.push('select'));
+      const { getByText, getByRole, queryByRole } = renderItems({ onClick, onSelect });
+
+      await openAndFocusMenu(getByText, getByRole);
+      await userEvent.keyboard(`{ArrowDown}${key}`);
+
+      expect(calls).toEqual(['click', 'select']);
+      await waitFor(() => expect(queryByRole('menu')).toBeNull());
+    });
+
+    it('runs onClick once on a pointer click', async () => {
+      const onClick = vi.fn();
+      const onSelect = vi.fn();
+      const { getByText } = renderItems({ onClick, onSelect });
+
+      await userEvent.click(getByText('Dropdown Trigger'));
+      await userEvent.click(getByText('Rename'));
+
+      expect(onClick).toHaveBeenCalledTimes(1);
+      expect(onSelect).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the menu open when onSelect prevents the default on keyboard activation', async () => {
+      const onClick = vi.fn();
+      const onSelect = vi.fn((event: Event) => event.preventDefault());
+      const { getByText, getByRole } = renderItems({ onClick, onSelect });
+
+      await openAndFocusMenu(getByText, getByRole);
+      await userEvent.keyboard('{ArrowDown}{Enter}');
+
+      expect(onClick).toHaveBeenCalledTimes(1);
+      expect(onSelect).toHaveBeenCalledTimes(1);
+      expect(getByRole('menu')).toBeInTheDocument();
+    });
+  });
+
+  it('should call onEscapeKeyDown for Escape but not for the ArrowLeft that closes a submenu', async () => {
+    const onEscapeKeyDown = vi.fn();
+    const { getByText, getByRole, queryByText } = renderCUI(
+      <Dropdown>
+        <Dropdown.Trigger>Dropdown Trigger</Dropdown.Trigger>
+        <Dropdown.Content>
+          <Dropdown.Sub>
+            <Dropdown.Trigger sub>More</Dropdown.Trigger>
+            <Dropdown.Content
+              sub
+              onEscapeKeyDown={onEscapeKeyDown}
+            >
+              <Dropdown.Item>SubContent0</Dropdown.Item>
+            </Dropdown.Content>
+          </Dropdown.Sub>
+        </Dropdown.Content>
+      </Dropdown>
+    );
+    await userEvent.click(getByText('Dropdown Trigger'));
+    await waitFor(() => expect(getByRole('menu')).toHaveFocus());
+
+    await userEvent.keyboard('{ArrowDown}{ArrowRight}');
+    await waitFor(() => expect(queryByText('SubContent0')).not.toBeNull());
+    await userEvent.keyboard('{ArrowLeft}');
+    await waitFor(() => expect(queryByText('SubContent0')).toBeNull());
+    expect(onEscapeKeyDown).not.toHaveBeenCalled();
+
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(queryByText('SubContent0')).not.toBeNull());
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(queryByText('SubContent0')).toBeNull());
+    expect(onEscapeKeyDown).toHaveBeenCalledTimes(1);
+    expect(onEscapeKeyDown.mock.calls[0][0].key).toBe('Escape');
   });
 });

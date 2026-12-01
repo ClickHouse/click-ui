@@ -1,0 +1,209 @@
+# Click UI
+
+> Click UI (`@clickhouse/click-ui`) is the ClickHouse design system as a React component library: styled, themed (light and dark) components built on UI SDK behaviours, with design tokens exposed as `--click-*` CSS variables.
+
+This file is the index a coding agent reads before using `@clickhouse/click-ui` 0.16.0. It is generated from the library source by `.scripts/js/generate-llm-docs.mjs`; every component page is built from the TypeScript types, stories and styles of this release, and every `tsx` example is type-checked against them. Read the pages of the components you use.
+
+## Requirements
+
+- React and React DOM `^19.0.0`. React 18 is not supported.
+- `dayjs` `^1.11.19` as a peer dependency (used by the date components). Install it if your package manager does not install peers.
+- A bundler that handles CSS Modules imported from `node_modules` (Vite and Next.js do). The package ships unbundled ESM and CJS with one `.module.css` per component.
+- Next.js: add the package to `transpilePackages` in `next.config`, or the build fails with "Global CSS cannot be imported from within node_modules": `transpilePackages: ['@clickhouse/click-ui']`.
+- No CSS import. Do not import a stylesheet from the package; each component imports its own styles and `ClickUIProvider` loads the tokens.
+- Wrap the app in `ClickUIProvider` once, at the root. Components read the theme and the toast region from it.
+- Behaviour (focus, keyboard, ARIA) comes from `@ui-sdk/react` 0.1.0-beta.20, a dependency of the package. Do not install or import it for Click UI components.
+- TypeScript types are included.
+
+## Setup
+
+```sh
+npm install @clickhouse/click-ui
+```
+
+```tsx
+import { Button, ClickUIProvider, Container, Title } from '@clickhouse/click-ui';
+
+export const App = () => (
+  <ClickUIProvider theme="light">
+    <Container
+      orientation="vertical"
+      gap="md"
+      padding="lg"
+    >
+      <Title type="h1">Hello ClickHouse</Title>
+      <Button
+        label="Get started"
+        onClick={() => console.log('clicked')}
+      />
+    </Container>
+  </ClickUIProvider>
+);
+```
+
+- Import everything from `@clickhouse/click-ui`. A per-component entry such as `@clickhouse/click-ui/Button` also exists for most components; each page says when.
+- In the Next.js App Router, files that use Click UI components with state or event handlers need `'use client'`; put `ClickUIProvider` in a client component. To avoid a flash of the wrong theme with server rendering, see [InitCUIThemeScript](./components/init-cui-theme-script.md).
+
+## Theming and design tokens
+
+- Two themes: `'light'` and `'dark'`. The app owns the theme state and passes it to `<ClickUIProvider theme={theme}>`. The provider writes `data-cui-theme` on `<html>` and, with `persistTheme` (default), saves the theme in `localStorage`.
+- Design tokens are CSS custom properties named `--click-*`, defined for both themes. In custom CSS use them for every color, space, radius, font and shadow: `color: var(--click-global-color-text-default);`.
+- All Click UI styles are in one cascade layer named `clickui`, so any unlayered rule in the app overrides them without `!important`. A `className` passed to a component is applied to its main element.
+- Read the current theme in a component with `useCUITheme()`.
+- [Design tokens](./tokens.md): where the token files are, the global tokens, and the token groups.
+
+## Rules
+
+- Use a Click UI component when one exists. Do not hand-write a button, input, select, dialog, menu, tooltip, tab list, table or toast. Check the component list below first.
+- Lay out with `Container`, `GridContainer`, `Panel`, `Spacer` and `Separator` instead of custom flex or grid CSS. Their `gap` and `padding` props take token sizes.
+- Write text with `Text` and `Title`, not raw `p`, `span` or `h*` with font CSS.
+- When custom CSS is needed, use `var(--click-*)` tokens. Never write literal colors, font sizes or font families; they break the dark theme.
+- Do not select on Click UI class names: they are hashed CSS Module classes and change between releases. Pass `className`, or select on the data attributes each page lists.
+- Do not add Radix UI, `styled-components` or another component library to get behaviour Click UI already has.
+- Read the page of a component before using it, and copy the prop names from its table. Do not guess props from other libraries.
+- Icons: use `Icon` or the `icon`, `iconLeft`, `iconRight` props with a name from the `IconName` type. Look the name up in `asset-names.md`; do not guess it.
+- Every form field needs a label (`label` prop or `aria-label`); every icon-only button needs `aria-label`.
+
+## Common mistakes
+
+- `Button` takes its text in `label`: `<Button label="Save" />`. `children` is only a fallback when `label` is not set.
+- `Button`'s `type` is the visual variant (`primary`, `secondary`, `empty`, `danger`). The native type is `htmlType`: `<Button label="Create" htmlType="submit" />`. The same holds for `IconButton` and `SplitButton`.
+- Text fields call `onChange(value)`, not `onChange(event)`: `<TextField value={name} onChange={setName} />`. This holds for `TextField`, `NumberField`, `PasswordField`, `SearchField` and `TextAreaField`, and `onChange` is required.
+- `Select`, `MultiSelect`, `CheckboxMultiSelect` and `AutoComplete` report changes through `onSelect(value)`. `Checkbox` and `Switch` use `onCheckedChange(checked)`. `RadioGroup` and `Tabs` use `onValueChange(value)`. `DatePicker` uses `onSelectDate(date)`.
+- `error` takes the message to show (`error="Name is required"`), not a boolean with a separate message prop.
+- Compound parts are properties of the root (`Dialog.Trigger`, `Select.Item`, `Tabs.TriggersList`), not separate imports, and there is no `Dialog.Title`: the title is a prop of `Dialog.Content`.
+- Trigger parts wrap their children. `Dialog.Trigger` renders a `<button>`; `Popover.Trigger`, `Tooltip.Trigger`, `Dropdown.Trigger` and `Flyout.Trigger` render a wrapper element. Where a part has `asChild`, pass it with a single focusable child (a `Button`) to make that child the trigger.
+- A tooltip's content is in the DOM while it is closed, hidden. In tests assert `toBeVisible()`, not `toBeInTheDocument()`.
+- `Checkbox`, `Switch` and `RadioGroup.Item` are buttons with a role, not `<input>` elements. Query them by role and read state from `aria-checked`.
+- Props that are still accepted but do nothing (most were options of the Radix-based version) are marked "No effect" in the prop tables. Do not pass them.
+- Show a toast with `useToast().createToast({ title })`; do not render `<Toast>`.
+- `Title` needs `type` (the heading level). `Separator` needs `size`. `MultiAccordion` needs `type`. `Switch` needs `checked`.
+
+## Components
+
+### Setup
+
+- [ClickUIProvider](./components/click-ui-provider.md): The required root provider: sets the theme and provides toasts and tooltip settings.
+- [InitCUIThemeScript](./components/init-cui-theme-script.md): An inline script for `<head>` that applies the saved theme before React hydrates.
+- [PortalProvider](./components/portal-provider.md): Sets the element that dialogs, popovers, menus and tooltips below it render into.
+- [ToastProvider](./components/toast-provider.md): The toast region. `ClickUIProvider` already renders one.
+
+### Layout
+
+- [Container](./components/container.md): A flexbox layout box: direction, gap, padding and alignment from design tokens.
+- [GridContainer](./components/grid-container.md): A CSS grid layout box with token-based gaps.
+
+### Typography
+
+- [Link](./components/link.md): A text link, optionally with an icon; can render as a router link.
+- [Text](./components/text.md): Body text with token sizes, weights and colors.
+- [Title](./components/title.md): A heading (`h1` to `h6`) with token sizes.
+
+### Buttons
+
+- [Button](./components/button.md): A button with a text label, optional icons and a loading state.
+- [ButtonGroup](./components/button-group.md): A row of joined toggle buttons for choosing one or several values.
+- [IconButton](./components/icon-button.md): A button that shows only an icon.
+- [SplitButton](./components/split-button.md): A button with a main action and an attached menu of related actions.
+
+### Forms
+
+- [Checkbox](./components/checkbox.md): A checkbox with a label; supports an indeterminate state.
+- [CheckboxMultiSelect](./components/checkbox-multi-select.md): A multi-select whose options show checkboxes.
+- [FileMultiUpload](./components/file-multi-upload.md): A drop zone for several files that lists each file with its upload progress.
+- [FileUpload](./components/file-upload.md): A drop zone for one file, with progress, success and failure states.
+- [FormContainer](./components/form-container.md): Adds a label and an error message around a custom form control.
+- [GenericLabel](./components/generic-label.md): A plain `<label>` with Click UI text styles, for checkbox-like controls.
+- [InputWrapper](./components/input-wrapper.md): The label, border and error frame the text fields use; for building a custom field.
+- [Label](./components/label.md): The label above or beside a form field.
+- [MultiSelect](./components/multi-select.md): A select for choosing several options, shown as removable badges.
+- [NumberField](./components/number-field.md): A number input with a label, error message and optional stepper controls.
+- [PasswordField](./components/password-field.md): A password input with a label, error message and a show or hide button.
+- [RadioGroup](./components/radio-group.md): A group of radio buttons for choosing one option.
+- [SearchField](./components/search-field.md): A search input with a search icon and a clear button.
+- [Select](./components/select.md): A dropdown for choosing one option, with optional search and option groups.
+- [Switch](./components/switch.md): An on/off toggle with a label.
+- [TextAreaField](./components/text-area-field.md): A multi-line text input with a label and error message.
+- [TextField](./components/text-field.md): A single-line text input with a label, error message and optional clear button.
+
+### Accordion
+
+- [Accordion](./components/accordion.md): A single collapsible section with a title that shows or hides its content.
+- [MultiAccordion](./components/multi-accordion.md): A group of collapsible sections; one or several can be open.
+
+### Assets
+
+- [Flags](./components/flags.md): A country flag image, by name.
+- [Icon](./components/icon.md): An icon, logo or flag from the Click UI set, by name.
+- [Logo](./components/logo.md): A product or company logo, by name.
+- [ProfileIcon](./components/profile-icon.md): The user silhouette icon as a standalone component.
+
+### Cards
+
+- [CardHorizontal](./components/card-horizontal.md): A wide, optionally selectable card with an icon, title, description and badge.
+- [CardPrimary](./components/card-primary.md): A card with an icon, title, description and one call-to-action button.
+- [CardPromotion](./components/card-promotion.md): A one-line promotional banner with an icon and a label.
+- [CardSecondary](./components/card-secondary.md): A card with an icon, title, description, optional badge and a link at the bottom.
+
+### CodeBlocks
+
+- [CodeBlock](./components/code-block.md): Syntax-highlighted code with a copy button and optional line numbers.
+- [InlineCodeBlock](./components/inline-code-block.md): Code formatting for a few words inside a sentence.
+
+### Display
+
+- [Alert](./components/alert.md): An inline message with a state (neutral, success, warning, danger, info).
+- [AutoComplete](./components/auto-complete.md): A text input that filters a list of options as the user types and selects one.
+- [Avatar](./components/avatar.md): A user's image, or their initials when there is no image.
+- [Badge](./components/badge.md): A small label for a status, a count or a tag; optionally dismissible.
+- [BigStat](./components/big-stat.md): A large number or value with a label, for dashboards.
+- [ConfirmationDialog](./components/confirmation-dialog.md): A ready-made modal dialog that asks the user to confirm or cancel an action.
+- [ContextMenu](./components/context-menu.md): A menu that opens on right-click (or long press) of its trigger area.
+- [DangerAlert](./components/danger-alert.md): `Alert` with `state="danger"` preset.
+- [DateDetails](./components/date-details.md): A relative date ("2 hours ago") that shows the exact date and time zones on hover.
+- [DatePicker](./components/date-picker.md): An input that opens a calendar to pick one date.
+- [DateRangePicker](./components/date-range-picker.md): An input that opens a calendar to pick a start and end date, with optional presets.
+- [DateTimeRangePicker](./components/date-time-range-picker.md): A date range picker that also sets the start and end time.
+- [Dialog](./components/dialog.md): A modal dialog composed from a trigger, content with a title, and close buttons.
+- [Dropdown](./components/dropdown.md): A menu of actions that opens from a trigger, with groups and submenus.
+- [EllipsisContent](./components/ellipsis-content.md): Deprecated: truncates one line of text with an ellipsis. Use `TextTruncate`.
+- [FileTabElement](./components/file-tab-element.md): A single fixed tab-shaped button for the start or end of a `FileTabs` bar.
+- [FileTabs](./components/file-tabs.md): A bar of closable, reorderable tabs for open files or queries.
+- [Flyout](./components/flyout.md): A side panel that slides in from the edge of the page, with header, body and footer.
+- [FullWidthTabs](./components/full-width-tabs.md): Tabs whose triggers share the full width of the container equally.
+- [Grid](./components/grid.md): A virtualized spreadsheet-like data grid with cell selection, copy and column resize.
+- [HoverCard](./components/hover-card.md): A card of extra detail that opens when the pointer rests on its trigger.
+- [InfoAlert](./components/info-alert.md): `Alert` with `state="info"` preset.
+- [Pagination](./components/pagination.md): Page navigation with previous and next buttons, a page input and a page-size select.
+- [Panel](./components/panel.md): A surface with a background, optional border and shadow, and padding.
+- [Popover](./components/popover.md): A floating panel of content that opens when its trigger is pressed.
+- [ProgressBar](./components/progress-bar.md): A horizontal bar that shows the progress of a task, with a label and messages.
+- [Separator](./components/separator.md): A horizontal or vertical dividing line with token-sized space around it.
+- [Skeleton](./components/skeleton.md): A placeholder shown while content loads: lines of text or a rectangle.
+- [Spacer](./components/spacer.md): Empty vertical space of a token size between two elements.
+- [SuccessAlert](./components/success-alert.md): `Alert` with `state="success"` preset.
+- [Table](./components/table.md): A data table with sortable headers, row selection, row actions and a loading state.
+- [Tabs](./components/tabs.md): Tabs that switch between panels of content.
+- [TextTruncate](./components/text-truncate.md): Truncates one line of text at the end or in the middle and shows the full text in a tooltip.
+- [Toast](./components/toast.md): A short notification that appears at the edge of the page and dismisses itself.
+- [Tooltip](./components/tooltip.md): A short text hint that appears when its trigger is hovered or focused.
+- [VerticalStepper](./components/vertical-stepper.md): A vertical list of numbered or bulleted steps with a status each.
+- [WarningAlert](./components/warning-alert.md): `Alert` with `state="warning"` preset.
+
+### Sidebar
+
+- [SidebarCollapsibleItem](./components/sidebar-collapsible-item.md): A sidebar row that expands to show nested navigation items.
+- [SidebarCollapsibleTitle](./components/sidebar-collapsible-title.md): A sidebar section heading that expands to show the items below it.
+- [SidebarNavigationItem](./components/sidebar-navigation-item.md): One row in a sidebar navigation list.
+- [SidebarNavigationTitle](./components/sidebar-navigation-title.md): A sidebar section heading that is a button.
+
+## Icons, hooks and types
+
+- [Icon, logo and flag names](./asset-names.md): every valid `name` for `Icon`, `Logo` and `Flags`, and for the icon props of other components.
+- [Hooks, functions and types](./hooks-and-utilities.md): signatures of every non-component export, such as `useToast`, `createToast` and `useCUITheme`.
+
+## Optional
+
+- UI SDK 0.1.0-beta.20 docs, for the behaviour underneath (keyboard, focus, data attributes, tested behaviour): `node_modules/@ui-sdk/react/docs/llms.txt` and `node_modules/@ui-sdk/react/docs/components/*.md`. With a strict package manager layout the folder is under `node_modules/@clickhouse/click-ui/node_modules/`. Use Click UI's props, not UI SDK's: Click UI only passes on the ones its pages list.
+- Storybook with every component and state: https://clickhouse.design/click-ui
+- Source and issues: https://github.com/ClickHouse/click-ui

@@ -22,6 +22,15 @@ import { AtRule, type ChildNode, type Plugin } from 'postcss';
 const LAYER = 'clickui';
 
 /**
+ * UI SDK injects its behavioral CSS at runtime in a layer named `ui-sdk`,
+ * including a reset of popover padding, border and background. Layers take
+ * precedence in declaration order, so declare `ui-sdk` before `clickui` in
+ * every stylesheet: whichever loads first then fixes the order, and click-ui's
+ * popup styles win over that reset.
+ */
+const LAYER_ORDER = 'ui-sdk, clickui';
+
+/**
  * A block-less "statement" at-rule, which PostCSS reports with
  * `nodes === undefined` (`@charset`/`@import`/`@namespace`, and a bare
  * `@layer …;`). CSS forbids these inside `@layer`, and being block-less they
@@ -68,6 +77,7 @@ export const wrapInClickuiLayers = (): Plugin => ({
     for (const node of hoisted) {
       root.append(node);
     }
+    root.append(new AtRule({ name: 'layer', params: LAYER_ORDER }));
     const layer = new AtRule({ name: 'layer', params: LAYER });
     for (const node of layered) {
       layer.append(node);

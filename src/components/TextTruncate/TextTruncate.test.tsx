@@ -6,6 +6,8 @@ import { renderCUI } from '@/utils/test-utils';
 
 const CHAR_WIDTH = 10;
 const LONG_TEXT = 'This text is far wider than its container';
+// The tooltip content stays in the DOM, hidden, while the text is truncated.
+const NOT_TOOLTIP = { ignore: '[role="tooltip"]' };
 let containerWidth = 100;
 
 class FakeResizeObserver {
@@ -269,7 +271,7 @@ describe('TextTruncate', () => {
       const { getByText } = renderCUI(
         renderControl(<TextTruncate>{LONG_TEXT}</TextTruncate>)
       );
-      const text = getByText(LONG_TEXT);
+      const text = getByText(LONG_TEXT, NOT_TOOLTIP);
       expect(text).not.toHaveAttribute('tabindex');
       expect(text).not.toHaveAttribute('role');
     });
@@ -287,13 +289,14 @@ describe('TextTruncate', () => {
 
     it('still shows the tooltip on hover', async () => {
       const user = userEvent.setup();
-      const { getByText, findByRole } = renderCUI(
+      const { getByText, getByRole, findByRole } = renderCUI(
         <button type="button">
           <TextTruncate>{LONG_TEXT}</TextTruncate>
         </button>
       );
-      await user.hover(getByText(LONG_TEXT));
+      await user.hover(getByText(LONG_TEXT, NOT_TOOLTIP));
       expect(await findByRole('tooltip')).toHaveTextContent(LONG_TEXT);
+      expect(getByRole('button')).toHaveAccessibleName(LONG_TEXT);
     });
   });
 
@@ -301,15 +304,15 @@ describe('TextTruncate', () => {
     it('toggles the tab stop on resize without remounting', () => {
       containerWidth = 1000;
       const { getByText } = renderCUI(<TextTruncate>{LONG_TEXT}</TextTruncate>);
-      const root = getByText(LONG_TEXT);
+      const root = getByText(LONG_TEXT, NOT_TOOLTIP);
       expect(root).not.toHaveAttribute('tabindex');
 
       resizeTo(100);
-      expect(getByText(LONG_TEXT)).toBe(root);
+      expect(getByText(LONG_TEXT, NOT_TOOLTIP)).toBe(root);
       expect(root).toHaveAttribute('tabindex', '0');
 
       resizeTo(1000);
-      expect(getByText(LONG_TEXT)).toBe(root);
+      expect(getByText(LONG_TEXT, NOT_TOOLTIP)).toBe(root);
       expect(root).not.toHaveAttribute('tabindex');
     });
 
@@ -319,15 +322,15 @@ describe('TextTruncate', () => {
       const { getByText, queryByRole, findByRole } = renderCUI(
         <TextTruncate>{LONG_TEXT}</TextTruncate>
       );
-      await user.hover(getByText(LONG_TEXT));
-      await user.unhover(getByText(LONG_TEXT));
+      await user.hover(getByText(LONG_TEXT, NOT_TOOLTIP));
+      await user.unhover(getByText(LONG_TEXT, NOT_TOOLTIP));
       resizeTo(100);
       expect(queryByRole('tooltip')).not.toBeInTheDocument();
 
       await user.tab();
       await findByRole('tooltip');
       resizeTo(1000);
-      act(() => getByText(LONG_TEXT).blur());
+      act(() => getByText(LONG_TEXT, NOT_TOOLTIP).blur());
       resizeTo(100);
       expect(queryByRole('tooltip')).not.toBeInTheDocument();
     });

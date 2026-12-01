@@ -169,5 +169,48 @@ describe('CardPrimary Component', () => {
       expect(warnSpy).toHaveBeenCalledTimes(1);
       expect(warnSpy.mock.calls[0][0]).toContain('javascript:alert(1)');
     });
+
+    describe('tab order', () => {
+      it('is not a Tab stop on its own: Tab goes straight to the button inside', async () => {
+        const { getByTestId, getByRole } = renderCard({
+          icon: 'warning',
+          title: 'Test Card',
+          description: '',
+          infoText: 'Learn more',
+          onButtonClick: () => null,
+          ...{ 'data-testid': 'card' },
+        });
+
+        expect(getByTestId('card')).not.toHaveAttribute('tabindex');
+        await userEvent.tab();
+        expect(getByRole('button', { name: 'Learn more' })).toHaveFocus();
+      });
+
+      it('stays focusable when the consumer makes the whole card clickable', async () => {
+        const { getByTestId } = renderCard({
+          icon: 'warning',
+          title: 'Selectable card',
+          description: '',
+          onClick: () => null,
+          ...{ 'data-testid': 'card' },
+        });
+
+        expect(getByTestId('card')).toHaveAttribute('tabindex', '0');
+        await userEvent.tab();
+        expect(getByTestId('card')).toHaveFocus();
+      });
+
+      it('honors a consumer tabIndex', () => {
+        const { getByTestId } = renderCard({
+          icon: 'warning',
+          title: 'Test Card',
+          description: '',
+          tabIndex: -1,
+          ...{ 'data-testid': 'card' },
+        });
+
+        expect(getByTestId('card')).toHaveAttribute('tabindex', '-1');
+      });
+    });
   });
 });

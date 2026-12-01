@@ -118,6 +118,7 @@ export const Pagination = ({
           type="ghost"
           disabled={leftButtonDisabled}
           onClick={onPrevClick}
+          aria-label="Previous page"
           data-testid="prev-btn"
         />
         {pageNumberMode === 'text' ? (
@@ -138,7 +139,7 @@ export const Pagination = ({
               onChange={onChange}
               value={currentPage}
               loading={false}
-              aria-label={currentPage.toString()}
+              aria-label="Current page"
               min={1}
               max={totalPages}
               onFocus={onPageNumberFocus}
@@ -162,6 +163,7 @@ export const Pagination = ({
           type="ghost"
           disabled={rightButtonDisabled}
           onClick={onNextClick}
+          aria-label="Next page"
           data-testid="next-btn"
         />
       </Container>

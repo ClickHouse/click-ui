@@ -1,6 +1,38 @@
-import { ComponentPropsWithRef, ElementType, ReactNode, forwardRef } from 'react';
+import { polymorphicForwardRef } from '@/lib/polymorphicForwardRef';
+import { ComponentPropsWithRef, ElementType, HTMLAttributes, ReactNode } from 'react';
 import { cn, cva } from '@/lib/cva';
+import Popover_Arrow from '@/components/Assets/Icons/Popover-Arrow';
 import styles from './GenericMenu.module.css';
+
+/**
+ * Arrow of a UI SDK popup. Render it as a direct child of the content part:
+ * it reads the part's `data-side` and `--arrow-offset`.
+ */
+const PopupArrow = ({ className, ...props }: HTMLAttributes<HTMLSpanElement>) => (
+  <span
+    aria-hidden="true"
+    {...props}
+    className={cn(styles['popup-arrow'], className)}
+  >
+    <Popover_Arrow className={styles.arrow} />
+  </span>
+);
+PopupArrow.displayName = 'PopupArrow';
+
+type PanelChildren = ReactNode | ((state: never) => ReactNode);
+
+/** Adds the arrow to a panel's children, which a UI SDK part may pass as a function of its state. */
+const withArrow = (children: PanelChildren, wrap: (content: ReactNode) => ReactNode) => {
+  const compose = (content: ReactNode) => (
+    <>
+      <PopupArrow />
+      {wrap(content)}
+    </>
+  );
+  return typeof children === 'function'
+    ? (state: never) => compose(children(state))
+    : compose(children);
+};
 
 const panelVariants = cva(styles['generic-menu-panel'], {
   variants: {
@@ -35,23 +67,34 @@ const GenericMenuPanelRender = <T extends ElementType = 'div'>(
     type,
     showArrow,
     className,
+    children,
     ...props
   }: Omit<ComponentPropsWithRef<T>, keyof GenericMenuPanelOwnProps | 'as'> &
     GenericMenuPanelOwnProps & { as?: T },
   ref: ComponentPropsWithRef<T>['ref']
 ) => {
-  const Component = as ?? 'div';
+  const Component: ElementType = as ?? 'div';
+  // The arrow sits outside the panel, so the panel cannot clip. A menu keeps
+  // its scrolling and rounded corners on an inner element instead.
+  const wrap = (content: ReactNode) =>
+    type === 'popover' ? (
+      content
+    ) : (
+      <div className={styles['generic-menu-panel__body']}>{content}</div>
+    );
   return (
     <Component
       ref={ref}
       {...props}
       className={cn(panelVariants({ type, showArrow }), className)}
-    />
+    >
+      {showArrow ? withArrow(children as PanelChildren, wrap) : children}
+    </Component>
   );
 };
 
 export const GenericMenuPanel: GenericMenuPanelComponent =
-  forwardRef(GenericMenuPanelRender);
+  polymorphicForwardRef(GenericMenuPanelRender);
 
 const popoverPanelVariants = cva(styles['generic-popover-menu-panel'], {
   variants: {
@@ -85,24 +128,26 @@ const GenericPopoverMenuPanelRender = <T extends ElementType = 'div'>(
     type,
     showArrow,
     className,
+    children,
     ...props
   }: Omit<ComponentPropsWithRef<T>, keyof GenericPopoverMenuPanelOwnProps | 'as'> &
     GenericPopoverMenuPanelOwnProps & { as?: T },
   ref: ComponentPropsWithRef<T>['ref']
 ) => {
-  const Component = as ?? 'div';
+  const Component: ElementType = as ?? 'div';
   return (
     <Component
       ref={ref}
       {...props}
       className={cn(popoverPanelVariants({ type, showArrow }), className)}
-    />
+    >
+      {showArrow ? withArrow(children as PanelChildren, content => content) : children}
+    </Component>
   );
 };
 
-export const GenericPopoverMenuPanel: GenericPopoverMenuPanelComponent = forwardRef(
-  GenericPopoverMenuPanelRender
-);
+export const GenericPopoverMenuPanel: GenericPopoverMenuPanelComponent =
+  polymorphicForwardRef(GenericPopoverMenuPanelRender);
 
 type ArrowComponent = <T extends ElementType = 'svg'>(
   props: Omit<ComponentPropsWithRef<T>, 'as'> & { as?: T }
@@ -122,7 +167,7 @@ const ArrowRender = <T extends ElementType = 'svg'>(
   );
 };
 
-export const Arrow: ArrowComponent = forwardRef(ArrowRender);
+export const Arrow: ArrowComponent = polymorphicForwardRef(ArrowRender);
 
 const itemVariants = cva(styles['generic-menu-item'], {
   variants: {
@@ -166,4 +211,4 @@ const GenericMenuItemRender = <T extends ElementType = 'div'>(
 };
 
 export const GenericMenuItem: GenericMenuItemComponent =
-  forwardRef(GenericMenuItemRender);
+  polymorphicForwardRef(GenericMenuItemRender);

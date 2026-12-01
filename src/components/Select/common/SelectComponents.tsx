@@ -6,11 +6,11 @@ import {
   InputHTMLAttributes,
   SelectHTMLAttributes,
 } from 'react';
-import { Content, Root, Trigger } from '@radix-ui/react-popover';
+import { Popover, PopoverContent, PopoverTrigger } from '@ui-sdk/react/popover';
 import { cn } from '@/lib/cva';
 import styles from './SelectComponents.module.css';
 
-export const SelectPopoverRoot = Root;
+export const SelectPopoverRoot = Popover;
 
 export const SelectValue = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
@@ -23,15 +23,19 @@ export const SelectValue = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElem
 );
 SelectValue.displayName = 'SelectValue';
 
-type StyledSelectTriggerProps = ComponentProps<typeof Trigger> & {
+type StyledSelectTriggerProps = Omit<
+  ComponentProps<typeof PopoverTrigger>,
+  'className'
+> & {
   $error: boolean;
+  className?: string;
 };
 
 export const StyledSelectTrigger = forwardRef<
   HTMLButtonElement,
   StyledSelectTriggerProps
 >(({ $error, className, ...props }, ref) => (
-  <Trigger
+  <PopoverTrigger
     ref={ref}
     {...props}
     className={cn(
@@ -43,14 +47,19 @@ export const StyledSelectTrigger = forwardRef<
 ));
 StyledSelectTrigger.displayName = 'StyledSelectTrigger';
 
-type SelectPopoverContentProps = ComponentProps<typeof Content> & {
+type SelectPopoverContentProps = Omit<
+  ComponentProps<typeof PopoverContent>,
+  'className' | 'style'
+> & {
   $useFullWidthItems: boolean;
   $itemCharacterLimit?: string;
+  className?: string;
+  style?: CSSProperties;
 };
 
 export const SelectPopoverContent = forwardRef<HTMLDivElement, SelectPopoverContentProps>(
   ({ $useFullWidthItems, $itemCharacterLimit, className, style, ...props }, ref) => (
-    <Content
+    <PopoverContent
       ref={ref}
       {...props}
       style={

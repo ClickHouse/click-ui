@@ -25,6 +25,13 @@
   outline: none;
 }
 
+/* The role="tab" wrapper is the focusable element. The ring is inset because
+   the scrolling `.tabs` container would clip one drawn outside the tab. */
+.tabs-sortable > div:focus-visible {
+  outline: 2px solid var(--click-global-color-outline-default);
+  outline-offset: -2px;
+}
+
 .tabs-sortable > div.sortable-ghost {
   opacity: 0;
 }
@@ -69,11 +76,17 @@
   display: block;
 }
 
-.tab:hover [data-type='close'] {
+/* Keyboard focus reveals the close button the same way hover does, so it can
+   be reached with Tab and stays visible while it holds focus. */
+.tab:hover [data-type='close'],
+.tab:focus-within [data-type='close'],
+.tabs-sortable > div:focus-visible [data-type='close'] {
   display: block;
 }
 
-.tab:hover [data-indicator] {
+.tab:hover [data-indicator],
+.tab:focus-within [data-indicator],
+.tabs-sortable > div:focus-visible [data-indicator] {
   display: none;
 }
 

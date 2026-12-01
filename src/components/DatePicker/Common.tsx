@@ -452,12 +452,14 @@ const PickerNavControl = forwardRef<
       size,
       type,
       tabIndex,
+      'aria-label': ariaLabel,
       'data-testid': dataTestId,
     },
     ref
   ) => (
     <IconButton
       ref={ref}
+      aria-label={ariaLabel}
       icon={icon}
       onClick={onClick}
       onKeyDown={onKeyDown}
@@ -476,11 +478,21 @@ const EmptyDateSelectNav = forwardRef<
   ComponentProps<typeof IconButton> & { 'data-testid'?: string }
 >(
   (
-    { className, icon, onKeyDown, size, type, tabIndex, 'data-testid': dataTestId },
+    {
+      className,
+      icon,
+      onKeyDown,
+      size,
+      type,
+      tabIndex,
+      'aria-label': ariaLabel,
+      'data-testid': dataTestId,
+    },
     ref
   ) => (
     <PickerNavControl
       ref={ref}
+      aria-label={ariaLabel}
       icon={icon}
       onKeyDown={onKeyDown}
       size={size}
@@ -512,10 +524,13 @@ const DateSelectNav = ({
   tabIndex?: number;
   buttonRef?: (el: HTMLButtonElement | null) => void;
 }) => {
+  const unit = view === MONTHS ? 'year' : view === 'years' ? 'years' : 'month';
+  const label = `${icon === 'chevron-left' ? 'Previous' : 'Next'} ${unit}`;
   if (view === MONTHS) {
     return (
       <EmptyDateSelectNav
         ref={buttonRef}
+        aria-label={label}
         data-testid={id}
         icon={icon}
         size={size}
@@ -528,6 +543,7 @@ const DateSelectNav = ({
   return (
     <PickerNavControl
       ref={buttonRef}
+      aria-label={label}
       data-testid={id}
       icon={icon}
       onClick={onClick}

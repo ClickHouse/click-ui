@@ -4,5 +4,6 @@ export type {
   ToastAlignment,
   ToastType,
   ToastProps,
+  ToastComponentProps,
   ToastProviderProps,
 } from './Toast.types';

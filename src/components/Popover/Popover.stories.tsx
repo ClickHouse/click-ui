@@ -143,7 +143,7 @@ export const OpenWithClose: Story = {
 // Renders only the trigger (popover closed) so the trigger's own reset styles —
 // `width: fit-content`, `cursor: pointer`, and the `inherit`/`none` resets applied
 // via `<Popover.Trigger asChild>` onto its wrapping `<div>` — can be screenshotted
-// in isolation. Guards the styled(RadixPopover.Trigger) → CSS Modules migration.
+// in isolation. Guards the trigger wrapper styles.
 export const TriggerOnly: Story = {
   render: () => (
     <div

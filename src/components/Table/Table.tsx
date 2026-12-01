@@ -14,15 +14,13 @@ import {
   type RefObject,
 } from 'react';
 
-import { CheckedState } from '@radix-ui/react-checkbox';
-
 import { Icon } from '@/components/Icon';
 import { IconButton } from '@/components/IconButton';
 import { Skeleton } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import { HorizontalDirection } from '@/types';
 import { EllipsisContent } from '@/components/EllipsisContent';
-import { Checkbox, CheckboxProps } from '@/components/Checkbox';
+import { Checkbox, CheckboxProps, CheckedState } from '@/components/Checkbox';
 import { MiddleTruncator } from '@/components/MiddleTruncator';
 import { cn, cva } from '@/lib/cva';
 import styles from './Table.module.css';
@@ -247,7 +245,7 @@ interface TheadProps {
   onKeyboardResize?: (
     columnIndex: number
   ) => (e: React.KeyboardEvent, direction: OnKeyboardResizerDirection) => void;
-  theadRef?: RefObject<HTMLTableSectionElement>;
+  theadRef?: RefObject<HTMLTableSectionElement | null>;
   columnWidths?: Map<string, number> | null;
 }
 
@@ -574,6 +572,7 @@ const TableBodyRow = ({
                 htmlType="button"
                 disabled={isDisabled || isDeleted || !isEditable}
                 icon="pencil"
+                aria-label="Edit row"
                 onClick={onEdit}
                 data-testid="table-row-edit"
                 className={cn(styles['table__edit-button'])}
@@ -585,6 +584,7 @@ const TableBodyRow = ({
                 type="ghost"
                 htmlType="button"
                 icon="cross"
+                aria-label="Delete row"
                 onClick={onDelete}
                 data-testid="table-row-delete"
                 className={cn(
@@ -760,7 +760,16 @@ const Table = forwardRef<HTMLTableElement, TableProps>(
           .join(','),
       [headers]
     );
+    // Re-measure only when the headers change. Resetting on mount would cancel
+    // the first measurement: React 19 flushes this effect before it renders
+    // the widths the layout effect above just set. A previous-key ref (not a
+    // first-mount flag) keeps that true under StrictMode's double effect run.
+    const measuredHeaderKey = useRef(headerKey);
     useEffect(() => {
+      if (measuredHeaderKey.current === headerKey) {
+        return;
+      }
+      measuredHeaderKey.current = headerKey;
       setColumnWidths(null);
     }, [headerKey]);
 

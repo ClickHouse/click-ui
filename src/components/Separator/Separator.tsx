@@ -1,4 +1,4 @@
-import * as RadixSeparator from '@radix-ui/react-separator';
+import { Separator as SdkSeparator } from '@ui-sdk/react/separator';
 import { cn, cva } from '@/lib/cva';
 import { SeparatorProps } from './Separator.types';
 import styles from './Separator.module.css';
@@ -28,7 +28,7 @@ export const Separator = ({
   className,
   ...props
 }: SeparatorProps) => (
-  <RadixSeparator.Root
+  <SdkSeparator
     orientation={orientation}
     {...props}
     className={cn(separatorVariants({ variant: `${orientation}-${size}` }), className)}

@@ -514,7 +514,7 @@ export const DateRangePicker = ({
     [futureStartDatesDisabled, onSelectDateRange, selectedEndDate, selectedStartDate]
   );
 
-  const onTriggerKeyDown = useCallback((e: KeyboardEvent<HTMLDivElement>) => {
+  const onTriggerKeyDown = useCallback((e: KeyboardEvent<HTMLElement>) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       setIsOpen(true);

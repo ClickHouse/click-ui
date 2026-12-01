@@ -1,4 +1,4 @@
-import { Fallback, Image, Root } from '@radix-ui/react-avatar';
+import { Avatar as SdkAvatar, AvatarFallback, AvatarImage } from '@ui-sdk/react/avatar';
 import { cn, cva } from '@/lib/cva';
 import { AvatarProps } from './Avatar.types';
 import styles from './Avatar.module.css';
@@ -23,25 +23,24 @@ export const Avatar = ({
   className,
   ...delegated
 }: AvatarProps) => (
-  <Root
+  <SdkAvatar
     {...delegated}
     className={cn(styles.avatar, className)}
   >
-    <Image
-      src={src}
-      srcSet={srcSet}
-      alt={text}
-      className={styles.avatar__image}
-    />
-    <Fallback
-      delayMs={0}
-      className={cn(fallbackVariants({ textSize }))}
-    >
+    {(src || srcSet) && (
+      <AvatarImage
+        src={src}
+        srcSet={srcSet}
+        alt={text}
+        className={styles.avatar__image}
+      />
+    )}
+    <AvatarFallback className={cn(fallbackVariants({ textSize }))}>
       {text
         .trim()
         .replace(/(^.)([^ ]* )?(.).*/, '$1$3')
         .trim()
         .toUpperCase()}
-    </Fallback>
-  </Root>
+    </AvatarFallback>
+  </SdkAvatar>
 );

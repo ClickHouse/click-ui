@@ -1,7 +1,10 @@
-import * as RadixSwitch from '@radix-ui/react-switch';
-import { ReactNode } from 'react';
+import type { Switch as SdkSwitch } from '@ui-sdk/react/switch';
+import { ComponentProps, ReactNode } from 'react';
 
-export interface SwitchProps extends Omit<RadixSwitch.SwitchProps, 'dir'> {
+export interface SwitchProps extends Omit<
+  ComponentProps<typeof SdkSwitch>,
+  'dir' | 'children'
+> {
   checked: boolean;
   disabled?: boolean;
   orientation?: 'vertical' | 'horizontal';

@@ -348,36 +348,19 @@ export type { InitCUIThemeScriptProps } from './theme/InitCUIThemeScript/InitCUI
 export type { HorizontalDirection, Orientation, States, AssetSize } from './types';
 
 // ================================================
-// Deprecated Radix UI Types
-// These re-export third-party types directly. Use click-ui's own types instead.
+// Root prop types
+// These names used to re-export Radix UI's types. They now point at
+// click-ui's own types, which no longer depend on Radix.
 // ================================================
 
-/**
- * @deprecated Import from '@radix-ui/react-context-menu' directly if needed.
- * Consider using click-ui's ContextMenu component API instead.
- */
-export type { ContextMenuProps } from '@radix-ui/react-context-menu';
+export type { ContextMenuProps } from './components/ContextMenu';
 
-/**
- * @deprecated Use click-ui's DialogProps from './components/Dialog' instead.
- * This re-export will be removed in a future version.
- */
-export type { DialogProps as RadixDialogProps } from '@radix-ui/react-dialog';
+/** @deprecated Use `DialogProps` instead. */
+export type { DialogProps as RadixDialogProps } from './components/Dialog';
 
-/**
- * @deprecated Use click-ui's DialogTriggerProps from './components/Dialog' instead.
- * This re-export will be removed in a future version.
- */
-export type { DialogTriggerProps as RadixDialogTriggerProps } from '@radix-ui/react-dialog';
+/** @deprecated Use `DialogTriggerProps` instead. */
+export type { DialogTriggerProps as RadixDialogTriggerProps } from './components/Dialog';
 
-/**
- * @deprecated Import from '@radix-ui/react-hover-card' directly if needed.
- * Consider using click-ui's HoverCard component API instead.
- */
-export type { HoverCardProps } from '@radix-ui/react-hover-card';
+export type { HoverCardProps } from './components/HoverCard';
 
-/**
- * @deprecated Import from '@radix-ui/react-popover' directly if needed.
- * Consider using click-ui's Popover component API instead.
- */
-export type { PopoverProps } from '@radix-ui/react-popover';
+export type { PopoverProps } from './components/Popover';

@@ -1,15 +1,29 @@
-import { CSSProperties, ReactNode, useMemo } from 'react';
+import {
+  CSSProperties,
+  isValidElement,
+  ReactNode,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from 'react';
+import { createPortal } from 'react-dom';
 import { useTheme } from '@/theme/ThemeContext';
 import {
-  Dialog,
+  DialogBackdrop,
   DialogClose,
   DialogContent,
   DialogDescription,
-  DialogOverlay,
-  DialogPortal,
   DialogTitle,
   DialogTrigger,
-} from '@radix-ui/react-dialog';
+} from '@ui-sdk/react/dialog';
+import { Dialog } from '@/components/Dialog';
+import {
+  DialogEscapeListener,
+  renderAsChild,
+  useDialogDismissHandlers,
+  useDialogFocusProps,
+  useDialogModal,
+} from '@/components/Dialog/dialogCompat';
 import { Button } from '@/components/Button';
 import type { ButtonProps } from '@/components/Button';
 import { CodeBlock } from '@/components/CodeBlock';
@@ -40,11 +54,17 @@ export const Flyout = ({ modal = false, ...props }: FlyoutProps) => {
   );
 };
 
+const TRIGGER_OMITTED_PROPS = ['role', 'tabIndex'] as const;
+
+const subscribeToNothing = () => () => undefined;
+
 const Trigger = ({ children, ...props }: FlyoutTriggerProps) => {
   return (
-    <DialogTrigger asChild>
-      <div {...props}>{children}</div>
-    </DialogTrigger>
+    <DialogTrigger
+      // The trigger stays a plain wrapper, as it was with Radix: the control
+      // inside it is the focusable element, so it gets no role or tab stop.
+      render={renderAsChild(<div {...props}>{children}</div>, TRIGGER_OMITTED_PROPS)}
+    />
   );
 };
 Trigger.displayName = 'Flyout.Trigger';
@@ -89,12 +109,36 @@ const Content = ({
   align = 'end',
   hasShadow = true,
   onInteractOutside,
+  onEscapeKeyDown,
+  onPointerDownOutside,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Radix-only prop with no UI SDK equivalent; kept off the DOM
+  onFocusOutside: _onFocusOutside,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
   className,
   style,
   ...props
 }: FlyoutContentProps) => {
   const portalContainer = useResolvedPortalContainer(container);
   const theme = useTheme();
+  const modal = useDialogModal();
+  const contentRef = useRef<HTMLDivElement>(null);
+  const focusProps = useDialogFocusProps(contentRef, {
+    onOpenAutoFocus,
+    onCloseAutoFocus,
+  });
+  useDialogDismissHandlers({
+    closeOnOutsidePress: closeOnInteractOutside,
+    onEscapeKeyDown,
+    onPointerDownOutside,
+    onInteractOutside,
+  });
+  // False on the server and while hydrating, when there is no portal target.
+  const isClient = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false
+  );
 
   const mergedStyle = useMemo(() => {
     // Resolve the default width from the typed theme so an invalid `size`
@@ -109,25 +153,28 @@ const Content = ({
     } as CSSProperties;
   }, [width, size, style, theme]);
 
-  return (
-    <DialogPortal container={portalContainer}>
-      {showOverlay && <DialogOverlay className="DialogOverlay" />}
+  if (!isClient) {
+    return null;
+  }
+
+  // The flyout is a panel laid out inside its container (`strategy`), so it
+  // renders `inline` instead of in the top layer, and is portalled by hand.
+  return createPortal(
+    <>
+      {showOverlay && modal && <DialogBackdrop className="DialogOverlay" />}
       <DialogContent
-        onInteractOutside={e => {
-          if (!closeOnInteractOutside) {
-            e.preventDefault();
-          }
-          if (typeof onInteractOutside === 'function') {
-            onInteractOutside(e);
-          }
-        }}
         {...props}
+        {...focusProps}
+        ref={contentRef}
+        inline
         style={mergedStyle}
         className={cn(contentVariants({ type, strategy, align, hasShadow }), className)}
       >
+        <DialogEscapeListener />
         {children}
       </DialogContent>
-    </DialogPortal>
+    </>,
+    portalContainer ?? document.body
   );
 };
 Content.displayName = 'Flyout.Content';
@@ -202,6 +249,23 @@ const descriptionVariants = cva(styles.description, {
   },
 });
 
+const HeaderClose = ({ type }: { type?: FlyoutType }) => (
+  <DialogClose
+    render={renderAsChild(
+      <CrossButton
+        aria-label="Close"
+        data-testid="flyout-header-close-btn"
+      >
+        <Icon
+          name="cross"
+          size={type === 'inline' ? 'md' : 'lg'}
+          aria-hidden
+        />
+      </CrossButton>
+    )}
+  />
+);
+
 const Header = ({
   title,
   description,
@@ -233,16 +297,7 @@ const Header = ({
           >
             {children}
           </Container>
-          {showClose && (
-            <DialogClose asChild>
-              <CrossButton data-testid="flyout-header-close-btn">
-                <Icon
-                  name="cross"
-                  size={type === 'inline' ? 'md' : 'lg'}
-                />
-              </CrossButton>
-            </DialogClose>
-          )}
+          {showClose && <HeaderClose type={type} />}
         </Container>
         {showSeparator && (
           <Separator
@@ -277,16 +332,7 @@ const Header = ({
             </DialogDescription>
           )}
         </Container>
-        {showClose && (
-          <DialogClose asChild>
-            <CrossButton data-testid="flyout-header-close-btn">
-              <Icon
-                name="cross"
-                size={type === 'inline' ? 'md' : 'lg'}
-              />
-            </CrossButton>
-          </DialogClose>
-        )}
+        {showClose && <HeaderClose type={type} />}
       </Container>
       {showSeparator && (
         <Separator
@@ -353,14 +399,18 @@ const FlyoutClose = ({
   ...props
 }: FlyoutButtonProps | { children?: ReactNode }) => {
   return (
-    <DialogClose asChild>
-      {children ?? (
-        <Button
-          type="secondary"
-          {...props}
-        />
+    <DialogClose
+      render={renderAsChild(
+        isValidElement<Record<string, unknown>>(children) ? (
+          children
+        ) : (
+          <Button
+            type="secondary"
+            {...props}
+          />
+        )
       )}
-    </DialogClose>
+    />
   );
 };
 FlyoutClose.displayName = 'Flyout.Close';

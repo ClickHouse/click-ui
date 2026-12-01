@@ -60,7 +60,7 @@
   so an errored trigger keeps its error styling on focus/open.
 */
 .select-trigger:not(.select-trigger_error):focus,
-.select-trigger:not(.select-trigger_error)[data-state='open'] {
+.select-trigger:not(.select-trigger_error)[data-open] {
   border: 1px solid var(--click-field-color-stroke-active);
   background: var(--click-field-color-background-active);
   color: var(--click-field-color-text-active);
@@ -68,7 +68,7 @@
 }
 
 .select-trigger:not(.select-trigger_error):focus ~ label,
-.select-trigger:not(.select-trigger_error)[data-state='open'] ~ label {
+.select-trigger:not(.select-trigger_error)[data-open] ~ label {
   color: var(--click-field-color-label-active);
   font: var(--click-field-typography-label-active);
 }
@@ -94,8 +94,11 @@
 
 .select-popover-content {
   display: flex;
-  width: var(--radix-popover-trigger-width);
-  max-height: var(--radix-popover-content-available-height);
+  /* `--available-height` does not inherit; `.select-list` reads this copy. */
+  --select-available-height: var(--available-height);
+
+  width: var(--anchor-width);
+  max-height: var(--available-height);
   padding: 0.5rem 0;
   overflow: hidden;
   align-items: flex-start;
@@ -111,7 +114,7 @@
 
 .select-popover-content_full-width {
   width: 100%;
-  min-width: var(--radix-popover-trigger-width);
+  min-width: var(--anchor-width);
   max-width: var(--select-item-character-limit);
 }
 
@@ -183,7 +186,7 @@
 .select-list {
   display: flex;
   width: inherit;
-  max-height: calc(var(--radix-popover-content-available-height) - 1rem);
+  max-height: calc(var(--select-available-height) - 1rem);
   flex-direction: column;
 }
 

@@ -1,7 +1,18 @@
-import { ComponentPropsWithoutRef, CSSProperties, ElementRef, forwardRef } from 'react';
-import * as RadixTabs from '@radix-ui/react-tabs';
+import { CSSProperties, forwardRef, isValidElement, ReactNode, useState } from 'react';
+import {
+  Tabs as SdkTabs,
+  TabsList as SdkTabsList,
+  TabsPanel as SdkTabsPanel,
+  TabsTab as SdkTabsTab,
+} from '@ui-sdk/react/tabs';
 import { cn, cva } from '@/lib/cva';
-import { TabsProps } from './Tabs.types';
+import {
+  FullWidthTabsTriggerProps,
+  TabsContentProps,
+  TabsProps,
+  TabsTriggerProps,
+  TabsTriggersListProps,
+} from './Tabs.types';
 import styles from './Tabs.module.css';
 
 const fullWidthTriggerVariants = cva(
@@ -19,55 +30,79 @@ const fullWidthTriggerVariants = cva(
   }
 );
 
-const Trigger = forwardRef<
-  ElementRef<typeof RadixTabs.Trigger>,
-  ComponentPropsWithoutRef<typeof RadixTabs.Trigger>
->(({ className, ...props }, ref) => (
-  <RadixTabs.Trigger
-    ref={ref}
-    {...props}
-    className={cn(styles.tabs__trigger, className)}
-  />
-));
+/** Maps the `asChild` API onto the UI SDK `render` prop. */
+const getSlotProps = (asChild: boolean | undefined, children: ReactNode) =>
+  asChild && isValidElement(children) ? { render: children } : { children };
 
-const Content = forwardRef<
-  ElementRef<typeof RadixTabs.Content>,
-  ComponentPropsWithoutRef<typeof RadixTabs.Content>
->(({ className, ...props }, ref) => (
-  <RadixTabs.Content
-    ref={ref}
-    {...props}
-    className={cn(styles.tabs__content, className)}
-  />
-));
+const Trigger = forwardRef<HTMLButtonElement, TabsTriggerProps>(
+  ({ className, asChild, children, ...props }, ref) => (
+    <SdkTabsTab
+      ref={ref}
+      {...props}
+      {...getSlotProps(asChild, children)}
+      className={cn(styles.tabs__trigger, className)}
+    />
+  )
+);
+Trigger.displayName = 'Tabs.Trigger';
 
-const TriggersList = forwardRef<
-  ElementRef<typeof RadixTabs.List>,
-  ComponentPropsWithoutRef<typeof RadixTabs.List>
->(({ className, ...props }, ref) => (
-  <RadixTabs.List
-    ref={ref}
-    {...props}
-    className={cn(styles['tabs__triggers-list'], className)}
-  />
-));
+const Content = forwardRef<HTMLDivElement, TabsContentProps>(
+  ({ className, asChild, children, forceMount, ...props }, ref) => (
+    <SdkTabsPanel
+      ref={ref}
+      keepMounted={forceMount}
+      {...props}
+      {...getSlotProps(asChild, children)}
+      className={cn(styles.tabs__content, className)}
+    />
+  )
+);
+Content.displayName = 'Tabs.Content';
+
+const TriggersList = forwardRef<HTMLDivElement, TabsTriggersListProps>(
+  ({ className, asChild, children, ...props }, ref) => (
+    <SdkTabsList
+      ref={ref}
+      {...props}
+      {...getSlotProps(asChild, children)}
+      className={cn(styles['tabs__triggers-list'], className)}
+    />
+  )
+);
+TriggersList.displayName = 'Tabs.TriggersList';
 
 const Tabs = ({
+  value,
   defaultValue,
   children,
   ariaLabel,
   onValueChange,
+  activationMode,
+  asChild,
   ...delegated
 }: TabsProps) => {
+  // An uncontrolled UI SDK Tabs always selects its first tab. Holding the value
+  // here keeps every tab unselected until one is chosen or `defaultValue` is set.
+  const [uncontrolledValue, setUncontrolledValue] = useState<string | null>(
+    defaultValue ?? null
+  );
+
   return (
-    <RadixTabs.Root
+    <SdkTabs
       aria-label={ariaLabel}
-      defaultValue={defaultValue}
-      onValueChange={onValueChange}
+      value={value ?? uncontrolledValue}
+      onValueChange={(nextValue: string | null) => {
+        // UI SDK reports `null` when nothing is selected; the Click UI callback takes a string.
+        if (nextValue === null) {
+          return;
+        }
+        setUncontrolledValue(nextValue);
+        onValueChange?.(nextValue);
+      }}
+      activation={activationMode}
       {...delegated}
-    >
-      {children}
-    </RadixTabs.Root>
+      {...getSlotProps(asChild, children)}
+    />
   );
 };
 
@@ -82,24 +117,25 @@ const FullWidthTabs = ({ className, ...props }: TabsProps) => (
   />
 );
 
-const FullWidthTabsTrigger = forwardRef<
-  ElementRef<typeof RadixTabs.Trigger>,
-  ComponentPropsWithoutRef<typeof RadixTabs.Trigger> & { width?: string }
->(({ className, width, style, ...props }, ref) => (
-  <RadixTabs.Trigger
-    ref={ref}
-    {...props}
-    style={
-      width
-        ? ({ ...style, '--full-width-tabs-trigger-width': width } as CSSProperties)
-        : style
-    }
-    className={cn(
-      fullWidthTriggerVariants({ width: width ? 'fixed' : 'stretched' }),
-      className
-    )}
-  />
-));
+const FullWidthTabsTrigger = forwardRef<HTMLButtonElement, FullWidthTabsTriggerProps>(
+  ({ className, width, style, asChild, children, ...props }, ref) => (
+    <SdkTabsTab
+      ref={ref}
+      {...props}
+      {...getSlotProps(asChild, children)}
+      style={
+        width
+          ? ({ ...style, '--full-width-tabs-trigger-width': width } as CSSProperties)
+          : style
+      }
+      className={cn(
+        fullWidthTriggerVariants({ width: width ? 'fixed' : 'stretched' }),
+        className
+      )}
+    />
+  )
+);
+FullWidthTabsTrigger.displayName = 'FullWidthTabs.Trigger';
 
 FullWidthTabs.Trigger = FullWidthTabsTrigger;
 FullWidthTabs.TriggersList = TriggersList;

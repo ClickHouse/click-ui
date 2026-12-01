@@ -1,9 +1,9 @@
-import { PopoverProps } from '@radix-ui/react-popover';
 import { Button } from '@/components/Button';
 import { Checkbox } from '@/components/Checkbox';
 import { IconButton } from '@/components/IconButton';
 import { Popover } from '@/components/Popover';
-import { fireEvent } from '@testing-library/react';
+import type { PopoverProps } from '@/components/Popover';
+import { fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderCUI } from '@/utils/test-utils';
 
@@ -57,6 +57,135 @@ describe('Popover', () => {
 
     fireEvent.click(getByRole('button', { name: 'Close' }));
     expect(queryByText('Click on the input element below')).toBeNull();
+  });
+
+  describe('dismissal callbacks', () => {
+    const renderWithHandlers = (
+      handlers: Pick<
+        React.ComponentProps<typeof Popover.Content>,
+        'onEscapeKeyDown' | 'onPointerDownOutside' | 'onInteractOutside'
+      >
+    ) =>
+      renderCUI(
+        <>
+          <button>Outside</button>
+          <Popover>
+            <Popover.Trigger asChild>
+              <button>Details</button>
+            </Popover.Trigger>
+            <Popover.Content {...handlers}>Popover content</Popover.Content>
+          </Popover>
+        </>
+      );
+
+    it('keeps the popover open when onEscapeKeyDown prevents the default', async () => {
+      const onEscapeKeyDown = vi.fn((event: KeyboardEvent) => event.preventDefault());
+      const { getByRole, queryByText } = renderWithHandlers({ onEscapeKeyDown });
+      await userEvent.click(getByRole('button', { name: 'Details' }));
+
+      await userEvent.keyboard('{Escape}');
+
+      expect(onEscapeKeyDown).toHaveBeenCalledTimes(1);
+      expect(queryByText('Popover content')).not.toBeNull();
+    });
+
+    it('closes on Escape after calling onEscapeKeyDown', async () => {
+      const onEscapeKeyDown = vi.fn();
+      const { getByRole, queryByText } = renderWithHandlers({ onEscapeKeyDown });
+      await userEvent.click(getByRole('button', { name: 'Details' }));
+
+      await userEvent.keyboard('{Escape}');
+
+      expect(onEscapeKeyDown).toHaveBeenCalledTimes(1);
+      expect(queryByText('Popover content')).toBeNull();
+    });
+
+    it('passes the element pressed outside to onInteractOutside and stays open when it prevents the default', async () => {
+      const targets: (EventTarget | null)[] = [];
+      const onPointerDownOutside = vi.fn();
+      const { getByRole, queryByText } = renderWithHandlers({
+        onPointerDownOutside,
+        onInteractOutside: event => {
+          targets.push(event.target);
+          event.preventDefault();
+        },
+      });
+      await userEvent.click(getByRole('button', { name: 'Details' }));
+
+      const outside = getByRole('button', { name: 'Outside' });
+      await userEvent.click(outside);
+
+      expect(onPointerDownOutside).toHaveBeenCalledTimes(1);
+      // Once for the press and once for the focus that follows it.
+      expect(targets).toEqual([outside, outside]);
+      expect(queryByText('Popover content')).not.toBeNull();
+    });
+
+    it('passes the real key event, not yet prevented, to onEscapeKeyDown', async () => {
+      const seen: { target: EventTarget | null; prevented: boolean; shift: boolean }[] =
+        [];
+      const { getByRole, queryByText } = renderWithHandlers({
+        onEscapeKeyDown: event =>
+          seen.push({
+            target: event.target,
+            prevented: event.defaultPrevented,
+            shift: event.shiftKey,
+          }),
+      });
+      await userEvent.click(getByRole('button', { name: 'Details' }));
+      const focused = document.activeElement;
+
+      await userEvent.keyboard('{Shift>}{Escape}{/Shift}');
+
+      expect(seen).toEqual([{ target: focused, prevented: false, shift: true }]);
+      expect(queryByText('Popover content')).toBeNull();
+    });
+
+    it('leaves focus off the trigger when onCloseAutoFocus prevents the default', async () => {
+      const onCloseAutoFocus = vi.fn((event: Event) => event.preventDefault());
+      const { getByRole, queryByText } = renderCUI(
+        <Popover>
+          <Popover.Trigger asChild>
+            <button>Details</button>
+          </Popover.Trigger>
+          <Popover.Content onCloseAutoFocus={onCloseAutoFocus}>
+            <button>Inside</button>
+          </Popover.Content>
+        </Popover>
+      );
+      const trigger = getByRole('button', { name: 'Details' });
+      await userEvent.click(trigger);
+      getByRole('button', { name: 'Inside' }).focus();
+
+      await userEvent.keyboard('{Escape}');
+
+      expect(queryByText('Inside')).toBeNull();
+      expect(onCloseAutoFocus).toHaveBeenCalledTimes(1);
+      await new Promise(resolve => setTimeout(resolve, 20));
+      expect(trigger).not.toHaveFocus();
+    });
+
+    it('returns focus to the trigger when onCloseAutoFocus does not prevent the default', async () => {
+      const onCloseAutoFocus = vi.fn();
+      const { getByRole } = renderCUI(
+        <Popover>
+          <Popover.Trigger asChild>
+            <button>Details</button>
+          </Popover.Trigger>
+          <Popover.Content onCloseAutoFocus={onCloseAutoFocus}>
+            <button>Inside</button>
+          </Popover.Content>
+        </Popover>
+      );
+      const trigger = getByRole('button', { name: 'Details' });
+      await userEvent.click(trigger);
+      getByRole('button', { name: 'Inside' }).focus();
+
+      await userEvent.keyboard('{Escape}');
+
+      await waitFor(() => expect(trigger).toHaveFocus());
+      expect(onCloseAutoFocus).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('Trigger', () => {

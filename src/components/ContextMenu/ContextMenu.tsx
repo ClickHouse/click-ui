@@ -1,40 +1,79 @@
-import * as RightMenu from '@radix-ui/react-context-menu';
+import { polymorphicForwardRef } from '@/lib/polymorphicForwardRef';
+import {
+  Menu,
+  MenuContent,
+  MenuContextTrigger,
+  MenuGroup,
+  MenuItem,
+  MenuSub,
+  MenuSubContent,
+  MenuSubTrigger,
+} from '@ui-sdk/react/menu';
 import {
   ComponentProps,
   ComponentPropsWithRef,
   ElementType,
   ReactNode,
   forwardRef,
+  useContext,
+  useMemo,
 } from 'react';
-import type { HorizontalDirection } from '@/types';
 import { Icon } from '@/components/Icon';
-import type { IconName } from '@/components/Icon';
-import { Arrow, GenericMenuItem, GenericMenuPanel } from '@/components/GenericMenu';
-import { cn, cva } from '@/lib/cva';
-import Popover_Arrow from '@/components/Assets/Icons/Popover-Arrow';
+import { GenericMenuItem, GenericMenuPanel } from '@/components/GenericMenu';
+import {
+  POPUP_ARROW_HEIGHT,
+  PopupDirContext,
+  useDismissHandlers,
+  useDismissHandlersRoot,
+  useFinalFocus,
+  useItemClick,
+  withoutIgnoredProps,
+} from '@/components/GenericMenu/popupCompat';
+import { cn } from '@/lib/cva';
+import { mergeRefs } from '@/utils/mergeRefs';
 import { IconWrapper } from '@/components/IconWrapper/IconWrapper';
 import { useInputModality } from '@/hooks/internal';
-import type { ArrowProps, ContextMenuItemProps } from './ContextMenu.types';
+import type {
+  ContextMenuContentProps,
+  ContextMenuItemProps,
+  ContextMenuProps,
+  ContextMenuSubProps,
+  ContextMenuSubTriggerProps,
+  ContextMenuTriggerProps,
+} from './ContextMenu.types';
 import { useResolvedPortalContainer } from '@/providers/PortalContext';
 import styles from './ContextMenu.module.css';
 
-export const ContextMenu = (props: RightMenu.ContextMenuProps) => (
-  <RightMenu.Root {...props} />
-);
+// UI SDK takes the offset as a number of pixels, so it cannot come from a CSS token.
+const POINTER_OFFSET = 2;
 
-const ContextMenuTrigger = forwardRef<HTMLDivElement, RightMenu.ContextMenuTriggerProps>(
-  ({ disabled, className, ...props }, ref) => {
+export const ContextMenu = ({
+  dir,
+  onOpenChange,
+  children,
+  ...props
+}: ContextMenuProps) => {
+  const { handleOpenChange, provide } = useDismissHandlersRoot(onOpenChange);
+  return (
+    <Menu
+      {...props}
+      onOpenChange={handleOpenChange}
+    >
+      {provide(
+        <PopupDirContext.Provider value={dir}>{children}</PopupDirContext.Provider>
+      )}
+    </Menu>
+  );
+};
+
+const ContextMenuTrigger = forwardRef<HTMLDivElement, ContextMenuTriggerProps>(
+  ({ className, ...props }, ref) => {
     return (
-      <RightMenu.Trigger
-        asChild
-        disabled={disabled}
-      >
-        <div
-          ref={ref}
-          {...props}
-          className={cn(styles.trigger, className)}
-        />
-      </RightMenu.Trigger>
+      <MenuContextTrigger
+        ref={ref}
+        {...props}
+        className={cn(styles.trigger, className)}
+      />
     );
   }
 );
@@ -42,10 +81,6 @@ const ContextMenuTrigger = forwardRef<HTMLDivElement, RightMenu.ContextMenuTrigg
 ContextMenuTrigger.displayName = 'ContextMenuTrigger';
 ContextMenu.Trigger = ContextMenuTrigger;
 
-interface ContextMenuSubTriggerProps extends RightMenu.ContextMenuSubTriggerProps {
-  icon?: IconName;
-  iconDir?: HorizontalDirection;
-}
 const ContextMenuSubTrigger = ({
   icon,
   iconDir,
@@ -54,7 +89,7 @@ const ContextMenuSubTrigger = ({
 }: ContextMenuSubTriggerProps) => {
   return (
     <GenericMenuItem
-      as={RightMenu.SubTrigger}
+      as={MenuSubTrigger}
       {...props}
     >
       <IconWrapper
@@ -73,109 +108,91 @@ const ContextMenuSubTrigger = ({
 ContextMenuSubTrigger.displayName = 'ContextMenuSubTrigger';
 ContextMenu.SubTrigger = ContextMenuSubTrigger;
 
-type DeprecatedFields = {
-  /** @deprecated The side field have been deprecated. See https://github.com/ClickHouse/click-ui/pull/756/files#diff-801534275d6fc19b60543371f1055838e7d60942fa4005c3ab1623293e10fb7fR24 */
-  side?: string;
-  /** @deprecated The align field have been deprecated. See https://github.com/ClickHouse/click-ui/pull/756/files#diff-801534275d6fc19b60543371f1055838e7d60942fa4005c3ab1623293e10fb7fR24 */
-  align?: string;
-};
-
-type ContextMenuContentProps = Omit<
-  RightMenu.ContextMenuContentProps,
-  'side' | 'align'
-> & {
-  sub?: true;
-  container?: HTMLElement | null;
-} & ArrowProps &
-  DeprecatedFields;
-
-type ContextMenuSubContentProps = RightMenu.ContextMenuSubContentProps & {
-  sub?: never;
-  container?: HTMLElement | null;
-} & ArrowProps &
-  DeprecatedFields;
-
-const rightMenuContentVariants = cva(styles['right-menu-content'], {
-  variants: {
-    showArrow: {
-      true: styles['right-menu-content_show-arrow'],
-      false: '',
-    },
-  },
-  defaultVariants: {
-    showArrow: false,
-  },
-});
-
 type RightMenuContentComponent = <T extends ElementType = 'div'>(
-  props: ComponentProps<typeof GenericMenuPanel<T>> & { showArrow?: boolean }
+  props: ComponentProps<typeof GenericMenuPanel<T>>
 ) => ReactNode;
 
 const RightMenuContentRender = <T extends ElementType = 'div'>(
-  {
-    showArrow,
-    className,
-    ...props
-  }: ComponentProps<typeof GenericMenuPanel<T>> & { showArrow?: boolean },
+  { className, ...props }: ComponentProps<typeof GenericMenuPanel<T>>,
   ref: ComponentPropsWithRef<T>['ref']
 ) => (
   <GenericMenuPanel
     ref={ref}
-    showArrow={showArrow}
     {...(props as ComponentProps<typeof GenericMenuPanel>)}
-    className={cn(rightMenuContentVariants({ showArrow }), className)}
+    className={cn(styles['right-menu-content'], className)}
   />
 );
 
-const RightMenuContent: RightMenuContentComponent = forwardRef(RightMenuContentRender);
+const RightMenuContent: RightMenuContentComponent =
+  polymorphicForwardRef(RightMenuContentRender);
 
 const ContextMenuContent = ({
   sub,
   children,
   container,
   showArrow,
+  forceMount,
+  keepMounted,
+  finalFocus,
+  sideOffset,
+  onCloseAutoFocus,
+  onEscapeKeyDown,
+  onPointerDownOutside,
+  onFocusOutside,
+  onInteractOutside,
   // TODO: remove deprecated side and align
   // eslint-disable-next-line @typescript-eslint/no-unused-vars, @typescript-eslint/no-deprecated -- pulled out so the deprecated prop is not forwarded
   side,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars, @typescript-eslint/no-deprecated -- pulled out so the deprecated prop is not forwarded
   align,
   ...props
-}: ContextMenuContentProps | ContextMenuSubContentProps) => {
-  const ContentElement = sub ? RightMenu.SubContent : RightMenu.Content;
+}: ContextMenuContentProps) => {
+  const ContentElement = sub ? MenuSubContent : MenuContent;
   const inputModalityProps = useInputModality();
   const portalContainer = useResolvedPortalContainer(container);
+  const dir = useContext(PopupDirContext);
+  const closeFocus = useFinalFocus(onCloseAutoFocus);
+  useDismissHandlers({
+    onEscapeKeyDown,
+    onPointerDownOutside,
+    onFocusOutside,
+    onInteractOutside,
+  });
 
   return (
-    <RightMenu.Portal container={portalContainer}>
-      <RightMenuContent
-        {...props}
-        type="context-menu"
-        showArrow={showArrow}
-        as={ContentElement}
-        {...inputModalityProps}
-      >
-        {showArrow && (
-          <Arrow
-            asChild
-            as={RightMenu.Arrow}
-            width={20}
-            height={10}
-          >
-            <Popover_Arrow className="popover-arrow" />
-          </Arrow>
-        )}
-        {children}
-      </RightMenuContent>
-    </RightMenu.Portal>
+    <RightMenuContent
+      dir={dir}
+      {...withoutIgnoredProps(props)}
+      type="context-menu"
+      showArrow={showArrow}
+      as={ContentElement}
+      // The Radix-based ContextMenu opened to the right of the pointer.
+      side={sub ? undefined : 'right'}
+      align={sub ? undefined : 'start'}
+      container={portalContainer}
+      keepMounted={keepMounted ?? forceMount}
+      finalFocus={finalFocus ?? closeFocus}
+      sideOffset={
+        showArrow
+          ? (sideOffset ?? 0) + POPUP_ARROW_HEIGHT
+          : (sideOffset ?? (sub ? undefined : POINTER_OFFSET))
+      }
+      {...inputModalityProps}
+    >
+      {children}
+    </RightMenuContent>
   );
 };
 
 ContextMenuContent.displayName = 'ContextMenuContent';
 ContextMenu.Content = ContextMenuContent;
 
-const ContextMenuGroup = ({ className, ...props }: RightMenu.ContextMenuGroupProps) => {
+const ContextMenuGroup = ({
+  className,
+  ...props
+}: Omit<ComponentProps<typeof MenuGroup>, 'className'> & { className?: string }) => {
   return (
-    <RightMenu.Group
+    <MenuGroup
       {...props}
       className={cn(styles.group, className)}
     />
@@ -185,8 +202,16 @@ const ContextMenuGroup = ({ className, ...props }: RightMenu.ContextMenuGroupPro
 ContextMenuGroup.displayName = 'ContextMenuGroup';
 ContextMenu.Group = ContextMenuGroup;
 
-const ContextMenuSub = ({ ...props }: RightMenu.ContextMenuGroupProps) => {
-  return <RightMenu.Sub {...props} />;
+const ContextMenuSub = ({ onOpenChange, children, ...props }: ContextMenuSubProps) => {
+  const { handleOpenChange, provide } = useDismissHandlersRoot(onOpenChange);
+  return (
+    <MenuSub
+      {...props}
+      onOpenChange={handleOpenChange}
+    >
+      {provide(children)}
+    </MenuSub>
+  );
 };
 
 ContextMenuSub.displayName = 'ContextMenuSub';
@@ -196,14 +221,31 @@ const ContextMenuItem = ({
   icon,
   iconDir,
   type = 'default',
+  textValue,
   children,
+  ref,
+  onSelect,
   ...props
 }: ContextMenuItemProps) => {
+  const { itemRef, handleSelect } = useItemClick(onSelect);
+  const mergedRef = useMemo(
+    () =>
+      mergeRefs<HTMLDivElement>([
+        node => {
+          itemRef.current = node;
+        },
+        ref ?? null,
+      ]),
+    [itemRef, ref]
+  );
   return (
     <GenericMenuItem
-      as={RightMenu.Item}
+      as={MenuItem}
       type={type}
+      label={textValue}
       {...props}
+      ref={mergedRef}
+      onSelect={handleSelect}
     >
       <IconWrapper
         icon={icon}

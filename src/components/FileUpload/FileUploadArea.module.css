@@ -128,3 +128,9 @@
 .upload-text_grow_true {
   flex: 1;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .upload-area {
+    transition: none;
+  }
+}

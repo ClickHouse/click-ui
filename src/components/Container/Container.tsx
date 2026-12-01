@@ -1,10 +1,10 @@
+import { polymorphicForwardRef } from '@/lib/polymorphicForwardRef';
 import {
   ComponentProps,
   ComponentPropsWithRef,
   CSSProperties,
   ElementType,
   ReactNode,
-  forwardRef,
   useMemo,
 } from 'react';
 import { cn, cva } from '@/lib/cva';
@@ -154,4 +154,5 @@ const ContainerRender = <T extends ElementType = 'div'>(
   );
 };
 
-export const Container: ContainerPolymorphicComponent = forwardRef(ContainerRender);
+export const Container: ContainerPolymorphicComponent =
+  polymorphicForwardRef(ContainerRender);

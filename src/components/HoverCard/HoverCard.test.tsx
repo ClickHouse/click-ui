@@ -1,11 +1,17 @@
-import { HoverCardProps } from '@radix-ui/react-hover-card';
 import { Checkbox } from '@/components/Checkbox';
 import { HoverCard } from '@/components/HoverCard';
+import type { HoverCardProps } from '@/components/HoverCard';
 import { fireEvent, waitFor } from '@testing-library/react';
 import { renderCUI } from '@/utils/test-utils';
 // import userEvent from "@testing-library/user-event";
 
 describe('HoverCard', () => {
+  // The card stays open while the pointer is between the trigger and the card.
+  // jsdom lays everything out at 0,0 and has no PointerEvent, so the leave is
+  // a mouse event that says where the pointer went.
+  const pointerLeave = (element: Element) =>
+    fireEvent(element, new MouseEvent('pointerleave', { clientX: 500, clientY: 500 }));
+
   const renderHoverCard = (props: HoverCardProps) =>
     renderCUI(
       <HoverCard
@@ -38,7 +44,7 @@ describe('HoverCard', () => {
     const { getByTestId, getByText } = renderHoverCard({});
     const hoverCardTrigger = getByText('Hover Here');
     expect(hoverCardTrigger).not.toBeNull();
-    fireEvent.pointerOver(hoverCardTrigger);
+    fireEvent.pointerEnter(hoverCardTrigger);
 
     await waitFor(() => {
       expect(getByText('Click on the input element below')).not.toBeNull();
@@ -52,12 +58,12 @@ describe('HoverCard', () => {
     const { getByText, queryByText } = renderHoverCard({});
     const hoverCardTrigger = getByText('Hover Here');
     expect(hoverCardTrigger).not.toBeNull();
-    fireEvent.pointerOver(hoverCardTrigger);
+    fireEvent.pointerEnter(hoverCardTrigger);
 
     await waitFor(() => {
       expect(getByText('Click on the input element below')).not.toBeNull();
     });
-    fireEvent.pointerLeave(hoverCardTrigger);
+    pointerLeave(hoverCardTrigger);
     await waitFor(() => {
       expect(queryByText('Click on the input element below')).not.toBeInTheDocument();
     });
@@ -67,14 +73,14 @@ describe('HoverCard', () => {
     const { getByText, queryByText, getByTestId } = renderHoverCard({});
     const hoverCardTrigger = getByText('Hover Here');
     expect(hoverCardTrigger).not.toBeNull();
-    fireEvent.pointerOver(hoverCardTrigger);
+    fireEvent.pointerEnter(hoverCardTrigger);
 
     await waitFor(() => {
       expect(getByText('Click on the input element below')).not.toBeNull();
     });
     const checkbox = getByTestId('checkbox');
     fireEvent.click(checkbox);
-    fireEvent.pointerLeave(getByTestId('popover-panel'));
+    pointerLeave(getByTestId('popover-panel'));
     await waitFor(() => {
       expect(queryByText('Click on the input element below')).not.toBeInTheDocument();
     });

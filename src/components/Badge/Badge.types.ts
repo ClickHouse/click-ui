@@ -21,11 +21,19 @@ export interface CommonBadgeProps extends HTMLAttributes<HTMLDivElement> {
 export interface DismissibleBadge extends CommonBadgeProps {
   dismissible: true;
   onClose: (e: MouseEvent<HTMLOrSVGElement>) => void;
+  /**
+   * Element for the dismiss control. Use `span` only when the badge sits inside
+   * a button (a button cannot contain a button): the control is then
+   * pointer-only, so provide another way to remove the item from the keyboard.
+   * Defaults to `button`.
+   */
+  closeElement?: 'button' | 'span';
 }
 
 export interface NonDismissibleBadge extends CommonBadgeProps {
   dismissible?: never;
   onClose?: never;
+  closeElement?: never;
 }
 
 export type BadgeProps = DismissibleBadge | NonDismissibleBadge;

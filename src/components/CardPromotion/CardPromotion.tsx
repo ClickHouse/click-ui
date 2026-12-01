@@ -22,7 +22,6 @@ export const CardPromotion = ({
       >
         <Icon
           name={icon}
-          aria-hidden
           className={styles.cardicon}
         />
 
@@ -32,13 +31,11 @@ export const CardPromotion = ({
           <button
             type="button"
             data-testid="click-alert-dismiss-button"
+            aria-label="Close"
             onClick={() => setIsVisible(false)}
             className={styles.dismisswrapper}
           >
-            <Icon
-              name="cross"
-              aria-label="close"
-            />
+            <Icon name="cross" />
           </button>
         )}
       </div>

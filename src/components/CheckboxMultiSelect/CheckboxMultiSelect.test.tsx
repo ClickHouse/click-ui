@@ -1,6 +1,7 @@
 import {
   act,
   fireEvent,
+  waitFor,
   queryByText as queryByTestingText,
   screen,
 } from '@testing-library/react';
@@ -117,19 +118,19 @@ describe('CheckboxCheckboxMultiSelect', () => {
       screen
         .getByTestId('multi-select-checkbox-content0')
         .querySelector("[role='checkbox']")
-    ).toHaveAttribute('data-state', 'checked');
+    ).toHaveAttribute('aria-checked', 'true');
 
     const content3 = screen.getByTestId('multi-select-checkbox-content3');
     expect(content3.querySelector("[role='checkbox']")).toHaveAttribute(
-      'data-state',
-      'unchecked'
+      'aria-checked',
+      'false'
     );
 
     const checkbox = content3.querySelector("[role='checkbox']");
     checkbox && fireEvent.click(checkbox);
     expect(await content3.querySelector("[role='checkbox']")).toHaveAttribute(
-      'data-state',
-      'checked'
+      'aria-checked',
+      'true'
     );
   });
 
@@ -323,7 +324,7 @@ describe('CheckboxCheckboxMultiSelect', () => {
       expect(queryByText('Group label')).not.toBeVisible();
     });
 
-    it('shows all data after clearing', () => {
+    it('shows all data after clearing', async () => {
       const { queryByText, getByTestId } = renderSelect({
         selectLabel: 'Pick something',
         showSearch: true,
@@ -346,7 +347,8 @@ describe('CheckboxCheckboxMultiSelect', () => {
       expect(queryByText('Content2')).toBeVisible();
       expect(queryByText('Content3')).toBeVisible();
       expect(queryByText('Content4')).toBeVisible();
-      expect(document.activeElement).toBe(selectInput);
+      // UI SDK moves focus into the popup after it has bound, not synchronously.
+      await waitFor(() => expect(document.activeElement).toBe(selectInput));
     });
 
     it('shows no data when there are no options', () => {

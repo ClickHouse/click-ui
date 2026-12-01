@@ -26,6 +26,12 @@
   animation: flyout-animation-width 500ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .content {
+    animation: none;
+  }
+}
+
 .content_align_start {
   left: 0;
   border-right: 1px solid var(--click-flyout-color-stroke-default);

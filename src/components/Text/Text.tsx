@@ -1,10 +1,5 @@
-import {
-  ComponentProps,
-  ComponentPropsWithRef,
-  ElementType,
-  ReactNode,
-  forwardRef,
-} from 'react';
+import { polymorphicForwardRef } from '@/lib/polymorphicForwardRef';
+import { ComponentProps, ComponentPropsWithRef, ElementType, ReactNode } from 'react';
 import { cn, cva } from '@/lib/cva';
 import styles from './Text.module.css';
 
@@ -138,4 +133,4 @@ const TextRender = <T extends ElementType = 'p'>(
 
 TextRender.displayName = 'Text';
 
-export const Text: TextPolymorphicComponent = forwardRef(TextRender);
+export const Text: TextPolymorphicComponent = polymorphicForwardRef(TextRender);

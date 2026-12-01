@@ -18,7 +18,7 @@ export interface UseDragAndDropOptions {
 export interface UseDragAndDropReturn {
   isDragging: boolean;
   isNotSupported: boolean;
-  fileInputRef: RefObject<HTMLInputElement>;
+  fileInputRef: RefObject<HTMLInputElement | null>;
   handleDragEnter: (e: DragEvent<HTMLDivElement>) => void;
   handleDragLeave: (e: DragEvent<HTMLDivElement>) => void;
   handleDragOver: (e: DragEvent<HTMLDivElement>) => void;

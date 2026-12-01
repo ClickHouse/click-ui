@@ -75,6 +75,13 @@ try {
     require: './dist/cjs/hooks/index.cjs',
   };
 
+  // UI SDK's agent bridge, re-exported so apps share click-ui's copy of the core
+  exports['./agent'] = {
+    types: './dist/types/agent/index.d.ts',
+    import: './dist/esm/agent/index.js',
+    require: './dist/cjs/agent/index.cjs',
+  };
+
   // Warn: Explicitly block internal hooks from being imported
   // e.g. modern bundlers should error and no types declared for path (typescript)
   exports['./hooks/internal'] = null;

@@ -1,32 +1,70 @@
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { Slottable } from '@radix-ui/react-slot';
+import { polymorphicForwardRef } from '@/lib/polymorphicForwardRef';
+import {
+  Menu,
+  MenuContent,
+  MenuGroup,
+  MenuItem,
+  MenuSub,
+  MenuSubContent,
+  MenuSubTrigger,
+  MenuTrigger,
+} from '@ui-sdk/react/menu';
 import {
   ComponentProps,
   ComponentPropsWithRef,
   ElementType,
-  ForwardedRef,
+  ReactElement,
   ReactNode,
+  Ref,
+  cloneElement,
   forwardRef,
+  isValidElement,
+  useContext,
+  useMemo,
 } from 'react';
-import { Arrow, GenericMenuItem, GenericMenuPanel } from '@/components/GenericMenu';
+import { GenericMenuItem, GenericMenuPanel } from '@/components/GenericMenu';
+import {
+  POPUP_ARROW_HEIGHT,
+  PopupDirContext,
+  useDismissHandlers,
+  useDismissHandlersRoot,
+  useFinalFocus,
+  useItemClick,
+  withoutIgnoredProps,
+} from '@/components/GenericMenu/popupCompat';
 import { cn } from '@/lib/cva';
+import { mergeRefs } from '@/utils/mergeRefs';
 import { useInputModality } from '@/hooks/internal';
-import Popover_Arrow from '@/components/Assets/Icons/Popover-Arrow';
 import { IconWrapper } from '@/components/IconWrapper';
-import type { IconWrapperProps } from '@/components/IconWrapper';
 import { Icon } from '@/components/Icon';
-import type { IconName } from '@/components/Icon';
-import type { HorizontalDirection } from '@/types';
 import { useResolvedPortalContainer } from '@/providers/PortalContext';
-import type { ArrowProps, DropdownItemProps } from './Dropdown.types';
+import type {
+  DropdownContentProps,
+  DropdownItemProps,
+  DropdownProps,
+  DropdownSubProps,
+  DropdownSubTriggerProps,
+  DropdownTriggerProps,
+} from './Dropdown.types';
 import styles from './Dropdown.module.css';
 
-// Radix takes the padding as a number of pixels, so it cannot come from a CSS token.
+// UI SDK takes the padding and the offset as numbers of pixels, so they cannot come from CSS tokens.
 const COLLISION_PADDING = 8;
+const SIDE_OFFSET = 4;
 
-export const Dropdown = (props: DropdownMenu.DropdownMenuProps) => (
-  <DropdownMenu.Root {...props} />
-);
+export const Dropdown = ({ dir, onOpenChange, children, ...props }: DropdownProps) => {
+  const { handleOpenChange, provide } = useDismissHandlersRoot(onOpenChange);
+  return (
+    <Menu
+      {...props}
+      onOpenChange={handleOpenChange}
+    >
+      {provide(
+        <PopupDirContext.Provider value={dir}>{children}</PopupDirContext.Provider>
+      )}
+    </Menu>
+  );
+};
 
 type DropdownMenuItemComponent = <T extends ElementType = 'div'>(
   props: ComponentProps<typeof GenericMenuItem<T>>
@@ -43,33 +81,8 @@ const DropdownMenuItemRender = <T extends ElementType = 'div'>(
   />
 );
 
-const DropdownMenuItem: DropdownMenuItemComponent = forwardRef(DropdownMenuItemRender);
-
-// `sub` alone discriminates the two shapes of Trigger and Content. The label
-// fields live separately so only the sub-trigger accepts them — Content spreads
-// what it does not read straight onto the Radix element, i.e. into the DOM.
-interface SubDiscriminant {
-  sub?: true;
-}
-
-interface SubTriggerFields {
-  icon?: IconName;
-  iconDir?: HorizontalDirection;
-  /**
-   * Positions the tooltip shown when the label is truncated. Defaults to
-   * `side: 'right'` so the tooltip does not cover the items above it.
-   */
-  tooltipProps?: IconWrapperProps['tooltipProps'];
-}
-
-interface MainDropdownProps {
-  sub?: never;
-}
-
-type DropdownSubTriggerProps = DropdownMenu.DropdownMenuSubTriggerProps &
-  SubDiscriminant &
-  SubTriggerFields;
-type DropdownTriggerProps = DropdownMenu.DropdownMenuTriggerProps & MainDropdownProps;
+const DropdownMenuItem: DropdownMenuItemComponent =
+  polymorphicForwardRef(DropdownMenuItemRender);
 
 const DropdownTrigger = ({
   sub,
@@ -81,7 +94,7 @@ const DropdownTrigger = ({
       props as DropdownSubTriggerProps;
     return (
       <DropdownMenuItem
-        as={DropdownMenu.SubTrigger}
+        as={MenuSubTrigger}
         {...menuProps}
       >
         <IconWrapper
@@ -96,37 +109,40 @@ const DropdownTrigger = ({
     );
   }
 
-  const { className, ...triggerProps } = props as DropdownTriggerProps;
+  const { className, asChild, role, tabIndex, ...rest } = props as DropdownTriggerProps;
+  // The trigger renders as the wrapper `div`, not UI SDK's default button.
+  const triggerProps = rest as ComponentProps<typeof MenuTrigger>;
+
+  if (asChild === false) {
+    return (
+      <MenuTrigger
+        {...triggerProps}
+        role={role}
+        tabIndex={tabIndex}
+        className={cn(styles['dropdown-trigger'], className)}
+      >
+        <div>{children}</div>
+      </MenuTrigger>
+    );
+  }
+
   return (
-    <DropdownMenu.Trigger
-      asChild
+    <MenuTrigger
       {...triggerProps}
       className={cn(styles['dropdown-trigger'], className)}
-    >
-      <div>{children}</div>
-    </DropdownMenu.Trigger>
+      render={partProps => {
+        // The wrapper holds the consumer's own control, so it stays out of the
+        // tab order and takes no button role or type unless the consumer asks.
+        const wrapperProps: Record<string, unknown> = { ...partProps, role, tabIndex };
+        delete wrapperProps.type;
+        return <div {...wrapperProps}>{children}</div>;
+      }}
+    />
   );
 };
 
 DropdownTrigger.displayName = 'DropdownTrigger';
 Dropdown.Trigger = DropdownTrigger;
-
-interface StyledDropdownContentProps extends DropdownMenu.DropdownMenuContentProps {
-  children?: ReactNode;
-  container?: HTMLElement | null;
-  responsivePositioning?: boolean;
-}
-
-interface StyledDropdownSubContentProps extends DropdownMenu.DropdownMenuSubContentProps {
-  children?: ReactNode;
-  container?: HTMLElement | null;
-  responsivePositioning?: boolean;
-}
-
-type DropdownContentProps = StyledDropdownContentProps & SubDiscriminant & ArrowProps;
-type DropdownSubContentProps = StyledDropdownSubContentProps &
-  MainDropdownProps &
-  ArrowProps;
 
 type DropdownMenuContentComponent = <T extends ElementType = 'div'>(
   props: ComponentProps<typeof GenericMenuPanel<T>>
@@ -143,7 +159,7 @@ const DropdownMenuContentRender = <T extends ElementType = 'div'>(
   />
 );
 
-const DropdownMenuContent: DropdownMenuContentComponent = forwardRef(
+const DropdownMenuContent: DropdownMenuContentComponent = polymorphicForwardRef(
   DropdownMenuContentRender
 );
 
@@ -153,47 +169,59 @@ const DropdownContent = ({
   container,
   showArrow,
   responsivePositioning = true,
+  align,
+  forceMount,
+  keepMounted,
+  finalFocus,
+  onCloseAutoFocus,
+  onEscapeKeyDown,
+  onPointerDownOutside,
+  onFocusOutside,
+  onInteractOutside,
   ...props
-}: DropdownContentProps | DropdownSubContentProps) => {
-  const ContentElement = sub ? DropdownMenu.SubContent : DropdownMenu.Content;
+}: DropdownContentProps) => {
+  const ContentElement = sub ? MenuSubContent : MenuContent;
   const inputModalityProps = useInputModality();
   const portalContainer = useResolvedPortalContainer(container);
+  const dir = useContext(PopupDirContext);
+  const closeFocus = useFinalFocus(onCloseAutoFocus);
+  useDismissHandlers({
+    onEscapeKeyDown,
+    onPointerDownOutside,
+    onFocusOutside,
+    onInteractOutside,
+  });
 
   return (
-    <DropdownMenu.Portal container={portalContainer}>
-      <DropdownMenuContent
-        {...props}
-        type="dropdown-menu"
-        showArrow={showArrow}
-        as={ContentElement}
-        sideOffset={4}
-        loop
-        avoidCollisions={responsivePositioning}
-        collisionPadding={responsivePositioning ? COLLISION_PADDING : undefined}
-        {...inputModalityProps}
-      >
-        {showArrow && (
-          <Arrow
-            asChild
-            as={DropdownMenu.Arrow}
-            width={20}
-            height={10}
-          >
-            <Popover_Arrow />
-          </Arrow>
-        )}
-        {children}
-      </DropdownMenuContent>
-    </DropdownMenu.Portal>
+    <DropdownMenuContent
+      dir={dir}
+      {...withoutIgnoredProps(props)}
+      type="dropdown-menu"
+      showArrow={showArrow}
+      as={ContentElement}
+      // The Radix-based Dropdown centered the menu under its trigger.
+      align={align ?? (sub ? undefined : 'center')}
+      container={portalContainer}
+      keepMounted={keepMounted ?? forceMount}
+      finalFocus={finalFocus ?? closeFocus}
+      sideOffset={SIDE_OFFSET + (showArrow ? POPUP_ARROW_HEIGHT : 0)}
+      collisionPadding={responsivePositioning ? COLLISION_PADDING : undefined}
+      {...inputModalityProps}
+    >
+      {children}
+    </DropdownMenuContent>
   );
 };
 
 DropdownContent.displayName = 'DropdownContent';
 Dropdown.Content = DropdownContent;
 
-const DropdownGroup = ({ className, ...props }: DropdownMenu.DropdownMenuGroupProps) => {
+const DropdownGroup = ({
+  className,
+  ...props
+}: Omit<ComponentProps<typeof MenuGroup>, 'className'> & { className?: string }) => {
   return (
-    <DropdownMenu.Group
+    <MenuGroup
       {...props}
       className={cn(styles['dropdown-group'], className)}
     />
@@ -203,34 +231,70 @@ const DropdownGroup = ({ className, ...props }: DropdownMenu.DropdownMenuGroupPr
 DropdownGroup.displayName = 'DropdownGroup';
 Dropdown.Group = DropdownGroup;
 
-// DropdownMenu.Sub renders no DOM node, so it takes only Radix's sub-menu props.
-const DropdownSub = (props: DropdownMenu.DropdownMenuSubProps) => {
-  return <DropdownMenu.Sub {...props} />;
+// MenuSub renders no DOM node, so it takes only UI SDK's submenu props.
+const DropdownSub = ({ onOpenChange, children, ...props }: DropdownSubProps) => {
+  const { handleOpenChange, provide } = useDismissHandlersRoot(onOpenChange);
+  return (
+    <MenuSub
+      {...props}
+      onOpenChange={handleOpenChange}
+    >
+      {provide(children)}
+    </MenuSub>
+  );
 };
 
 DropdownSub.displayName = 'DropdownSub';
 Dropdown.Sub = DropdownSub;
 
 const DropdownItem = forwardRef<HTMLElement, DropdownItemProps>(
-  ({ icon, iconDir, type = 'default', tooltipProps, ...props }, ref) => {
-    const renderLabel = (label: ReactNode) => (
+  (
+    {
+      icon,
+      iconDir,
+      type = 'default',
+      tooltipProps,
+      asChild,
+      children,
+      textValue,
+      onSelect,
+      ...props
+    },
+    ref
+  ) => {
+    const { itemRef, handleSelect } = useItemClick(onSelect);
+    const mergedRef = useMemo(
+      () => mergeRefs<HTMLElement>([itemRef, ref]),
+      [itemRef, ref]
+    );
+    // With `asChild` the child element becomes the menu item and its own
+    // children become the label.
+    const child: ReactElement<{ children?: ReactNode }> | undefined =
+      asChild && isValidElement<{ children?: ReactNode }>(children)
+        ? children
+        : undefined;
+
+    const content = (
       <IconWrapper
         icon={icon}
         iconDir={iconDir}
         tooltipProps={{ side: 'right', ...tooltipProps }}
       >
-        {label}
+        {child ? child.props.children : children}
       </IconWrapper>
     );
 
     return (
       <DropdownMenuItem
-        ref={ref as ForwardedRef<HTMLDivElement>}
-        as={DropdownMenu.Item}
+        ref={mergedRef as Ref<HTMLDivElement>}
+        as={MenuItem}
         type={type}
+        label={textValue}
         {...props}
+        onSelect={handleSelect}
+        render={child ? cloneElement(child, undefined, content) : undefined}
       >
-        <Slottable child={props.children}>{renderLabel}</Slottable>
+        {content}
       </DropdownMenuItem>
     );
   }

@@ -1,10 +1,5 @@
-import {
-  ComponentProps,
-  ComponentPropsWithRef,
-  ElementType,
-  ReactNode,
-  forwardRef,
-} from 'react';
+import { polymorphicForwardRef } from '@/lib/polymorphicForwardRef';
+import { ComponentProps, ComponentPropsWithRef, ElementType, ReactNode } from 'react';
 import { cn } from '@/lib/cva';
 import styles from './GridCenter.module.css';
 
@@ -37,6 +32,7 @@ const GridCenterRender = <T extends ElementType = 'div'>(
   );
 };
 
-export const GridCenter: GridCenterPolymorphicComponent = forwardRef(GridCenterRender);
+export const GridCenter: GridCenterPolymorphicComponent =
+  polymorphicForwardRef(GridCenterRender);
 
 (GridCenter as { displayName?: string }).displayName = 'GridCenter';

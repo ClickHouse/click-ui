@@ -92,3 +92,15 @@
     r: 0;
   }
 }
+
+/* Reduced motion: the spinner keeps turning, slowly enough not to distract, so
+   it still reads as "busy"; the dots stop pulsing and stay as three static dots. */
+@media (prefers-reduced-motion: reduce) {
+  .loading-animated {
+    animation-duration: 8s;
+  }
+
+  .horizontal-loading circle {
+    animation: none;
+  }
+}

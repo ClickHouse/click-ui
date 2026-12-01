@@ -1,5 +1,5 @@
-import * as RadixRadioGroup from '@radix-ui/react-radio-group';
-import { useId } from 'react';
+import { Radio, RadioGroup as SdkRadioGroup, RadioIndicator } from '@ui-sdk/react/radio';
+import { createContext, useContext, useId } from 'react';
 import { GenericLabel } from '@/components/GenericLabel';
 import { Label } from '@/components/Label';
 import { Error, FormElementContainer, FormRoot } from '@/components/FormContainer';
@@ -24,6 +24,10 @@ const radioGroupVariants = cva(styles['radio-group'], {
   },
 });
 
+// The group's `disabled`, so each radio also gets the native `disabled`
+// attribute and not only `aria-disabled`.
+const RadioGroupDisabledContext = createContext(false);
+
 export const RadioGroup = ({
   children,
   inline,
@@ -35,6 +39,7 @@ export const RadioGroup = ({
   disabled,
   id,
   className,
+  onValueChange,
   ...props
 }: RadioGroupProps) => {
   return (
@@ -44,12 +49,19 @@ export const RadioGroup = ({
       $addLabelPadding
     >
       <FormElementContainer>
-        <RadixRadioGroup.Root
-          orientation={inline ? 'horizontal' : 'vertical'}
+        <SdkRadioGroup
+          aria-orientation={inline ? 'horizontal' : 'vertical'}
           disabled={disabled}
           id={id}
           dir={itemDir}
           {...props}
+          onValueChange={(value, details) => {
+            // `null` only comes from a form reset with no default value, which
+            // the public callback never reported.
+            if (value !== null) {
+              onValueChange?.(value, details);
+            }
+          }}
           className={cn(
             radioGroupVariants({
               inline: inline === false ? false : true,
@@ -58,8 +70,10 @@ export const RadioGroup = ({
             className
           )}
         >
-          {children}
-        </RadixRadioGroup.Root>
+          <RadioGroupDisabledContext.Provider value={!!disabled}>
+            {children}
+          </RadioGroupDisabledContext.Provider>
+        </SdkRadioGroup>
         {!!error && error !== true && <Error>{error}</Error>}
       </FormElementContainer>
       {label && (
@@ -80,11 +94,16 @@ const RadioGroupItem = ({
   label,
   value,
   disabled,
-  required,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars, @typescript-eslint/no-deprecated -- kept out of the wrapper's DOM props; the prop is a documented no-op
+  required: _required,
   className,
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
+  'aria-describedby': ariaDescribedBy,
   ...props
 }: RadioGroupItemProps) => {
   const defaultId = useId();
+  const groupDisabled = useContext(RadioGroupDisabledContext);
   return (
     <FormRoot
       $orientation="horizontal"
@@ -93,16 +112,17 @@ const RadioGroupItem = ({
       {...props}
       className={cn(styles.item, className)}
     >
-      <RadixRadioGroup.Item
+      <Radio
         value={value}
         id={id ?? defaultId}
-        disabled={disabled}
-        required={required}
-        aria-label={`${label}`}
+        disabled={disabled || groupDisabled}
+        aria-label={ariaLabel}
+        aria-labelledby={ariaLabelledBy}
+        aria-describedby={ariaDescribedBy}
         className={styles['radio-input']}
       >
-        <RadixRadioGroup.Indicator className={styles['radio-indicator']} />
-      </RadixRadioGroup.Item>
+        <RadioIndicator className={styles['radio-indicator']} />
+      </Radio>
       {label && (
         <GenericLabel
           htmlFor={id ?? defaultId}

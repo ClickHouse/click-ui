@@ -1,11 +1,13 @@
 import { fireEvent, waitFor } from '@testing-library/react';
-import { DropdownMenuProps } from '@radix-ui/react-dropdown-menu';
 import userEvent from '@testing-library/user-event';
 import { SplitButton } from '@/components/SplitButton';
-import type { Menu } from '@/components/SplitButton';
+import type { Menu, SplitButtonProps } from '@/components/SplitButton';
 import { renderCUI } from '@/utils/test-utils';
 
-interface Props extends DropdownMenuProps {
+interface Props extends Pick<
+  SplitButtonProps,
+  'dir' | 'open' | 'defaultOpen' | 'onOpenChange' | 'modal'
+> {
   disabled?: boolean;
   menuLabel?: string;
   htmlType?: React.ButtonHTMLAttributes<HTMLButtonElement>['type'];
@@ -140,10 +142,7 @@ describe('SplitButton', () => {
     expect(dropdownTrigger).not.toBeNull();
     await userEvent.click(dropdownTrigger);
     expect(queryByText('Content0')).not.toBeNull();
-    fireEvent.pointerDown(dropdownTrigger, {
-      ctrlKey: false,
-      button: 0,
-    });
+    await userEvent.click(document.body);
     expect(queryByText('Content0')).toBeNull();
   });
 
@@ -282,6 +281,42 @@ describe('SplitButton', () => {
       fireEvent.click(getByText('SplitButton Main Trigger'));
 
       expect(handleSubmit).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('menu item onClick', () => {
+    const renderWithItem = (onClick: () => void) =>
+      renderCUI(
+        <SplitButton menu={[{ label: 'Export', onClick }, { label: 'Share' }]}>
+          Save
+        </SplitButton>
+      );
+
+    it.each([
+      ['Enter', '{Enter}'],
+      ['Space', ' '],
+    ])('runs once when %s activates the item', async (_, key) => {
+      const onClick = vi.fn();
+      const { getByRole } = renderWithItem(onClick);
+
+      getByRole('button', { name: 'More options' }).focus();
+      await userEvent.keyboard('{Enter}');
+      await waitFor(() =>
+        expect(getByRole('menuitem', { name: 'Export' })).toHaveFocus()
+      );
+      await userEvent.keyboard(key);
+
+      expect(onClick).toHaveBeenCalledTimes(1);
+    });
+
+    it('runs once on a pointer click', async () => {
+      const onClick = vi.fn();
+      const { getByRole } = renderWithItem(onClick);
+
+      await userEvent.click(getByRole('button', { name: 'More options' }));
+      await userEvent.click(getByRole('menuitem', { name: 'Export' }));
+
+      expect(onClick).toHaveBeenCalledTimes(1);
     });
   });
 });

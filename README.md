@@ -221,7 +221,7 @@ All click-ui styles — component rules **and** the theme design tokens — live
 If your app organizes its own styles into cascade layers, declare your layer **after** `clickui` so it still takes precedence:
 
 ```css
-@layer clickui, app;
+@layer ui-sdk, clickui, app;
 
 @layer app {
   .my-button {

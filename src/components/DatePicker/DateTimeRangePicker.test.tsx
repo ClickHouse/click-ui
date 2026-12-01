@@ -564,12 +564,12 @@ describe('DateTimeRangePicker', () => {
       await userEvent.click(getByTestId('datetimepicker-input'));
 
       expect(getByTestId('tabbed-calendar-trigger-start')).toHaveAttribute(
-        'data-state',
-        'active'
+        'aria-selected',
+        'true'
       );
       expect(getByTestId('tabbed-calendar-trigger-end')).toHaveAttribute(
-        'data-state',
-        'inactive'
+        'aria-selected',
+        'false'
       );
     });
 
@@ -586,12 +586,12 @@ describe('DateTimeRangePicker', () => {
       await userEvent.click(getByTestId('datetimepicker-input'));
 
       expect(getByTestId('tabbed-calendar-trigger-start')).toHaveAttribute(
-        'data-state',
-        'active'
+        'aria-selected',
+        'true'
       );
       expect(getByTestId('tabbed-calendar-trigger-end')).toHaveAttribute(
-        'data-state',
-        'inactive'
+        'aria-selected',
+        'false'
       );
     });
 
@@ -608,12 +608,12 @@ describe('DateTimeRangePicker', () => {
       await userEvent.click(getByTestId('datetimepicker-input'));
 
       expect(getByTestId('tabbed-calendar-trigger-end')).toHaveAttribute(
-        'data-state',
-        'active'
+        'aria-selected',
+        'true'
       );
       expect(getByTestId('tabbed-calendar-trigger-start')).toHaveAttribute(
-        'data-state',
-        'inactive'
+        'aria-selected',
+        'false'
       );
     });
 
@@ -649,12 +649,12 @@ describe('DateTimeRangePicker', () => {
       await userEvent.click(getByTestId('tabbed-calendar-trigger-start'));
 
       expect(getByTestId('tabbed-calendar-trigger-start')).toHaveAttribute(
-        'data-state',
-        'active'
+        'aria-selected',
+        'true'
       );
       expect(getByTestId('tabbed-calendar-trigger-end')).toHaveAttribute(
-        'data-state',
-        'inactive'
+        'aria-selected',
+        'false'
       );
     });
 
@@ -674,8 +674,8 @@ describe('DateTimeRangePicker', () => {
       await userEvent.click(getByText('Custom time period'));
 
       expect(getByTestId('tabbed-calendar-trigger-end')).toHaveAttribute(
-        'data-state',
-        'active'
+        'aria-selected',
+        'true'
       );
     });
 
@@ -693,8 +693,8 @@ describe('DateTimeRangePicker', () => {
         await userEvent.click(getByTestId('datetimepicker-input'));
 
         expect(getByTestId('tabbed-calendar-trigger-start')).toHaveAttribute(
-          'data-state',
-          'active'
+          'aria-selected',
+          'true'
         );
 
         rerender(
@@ -705,12 +705,12 @@ describe('DateTimeRangePicker', () => {
         );
 
         expect(getByTestId('tabbed-calendar-trigger-end')).toHaveAttribute(
-          'data-state',
-          'active'
+          'aria-selected',
+          'true'
         );
         expect(getByTestId('tabbed-calendar-trigger-start')).toHaveAttribute(
-          'data-state',
-          'inactive'
+          'aria-selected',
+          'false'
         );
       });
 
@@ -728,8 +728,8 @@ describe('DateTimeRangePicker', () => {
         await userEvent.click(getByTestId('tabbed-calendar-trigger-end'));
 
         expect(getByTestId('tabbed-calendar-trigger-end')).toHaveAttribute(
-          'data-state',
-          'active'
+          'aria-selected',
+          'true'
         );
 
         rerender(
@@ -740,12 +740,12 @@ describe('DateTimeRangePicker', () => {
         );
 
         expect(getByTestId('tabbed-calendar-trigger-end')).toHaveAttribute(
-          'data-state',
-          'active'
+          'aria-selected',
+          'true'
         );
         expect(getByTestId('tabbed-calendar-trigger-start')).toHaveAttribute(
-          'data-state',
-          'inactive'
+          'aria-selected',
+          'false'
         );
       });
 
@@ -762,8 +762,8 @@ describe('DateTimeRangePicker', () => {
         await userEvent.click(getByTestId('datetimepicker-input'));
 
         expect(getByTestId('tabbed-calendar-trigger-end')).toHaveAttribute(
-          'data-state',
-          'active'
+          'aria-selected',
+          'true'
         );
 
         rerender(
@@ -774,8 +774,8 @@ describe('DateTimeRangePicker', () => {
         );
 
         expect(getByTestId('tabbed-calendar-trigger-end')).toHaveAttribute(
-          'data-state',
-          'active'
+          'aria-selected',
+          'true'
         );
       });
     });

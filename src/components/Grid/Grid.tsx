@@ -54,7 +54,9 @@ const NO_BUTTONS_PRESSED = 0;
 const LEFT_BUTTON_PRESSED = 1;
 const RIGHT_BUTTON_PRESSED = 2;
 
-const getRenderedCursor = (children: ReactElement[]) =>
+const getRenderedCursor = (
+  children: ReactElement<{ columnIndex: number; rowIndex: number }>[]
+) =>
   children.reduce(
     ([minRow, maxRow, minColumn, maxColumn], { props: { columnIndex, rowIndex } }) => {
       if (rowIndex < minRow) {
@@ -429,7 +431,9 @@ export const Grid = forwardRef<HTMLDivElement, GridProps>(
 
     const InnerElementType = forwardRef<HTMLDivElement, InnerElementTypeTypes>(
       ({ children, ...containerProps }, ref) => {
-        const [minRow, maxRow, minColumn, maxColumn] = getRenderedCursor(children);
+        const [minRow, maxRow, minColumn, maxColumn] = getRenderedCursor(
+          children as ReactElement<{ columnIndex: number; rowIndex: number }>[]
+        );
         return (
           <div
             {...containerProps}
@@ -777,7 +781,9 @@ export const Grid = forwardRef<HTMLDivElement, GridProps>(
       }
     };
 
-    const lastItemsRenderedProps = useRef<GridOnItemsRenderedProps>();
+    const lastItemsRenderedProps = useRef<GridOnItemsRenderedProps | undefined>(
+      undefined
+    );
     const lastRowStart = useRef(rowStart);
 
     const onItemsRendered = useCallback(

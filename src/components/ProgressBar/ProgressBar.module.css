@@ -124,3 +124,10 @@
 .progressclosebutton_dismissable {
   visibility: visible;
 }
+
+/* The bar still shows its value; it just jumps to it instead of easing. */
+@media (prefers-reduced-motion: reduce) {
+  .progressbar {
+    transition: none;
+  }
+}

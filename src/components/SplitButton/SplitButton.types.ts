@@ -1,5 +1,5 @@
 import { HTMLAttributes, ReactNode } from 'react';
-import { DropdownMenuProps } from '@radix-ui/react-dropdown-menu';
+import type { DropdownProps } from '@/components/Dropdown';
 import type { HorizontalDirection } from '@/types';
 import type { IconName } from '@/components/Icon';
 
@@ -29,7 +29,9 @@ type SubMenu = Omit<MenuItem, 'type' | 'items'> & {
 export type Menu = SubMenu | MenuGroup | MenuItem;
 
 export interface SplitButtonProps
-  extends DropdownMenuProps, Omit<HTMLAttributes<HTMLButtonElement>, 'dir' | 'style'> {
+  extends
+    Pick<DropdownProps, 'dir' | 'open' | 'defaultOpen' | 'onOpenChange' | 'modal'>,
+    Omit<HTMLAttributes<HTMLButtonElement>, 'dir' | 'style'> {
   // TODO: The type prop ('primary' | 'secondary') shadows the native <button type="submit|reset|button"> attribute. Since type is destructured before ...props, consumers can never pass type="submit" for form submission. Consider renaming the visual variant prop to variant in the next major. This is a public API problem!
   /** The visual style variant of the button */
   type?: ButtonType;

@@ -13,7 +13,7 @@ export const getTextFromNodes = (node: ReactNode): string => {
     return node.map(getTextFromNodes).join(' ');
   }
 
-  if (isValidElement(node)) {
+  if (isValidElement<{ children?: ReactNode }>(node)) {
     const children = Children.toArray(node.props.children);
     return children.map(getTextFromNodes).join(' ');
   }

@@ -7,6 +7,10 @@ import { cn } from '@/lib/cva';
 import styles from './ConfirmationDialog.module.css';
 import { ConfirmationDialogProps } from './ConfirmationDialog.types';
 
+const PRIMARY_ACTION_TEST_ID = 'confirm-action-button';
+const SECONDARY_ACTION_TEST_ID = 'cancel-action-button';
+const selectorFor = (testId: string) => `[data-testid="${testId}"]`;
+
 export const ConfirmationDialog = ({
   children,
   className,
@@ -27,6 +31,8 @@ export const ConfirmationDialog = ({
     throw new Error("You can't pass children and message props at the same time");
   }
 
+  const primaryDisabled = !!disabled || !!loading;
+
   return (
     <Dialog
       open={open}
@@ -39,6 +45,11 @@ export const ConfirmationDialog = ({
       <Dialog.Content
         title={title}
         showClose={showClose}
+        // UI SDK moves focus in after mount; keep it on the primary action, or
+        // on the secondary one while the primary cannot take focus.
+        initialFocus={selectorFor(
+          primaryDisabled ? SECONDARY_ACTION_TEST_ID : PRIMARY_ACTION_TEST_ID
+        )}
         {...props}
         className={cn(styles.content, className)}
       >
@@ -53,11 +64,11 @@ export const ConfirmationDialog = ({
         <div className={styles.actions}>
           <Dialog.Close
             label={secondaryActionLabel}
-            data-testid="cancel-action-button"
+            data-testid={SECONDARY_ACTION_TEST_ID}
           />
           <Dialog.Close
             loading={!!loading}
-            disabled={!!disabled || !!loading}
+            disabled={primaryDisabled}
             type={primaryActionType}
             label={primaryActionLabel}
             // eslint-disable-next-line jsx-a11y/no-autofocus -- a dialog must move focus inside on open (APG dialog pattern); this picks the primary action
@@ -67,7 +78,7 @@ export const ConfirmationDialog = ({
                 onConfirm();
               }
             }}
-            data-testid="confirm-action-button"
+            data-testid={PRIMARY_ACTION_TEST_ID}
           />
         </div>
       </Dialog.Content>

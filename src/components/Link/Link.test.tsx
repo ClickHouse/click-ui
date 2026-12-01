@@ -17,4 +17,18 @@ describe('Link Component', () => {
     const rendered = renderLink({ icon: 'popout' });
     expect(rendered.getAllByTestId('popout').length).toEqual(1);
   });
+
+  test('keeps the icon out of the link name', () => {
+    const rendered = renderCUI(
+      <Link
+        icon="popout"
+        href="https://clickhouse.com"
+      >
+        {text}
+      </Link>
+    );
+
+    expect(rendered.getByRole('link', { name: text })).toBeInTheDocument();
+    expect(rendered.queryByRole('img')).not.toBeInTheDocument();
+  });
 });

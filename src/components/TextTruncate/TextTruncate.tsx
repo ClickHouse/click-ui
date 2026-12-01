@@ -1,18 +1,20 @@
+import { polymorphicForwardRef } from '@/lib/polymorphicForwardRef';
 import {
+  cloneElement,
   ComponentProps,
   ComponentPropsWithRef,
   CSSProperties,
   ElementType,
   HTMLAttributes,
+  ReactElement,
   ReactNode,
-  forwardRef,
   useEffect,
   useId,
   useMemo,
   useRef,
   useState,
 } from 'react';
-import { Slot } from '@radix-ui/react-slot';
+import { mergeProps } from '@ui-sdk/react/primitive';
 import { cn, cva } from '@/lib/cva';
 import { mergeRefs } from '@/utils/mergeRefs';
 import { useIsTruncated } from '@/hooks/useIsTruncated';
@@ -58,16 +60,29 @@ const splitMiddle = (text: string, trailingChars: number): [string, string] => {
   return [start.replace(/\s+$/, NO_BREAK_SPACE), end.replace(/^\s+/, NO_BREAK_SPACE)];
 };
 
-const TooltipTarget = forwardRef<
-  HTMLElement,
-  HTMLAttributes<HTMLElement> & { omitDescription: boolean }
->(({ omitDescription, ...props }, ref) => (
-  <Slot
-    ref={ref}
-    {...props}
-    {...(omitDescription && { 'aria-describedby': undefined })}
-  />
-));
+interface TooltipTargetProps extends HTMLAttributes<HTMLElement> {
+  /** Drops the trigger's link to the tooltip, keeping the root's own `aria-describedby`. */
+  omitDescription: boolean;
+  children: ReactElement<Record<string, unknown>>;
+}
+
+// Passes the tooltip trigger's props, handlers and ref on to the root element.
+// The root's own props win; handlers both run and refs combine.
+const TooltipTarget = ({
+  omitDescription,
+  children,
+  'aria-describedby': describedBy,
+  ...triggerProps
+}: TooltipTargetProps) =>
+  cloneElement(
+    children,
+    mergeProps(
+      omitDescription
+        ? triggerProps
+        : { ...triggerProps, 'aria-describedby': describedBy },
+      children.props
+    )
+  );
 TooltipTarget.displayName = 'TooltipTarget';
 
 type TextTruncatePolymorphicComponent = <T extends ElementType = 'span'>(
@@ -207,11 +222,18 @@ const TextTruncateComponent = <T extends ElementType = 'span'>(
       onOpenChange={open => setIsTooltipOpen(open && isTruncated)}
     >
       <Tooltip.Trigger asChild>
-        <TooltipTarget omitDescription={isSelfLabelled && tooltipContent === undefined}>
+        <TooltipTarget
+          omitDescription={
+            !isTruncated || (isSelfLabelled && tooltipContent === undefined)
+          }
+        >
           {root}
         </TooltipTarget>
       </Tooltip.Trigger>
-      <Tooltip.Content {...tooltipProps}>{tooltipContent ?? children}</Tooltip.Content>
+      {/* The content stays in the DOM while closed, so render it only while truncated. */}
+      {isTruncated && (
+        <Tooltip.Content {...tooltipProps}>{tooltipContent ?? children}</Tooltip.Content>
+      )}
     </Tooltip>
   );
 };
@@ -219,4 +241,4 @@ const TextTruncateComponent = <T extends ElementType = 'span'>(
 TextTruncateComponent.displayName = 'TextTruncate';
 
 export const TextTruncate: TextTruncatePolymorphicComponent =
-  forwardRef(TextTruncateComponent);
+  polymorphicForwardRef(TextTruncateComponent);

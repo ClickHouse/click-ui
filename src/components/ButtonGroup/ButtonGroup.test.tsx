@@ -48,14 +48,53 @@ describe('ButtonGroup', () => {
     expect(getByRole('button', { name: 'Pin view' })).toBeInTheDocument();
   });
 
-  it('falls back to the icon name when iconOnly option has no aria-label', () => {
-    const { getByRole } = renderButtonGroup({
-      options: [{ icon: 'table', value: 'table' }],
+  it('falls back to the icon name, as words, when iconOnly option has no aria-label', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { getByRole, rerender } = renderButtonGroup({
+      options: [
+        { icon: 'table', value: 'table' },
+        { icon: 'dots-vertical', value: 'more' },
+      ],
       iconOnly: true,
       'aria-label': 'View options',
     });
+    rerender(
+      <ButtonGroup
+        options={[
+          { icon: 'table', value: 'table' },
+          { icon: 'dots-vertical', value: 'more' },
+        ]}
+        iconOnly
+        aria-label="View options"
+      />
+    );
 
-    expect(getByRole('button', { name: 'table' })).toBeInTheDocument();
+    expect(getByRole('button', { name: 'Table' })).toBeInTheDocument();
+    expect(getByRole('button', { name: 'Dots vertical' })).toBeInTheDocument();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"dots-vertical"'));
+    warn.mockRestore();
+  });
+
+  it('does not warn when every iconOnly option is named, or for text options', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    renderButtonGroup({
+      options: [{ icon: 'table', value: 'table', 'aria-label': 'Table view' }],
+      iconOnly: true,
+    });
+    renderButtonGroup({ options });
+
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('keeps the icon of an iconOnly option decorative', () => {
+    const { queryByRole } = renderButtonGroup({
+      options: [{ icon: 'table', value: 'table', 'aria-label': 'Table view' }],
+      iconOnly: true,
+    });
+
+    expect(queryByRole('img')).not.toBeInTheDocument();
   });
 
   it('forwards ref to the wrapper div', () => {

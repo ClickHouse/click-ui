@@ -15,9 +15,9 @@ const Chart_Square = (props: SVGAssetProps) => (
     />
     <path
       fill="currentColor"
-      fill-rule="evenodd"
+      fillRule="evenodd"
       d="M15.758 2a5.75 5.75 0 0 1 5.75 5.75v8.008a5.75 5.75 0 0 1-5.75 5.75H7.75A5.75 5.75 0 0 1 2 15.758V7.75A5.75 5.75 0 0 1 7.75 2h8.008ZM7.75 3.5A4.25 4.25 0 0 0 3.5 7.75v8.008a4.25 4.25 0 0 0 4.25 4.25h8.008a4.25 4.25 0 0 0 4.25-4.25V7.75a4.25 4.25 0 0 0-4.25-4.25H7.75Z"
-      clip-rule="evenodd"
+      clipRule="evenodd"
     />
   </svg>
 );

@@ -1,4 +1,5 @@
 import { Alert, AlertProps, WarningAlert } from '@/components/Alert';
+import { Icon } from '@/components/Icon';
 import { fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderCUI } from '@/utils/test-utils';
@@ -42,7 +43,7 @@ describe('Alert', () => {
 
     const buttons = getAllByRole('button');
     expect(buttons).toHaveLength(1);
-    expect(buttons[0]).toHaveAccessibleName('close');
+    expect(buttons[0]).toHaveAccessibleName('Close');
   });
 
   it('forwards a consumer className onto the root element (does not overwrite it)', () => {
@@ -64,38 +65,48 @@ describe('Alert', () => {
     ['warning', 'warning'],
     ['danger', 'warning'],
   ] as const)('renders the %s state with the %s icon', (state, iconName) => {
-    const { getByRole } = renderAlert({ text: 'State icon', state });
+    const { getByTestId } = renderAlert({ text: 'State icon', state });
+    const { container } = renderCUI(<Icon name={iconName} />);
 
-    expect(getByRole('img', { hidden: true })).toHaveAttribute('aria-label', iconName);
+    // The state icon is decorative, so it is compared by glyph, not by name.
+    const icon = getByTestId('click-alert').querySelector('svg');
+    expect(icon).toHaveAttribute('aria-hidden', 'true');
+    expect(icon?.innerHTML).toEqual(container.querySelector('svg')?.innerHTML);
   });
 
   it.each([
     ['small', 'svg-wrapper_size_sm'],
     ['medium', 'svg-wrapper_size_md'],
   ] as const)('renders the %s alert icon with the %s class', (size, sizeClass) => {
-    const { getByRole } = renderAlert({ text: 'Sized icon', size });
+    const { getByTestId } = renderAlert({ text: 'Sized icon', size });
 
-    const icon = getByRole('img', { hidden: true });
-    expect(icon.parentElement).toHaveClass(iconStyles[sizeClass]);
+    const icon = getByTestId('click-alert').querySelector('svg');
+    expect(icon?.parentElement).toHaveClass(iconStyles[sizeClass]);
   });
 
   it.each([
     ['small', 'svg-wrapper_size_sm'],
     ['medium', 'svg-wrapper_size_md'],
   ] as const)('renders a custom icon at the %s alert size', (size, sizeClass) => {
-    const { getByRole } = renderAlert({ text: 'Custom icon', size, customIcon: 'star' });
+    const { getByTestId } = renderAlert({
+      text: 'Custom icon',
+      size,
+      customIcon: 'star',
+    });
+    const { container } = renderCUI(<Icon name="star" />);
 
-    const icon = getByRole('img', { hidden: true });
-    expect(icon).toHaveAttribute('aria-label', 'star');
-    expect(icon.parentElement).toHaveClass(iconStyles[sizeClass]);
+    const icon = getByTestId('click-alert').querySelector('svg');
+    expect(icon?.innerHTML).toEqual(container.querySelector('svg')?.innerHTML);
+    expect(icon?.parentElement).toHaveClass(iconStyles[sizeClass]);
   });
 
   it('renders the default alert with a small info-in-circle icon', () => {
-    const { getByRole } = renderAlert({ text: 'Default' });
+    const { getByTestId } = renderAlert({ text: 'Default' });
+    const { container } = renderCUI(<Icon name="info-in-circle" />);
 
-    const icon = getByRole('img', { hidden: true });
-    expect(icon).toHaveAttribute('aria-label', 'info-in-circle');
-    expect(icon.parentElement).toHaveClass(iconStyles['svg-wrapper_size_sm']);
+    const icon = getByTestId('click-alert').querySelector('svg');
+    expect(icon?.innerHTML).toEqual(container.querySelector('svg')?.innerHTML);
+    expect(icon?.parentElement).toHaveClass(iconStyles['svg-wrapper_size_sm']);
   });
 
   it('given a dismissible alert, should not be visible after dismissing it', async () => {
@@ -110,6 +121,31 @@ describe('Alert', () => {
     const dismissButton = getByTestId('click-alert-dismiss-button');
     userEvent.click(dismissButton);
     await waitFor(() => expect(queryAllByText(text).length).toEqual(0));
+  });
+
+  it('names the dismiss button "Close" and hides its icon', () => {
+    const { getByRole } = renderAlert({ text: 'Dismissible', dismissible: true });
+
+    const button = getByRole('button', { name: 'Close' });
+    expect(button).toHaveAttribute('aria-label', 'Close');
+    expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(button.querySelector('svg')).not.toHaveAttribute('aria-label');
+  });
+
+  it('dismisses from the keyboard and calls onDismiss', async () => {
+    const onDismiss = vi.fn();
+    const { getByRole, queryByTestId } = renderAlert({
+      text: 'Dismissible',
+      dismissible: true,
+      onDismiss,
+    });
+
+    await userEvent.tab();
+    expect(getByRole('button', { name: 'Close' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(queryByTestId('click-alert')).not.toBeInTheDocument();
   });
 
   it('does not forward preserveLineBreaks onto the root element', () => {

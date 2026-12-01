@@ -136,3 +136,10 @@
   width: var(--click-link-icon-size-md-width);
   height: var(--click-link-icon-size-md-height);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .link:hover,
+  .link:focus {
+    transition: none;
+  }
+}

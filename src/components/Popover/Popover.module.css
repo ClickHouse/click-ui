@@ -26,8 +26,13 @@
 }
 
 .menu-panel .close-button {
-  /* Offset by the button's own padding so the cross sits at the panel inset */
+  /* Offset by the button's own padding so the cross sits at the panel inset.
+     The offsets start inside the panel's 1px border. */
   position: absolute;
-  top: calc(var(--click-popover-space-y) - var(--click-button-iconButton-sm-space-y));
-  right: calc(var(--click-popover-space-x) - var(--click-button-iconButton-sm-space-x));
+  top: calc(
+    var(--click-popover-space-y) - var(--click-button-iconButton-sm-space-y) - 1px
+  );
+  right: calc(
+    var(--click-popover-space-x) - var(--click-button-iconButton-sm-space-x) - 1px
+  );
 }

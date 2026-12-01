@@ -1,7 +1,10 @@
 import React from 'react';
 import { Meta, StoryObj } from '@storybook/react-vite';
-import { ContextMenuProps } from '@radix-ui/react-context-menu';
-import { ContextMenu, ContextMenuItemProps } from '@/components/ContextMenu';
+import {
+  ContextMenu,
+  ContextMenuItemProps,
+  ContextMenuProps,
+} from '@/components/ContextMenu';
 
 interface ContextMenuExampleProps extends ContextMenuProps {
   disabled?: boolean;

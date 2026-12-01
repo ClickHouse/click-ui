@@ -1,4 +1,4 @@
-import * as RadixAccordion from '@radix-ui/react-accordion';
+import { ComponentPropsWithoutRef } from 'react';
 import { GapOptions } from '@/components/Container';
 
 export type Size = 'none' | 'sm' | 'md' | 'lg';
@@ -21,8 +21,37 @@ interface MultiAccordionCommonProps {
   markAsCompleted?: MarkAsCompletedFunctionType;
 }
 
+interface MultiAccordionRootProps extends Omit<
+  ComponentPropsWithoutRef<'div'>,
+  'children' | 'defaultValue' | 'dir'
+> {
+  /** Stops every item from opening or closing. */
+  disabled?: boolean;
+  dir?: 'ltr' | 'rtl';
+  /** Only sets `data-orientation` on the root. Defaults to `vertical`. */
+  orientation?: 'horizontal' | 'vertical';
+}
+
+export interface MultiAccordionSingleProps extends MultiAccordionRootProps {
+  type: 'single';
+  /** Open item, when controlled. An empty string closes every item. */
+  value?: string;
+  /** Item open at first, when uncontrolled. */
+  defaultValue?: string;
+  /** Called with the open item's value, or an empty string when it closes. */
+  onValueChange?: (value: string) => void;
+  /** Lets the open item close when pressed again. Defaults to `false`. */
+  collapsible?: boolean;
+}
+
+export interface MultiAccordionMultipleProps extends MultiAccordionRootProps {
+  type: 'multiple';
+  /** Open items, when controlled. */
+  value?: string[];
+  /** Items open at first, when uncontrolled. */
+  defaultValue?: string[];
+  onValueChange?: (value: string[]) => void;
+}
+
 export type MultiAccordionProps = MultiAccordionCommonProps &
-  (
-    | Omit<RadixAccordion.AccordionMultipleProps, 'children'>
-    | Omit<RadixAccordion.AccordionSingleProps, 'children'>
-  );
+  (MultiAccordionSingleProps | MultiAccordionMultipleProps);

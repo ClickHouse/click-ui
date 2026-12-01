@@ -1,4 +1,9 @@
-import * as RadixAccordion from '@radix-ui/react-accordion';
+import {
+  Accordion as SdkAccordion,
+  AccordionItem,
+  AccordionPanel,
+  AccordionTrigger,
+} from '@ui-sdk/react/accordion';
 import type { AssetSize } from '@/types';
 import { Icon, type IconName } from '@/components/Icon';
 
@@ -6,18 +11,24 @@ import { Container } from '@/components/Container';
 import { Spacer } from '@/components/Spacer';
 import { Text } from '@/components/Text';
 import {
+  ComponentPropsWithoutRef,
   createContext,
+  KeyboardEvent,
   MouseEventHandler,
   ReactElement,
   ReactNode,
   useContext,
+  useId,
 } from 'react';
+import { handleAccordionKeyDown } from '@/components/Accordion/accordionKeyboard';
 import { SizeType as SpacerSizeType } from '@/components/Spacer';
 import { cn, cva } from '@/lib/cva';
 import type {
   Color,
   MarkAsCompletedFunctionType,
+  MultiAccordionMultipleProps,
   MultiAccordionProps,
+  MultiAccordionSingleProps,
   Size,
 } from './MultiAccordion.types';
 import styles from './MultiAccordion.module.css';
@@ -60,6 +71,36 @@ const rootVariants = cva(styles['multi-accordion'], {
   },
 });
 
+/** Click UI's single type keeps one string value; UI SDK always lists the open items. */
+const toOpenItems = (value: string | undefined) =>
+  value === undefined ? undefined : value ? [value] : [];
+
+const getSingleProps = ({
+  type,
+  collapsible = false,
+  value,
+  defaultValue,
+  onValueChange,
+  ...delegated
+}: Omit<MultiAccordionSingleProps, 'className' | 'orientation'>) => ({
+  ...delegated,
+  multiple: type !== 'single',
+  collapsible,
+  value: toOpenItems(value),
+  defaultValue: toOpenItems(defaultValue),
+  onValueChange: (openItems: string[]) => onValueChange?.(openItems[0] ?? ''),
+});
+
+const getMultipleProps = ({
+  type,
+  onValueChange,
+  ...delegated
+}: Omit<MultiAccordionMultipleProps, 'className' | 'orientation'>) => ({
+  ...delegated,
+  multiple: type === 'multiple',
+  onValueChange: (openItems: string[]) => onValueChange?.(openItems),
+});
+
 export const MultiAccordion = ({
   size = 'md',
   children,
@@ -69,6 +110,8 @@ export const MultiAccordion = ({
   gap = 'md',
   markAsCompleted,
   className,
+  orientation = 'vertical',
+  onKeyDown,
   ...delegated
 }: MultiAccordionProps) => {
   const contextValue = {
@@ -80,20 +123,28 @@ export const MultiAccordion = ({
   };
 
   return (
-    <RadixAccordion.Root
-      {...delegated}
+    <SdkAccordion
+      data-orientation={orientation}
+      {...(delegated.type === 'multiple'
+        ? getMultipleProps(delegated)
+        : getSingleProps(delegated))}
+      onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
+        onKeyDown?.(event);
+        handleAccordionKeyDown(event, { orientation, dir: delegated.dir });
+      }}
       className={cn(rootVariants({ fillWidth, gap }), className)}
     >
       <MultiAccordionContext.Provider value={contextValue}>
         {children}
       </MultiAccordionContext.Provider>
-    </RadixAccordion.Root>
+    </SdkAccordion>
   );
 };
-interface MultiAccordionItemProps extends Omit<
-  RadixAccordion.AccordionItemProps,
-  'title'
-> {
+interface MultiAccordionItemProps extends Omit<ComponentPropsWithoutRef<'div'>, 'title'> {
+  /** Identifies the item in the accordion's value. */
+  value: string;
+  /** Stops the item from opening or closing. */
+  disabled?: boolean;
   /** Header content. */
   title: ReactNode;
   color?: Color;
@@ -147,6 +198,20 @@ const triggerVariants = cva(styles['multi-accordion__trigger'], {
   },
 });
 
+const statusVariants = cva(styles['multi-accordion__status'], {
+  variants: {
+    size: {
+      none: styles['multi-accordion__status_size_none'],
+      sm: styles['multi-accordion__status_size_sm'],
+      md: styles['multi-accordion__status_size_md'],
+      lg: styles['multi-accordion__status_size_lg'],
+    },
+  },
+  defaultVariants: {
+    size: 'md',
+  },
+});
+
 const contentVariants = cva(styles['multi-accordion__content'], {
   variants: {
     size: {
@@ -176,81 +241,114 @@ const MultiAccordionItem = ({
   const { fillWidth, size, showBorder, showCheck, markAsCompleted } =
     useContext(MultiAccordionContext);
 
-  const onClickStatus: MouseEventHandler<HTMLOrSVGElement> = e => {
-    e.preventDefault();
-    if (typeof markAsCompleted === 'function') {
-      markAsCompleted(value);
-    }
+  const titleId = useId();
+  const isCheckInteractive = showCheck && typeof markAsCompleted === 'function';
+
+  const onClickStatus: MouseEventHandler<HTMLButtonElement> = () => {
+    void markAsCompleted?.(value);
   };
 
   const customSize = size === 'none' ? 'sm' : size;
 
+  const statusIcon = (
+    <Icon
+      className={cn(
+        styles['multi-accordion__status-icon'],
+        isCompleted && styles['multi-accordion__status-icon_completed']
+      )}
+      name={isCompleted ? 'check-in-circle' : 'circle'}
+      size={iconSize ?? customSize}
+      data-icon="accordion-status"
+    />
+  );
+
   return (
-    <RadixAccordion.Item
+    <AccordionItem
       value={value}
       {...props}
       className={cn(itemVariants({ showBorder, fillWidth }), className)}
     >
-      <RadixAccordion.Trigger
-        className={triggerVariants({
-          size,
-          font: customSize,
-          color: color ?? 'default',
-        })}
-      >
-        <div className={styles['multi-accordion__icons-wrapper']}>
-          <div className={styles['multi-accordion__icon-wrapper']}>
-            <Icon
-              name="chevron-right"
-              size={iconSize ?? customSize}
-              aria-label="accordion icon"
-            />
-          </div>
-          {icon ? (
-            <Icon
-              name={icon}
-              size={iconSize ?? customSize}
-            />
-          ) : null}
-        </div>
-        <Container
-          isResponsive={false}
-          gap="sm"
-          alignItems="center"
-          fillWidth
-          justifyContent="space-between"
-          component="span"
-          overflow="hidden"
+      <div className={styles['multi-accordion__header']}>
+        <AccordionTrigger
+          className={triggerVariants({
+            size,
+            font: customSize,
+            color: color ?? 'default',
+          })}
         >
-          <Text
-            className={styles['multi-accordion__title']}
+          <div className={styles['multi-accordion__icons-wrapper']}>
+            <div className={styles['multi-accordion__icon-wrapper']}>
+              <Icon
+                name="chevron-right"
+                size={iconSize ?? customSize}
+                aria-hidden="true"
+              />
+            </div>
+            {icon ? (
+              <Icon
+                name={icon}
+                size={iconSize ?? customSize}
+              />
+            ) : null}
+          </div>
+          <Container
+            isResponsive={false}
+            gap="sm"
+            alignItems="center"
+            fillWidth
+            justifyContent="space-between"
             component="span"
-            size={customSize}
-            fillWidth={fillWidth}
+            overflow="hidden"
           >
-            {title}
-          </Text>
-          {showCheck && (
-            <Icon
-              className={cn(
-                styles['multi-accordion__status-icon'],
-                isCompleted && styles['multi-accordion__status-icon_completed']
-              )}
-              name={isCompleted ? 'check-in-circle' : 'circle'}
-              size={iconSize ?? customSize}
-              aria-label="accordion icon status"
-              onClick={onClickStatus}
-              data-icon="accordion-status"
-              data-testid="accordion-status-icon"
-            />
-          )}
-        </Container>
-      </RadixAccordion.Trigger>
-      <RadixAccordion.Content className={contentVariants({ size })}>
+            <Text
+              id={titleId}
+              className={styles['multi-accordion__title']}
+              component="span"
+              size={customSize}
+              fillWidth={fillWidth}
+            >
+              {title}
+            </Text>
+            {showCheck &&
+              (isCheckInteractive ? (
+                // Keeps the room of the check, which is a button of its own
+                // next to the trigger: a button cannot hold another button.
+                <span
+                  className={styles['multi-accordion__status-placeholder']}
+                  aria-hidden="true"
+                >
+                  {statusIcon}
+                </span>
+              ) : (
+                <span
+                  className={styles['multi-accordion__status-text']}
+                  role="img"
+                  aria-label={isCompleted ? 'Completed' : 'Not completed'}
+                  data-testid="accordion-status-icon"
+                >
+                  {statusIcon}
+                </span>
+              ))}
+          </Container>
+        </AccordionTrigger>
+        {isCheckInteractive && (
+          <button
+            type="button"
+            className={statusVariants({ size })}
+            aria-label={isCompleted ? 'Completed' : 'Mark as completed'}
+            aria-describedby={titleId}
+            onClick={onClickStatus}
+            data-testid="accordion-status-icon"
+          >
+            {statusIcon}
+          </button>
+        )}
+      </div>
+      <AccordionPanel className={contentVariants({ size })}>
         <Spacer size={gap} />
         {children}
-      </RadixAccordion.Content>
-    </RadixAccordion.Item>
+      </AccordionPanel>
+    </AccordionItem>
   );
 };
 

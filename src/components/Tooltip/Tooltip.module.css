@@ -15,6 +15,39 @@
   white-space: pre-wrap;
 }
 
-.arrow {
-  fill: var(--click-tooltip-color-background-default);
+/* A 20x8 triangle drawn with borders, the size of the SVG arrow it replaces; there is no token
+   for it. Placed by UI SDK's `data-side` and `--arrow-offset` on the content.
+   It points down, the side a tooltip above its trigger needs. */
+.content__arrow {
+  position: absolute;
+  left: var(--arrow-offset);
+  width: 0;
+  height: 0;
+  border-top: 8px solid var(--click-tooltip-color-background-default);
+  border-right: 10px solid transparent;
+  border-left: 10px solid transparent;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+[data-side='top'] > .content__arrow {
+  top: 100%;
+}
+
+[data-side='bottom'] > .content__arrow {
+  bottom: 100%;
+  transform: translateX(-50%) rotate(180deg);
+}
+
+[data-side='left'] > .content__arrow {
+  top: var(--arrow-offset);
+  left: 100%;
+  transform: translate(-30%, -50%) rotate(-90deg);
+}
+
+[data-side='right'] > .content__arrow {
+  top: var(--arrow-offset);
+  right: 100%;
+  left: auto;
+  transform: translate(30%, -50%) rotate(90deg);
 }

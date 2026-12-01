@@ -14,7 +14,13 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Portal, PopoverProps, Content, Root, Trigger } from '@radix-ui/react-popover';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  type PopoverProps as SdkPopoverProps,
+} from '@ui-sdk/react/popover';
+import { mergeProps } from '@ui-sdk/react/primitive';
 
 import { HorizontalDirection } from '@/types';
 import { cn } from '@/lib/cva';
@@ -89,8 +95,19 @@ type SelectChildrenType = {
 
 type SelectOptionProp = SelectOptionType | SelectChildrenType;
 
+/** The popover root props the AutoComplete types have always exposed. */
+interface AutoCompletePopoverProps {
+  children?: ReactNode;
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  modal?: boolean;
+}
+
 interface Props
-  extends PopoverProps, Omit<DivProps, 'onChange' | 'dir' | 'onSelect' | 'children'> {
+  extends
+    AutoCompletePopoverProps,
+    Omit<DivProps, 'onChange' | 'dir' | 'onSelect' | 'children'> {
   onSelect?: (value: string) => void;
   value?: string;
   placeholder?: string;
@@ -101,6 +118,7 @@ interface Props
   disabled?: boolean;
   dir?: 'start' | 'end';
   orientation?: 'horizontal' | 'vertical';
+  /** @deprecated Has no effect: AutoComplete never implemented option creation. */
   allowCreateOption?: boolean;
 }
 type SelectItemObject = {
@@ -112,11 +130,21 @@ type SelectItemObject = {
 
 export type AutoCompleteProps = (SelectOptionType & Props) | (SelectChildrenType & Props);
 
-// Popover.Root renders no DOM node (it is a context provider), so the styling
+// The popover root renders no DOM node (it is a context provider), so the styling
 // that previously lived on `styled(Root)` never applied — the visible popover
-// chrome comes from `.select-list` below. Kept as a bare `Root` re-export so the
+// chrome comes from `.select-list` below. Kept as a bare root re-export so the
 // public `SelectPopoverRoot` export is preserved.
-export const SelectPopoverRoot = Root;
+export const SelectPopoverRoot = Popover;
+
+// The trigger wraps the search field instead of being a button. Keep the button
+// `type` off it, and keep its key handling (Enter and Space press it, Tab moves
+// into the popup) away from the field.
+const withoutButtonBehavior = (props: Record<string, unknown>) =>
+  Object.fromEntries(
+    Object.entries(props).filter(([key]) => key !== 'type' && key !== 'onKeyDown')
+  );
+
+type OpenChangeHandler = NonNullable<SdkPopoverProps['onOpenChange']>;
 
 type CallbackProps = SelectItemObject & {
   nodeProps: SelectItemProps;
@@ -128,7 +156,16 @@ const childrenToComboboxItemArray = (
   heading?: string
 ): SelectItemObject[] => {
   return Children.toArray(children).flatMap(child => {
-    if (isValidElement(child) && child && typeof child === 'object') {
+    if (
+      isValidElement<{
+        children?: ReactNode;
+        heading?: ReactNode;
+        value?: string;
+        disabled?: boolean;
+      }>(child) &&
+      child &&
+      typeof child === 'object'
+    ) {
       const type = child.type as FunctionComponent;
       if (type.displayName === 'AutoComplete.Group') {
         const groupChildren = child.props.children;
@@ -139,14 +176,14 @@ const childrenToComboboxItemArray = (
         );
       } else if (type.displayName === 'AutoComplete.Item') {
         const title = getTextFromNodes(child).toLowerCase();
-        const value = child.props.value;
+        const value = child.props.value as string;
         const disabled = child.props.disabled;
         callback({
           disabled,
           value,
           title,
           heading,
-          nodeProps: child.props,
+          nodeProps: child.props as SelectItemProps,
         });
         return {
           disabled,
@@ -170,13 +207,20 @@ export const AutoComplete = ({
   value = '',
   placeholder = 'Search',
   container,
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- kept in the type for compatibility; destructured only to keep it off the DOM
+  allowCreateOption,
   ...props
 }: AutoCompleteProps) => {
+  // Declared on the props but never implemented. Taken out of `props` so it is
+  // not spread through SearchField onto the <input>.
+  void allowCreateOption;
+
   const defaultId = useId();
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState(false);
 
   const inputRef = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<HTMLDivElement>(null);
   const portalContainer = useResolvedPortalContainer(container);
   const [highlighted, setHighlighted] = useState<string | undefined>();
   const visibleList = useRef<string[]>([]);
@@ -306,9 +350,23 @@ export const AutoComplete = ({
     updateList(children, options);
   }, [children, options, updateList]);
 
+  // Typing in the closed field opens the list, so the filter the user is
+  // entering is visible without a pointer.
+  const onSearchChange = (nextSearch: string) => {
+    onUpdateSearch(nextSearch);
+    if (!open && nextSearch.length > 0) {
+      onOpenChange(true);
+    }
+  };
+
   const onKeyDown: KeyboardEventHandler<HTMLInputElement> = e => {
     if (!e.defaultPrevented) {
-      if (e.key === 'Enter') {
+      if (!open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+        // Keyboard equivalent of clicking the trigger: open on the first option.
+        e.preventDefault();
+        setHighlighted(navigatable.current[0]);
+        onOpenChange(true);
+      } else if (e.key === 'Enter') {
         e.preventDefault();
         if (highlighted) {
           onSelect(highlighted);
@@ -375,110 +433,118 @@ export const AutoComplete = ({
     }
   };
 
-  const onFocusOutside = (
-    e: CustomEvent<{
-      originalEvent: FocusEvent;
-    }>
-  ) => {
-    const contentElement = (e.target as HTMLElement)?.closest('[aria-haspopup=dialog]');
-    const triggerElement = (e.target as HTMLElement)?.closest(
-      '[data-radix-popper-content-wrapper]'
-    );
+  const onPopoverOpenChange: OpenChangeHandler = (nextOpen, details) => {
+    if (nextOpen) {
+      setHighlighted(navigatable.current[0]);
+    } else if (details.reason === 'focus-out') {
+      // The search field lives in the trigger, outside the popup. Focus going
+      // back to it is not focus leaving the autocomplete.
+      const target = details.event?.target;
+      if (target instanceof Node && triggerRef.current?.contains(target)) {
+        details.cancel();
+        return;
+      }
+    }
+    onOpenChange(nextOpen);
+  };
 
-    if (contentElement || triggerElement) {
-      e.preventDefault();
+  const onOpenChangeComplete = (nextOpen: boolean) => {
+    if (!nextOpen) {
+      onUpdateSearch('');
     }
   };
+
+  // Focus stays in the search field, which owns the keyboard, while open.
+  const getSearchInput = () => inputRef.current;
 
   return (
     <SelectPopoverRoot
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={onPopoverOpenChange}
+      onOpenChangeComplete={onOpenChangeComplete}
     >
-      <Trigger
-        asChild
+      <PopoverTrigger
         disabled={disabled}
         data-testid="autocomplete-trigger"
+        render={triggerProps => {
+          const { onClick, ...divProps } = mergeProps(
+            withoutButtonBehavior(triggerProps),
+            { ref: triggerRef, onClick: onTriggerClick }
+          );
+          // `onClick` stays written out so jsx-a11y keeps seeing this div's
+          // click handler instead of losing it in the spread.
+          return (
+            // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- pointer target only: the click opens the list and hands focus to the search <input> inside, which is the focusable control and opens the list itself on typing or ArrowDown/ArrowUp
+            <div
+              {...divProps}
+              onClick={onClick}
+            />
+          );
+        }}
       >
-        <div onClick={onTriggerClick}>
-          <SearchField
-            ref={inputRef}
-            value={search}
-            onChange={onUpdateSearch}
-            onKeyDown={onKeyDown}
-            disabled={disabled}
-            placeholder={placeholder}
-            {...props}
-          />
-        </div>
-      </Trigger>
-      <Portal container={portalContainer}>
-        <Content
-          className={styles['popover-content']}
-          sideOffset={5}
-          onFocus={onFocus}
-          onCloseAutoFocus={() => {
-            onUpdateSearch('');
-            inputRef.current?.focus();
-          }}
-          onOpenAutoFocus={e => {
-            e.preventDefault();
-            setHighlighted(navigatable.current[0]);
-            inputRef.current?.focus();
-          }}
-          align="start"
-          onPointerDownOutside={() => {
-            onOpenChange(false);
-          }}
-          onFocusOutside={onFocusOutside}
-        >
-          <div className={styles['select-list']}>
-            <div className={styles['select-list-content']}>
-              <OptionContext.Provider value={optionContextValue}>
-                {options && options.length > 0
-                  ? options.map((optionProps, index) => {
-                      if ('options' in optionProps) {
-                        const { options: itemList = [], ...groupProps } = optionProps;
-                        return (
-                          <Group
-                            key={`autocomplete-${defaultId}-group-${index}`}
-                            {...groupProps}
-                          >
-                            {itemList.map(
-                              ({ label, ...itemProps }, itemIndex: number) => (
-                                <Item
-                                  key={`autocomplete-${defaultId}-group-${index}-item-${itemIndex}`}
-                                  {...itemProps}
-                                >
-                                  {label}
-                                </Item>
-                              )
-                            )}
-                          </Group>
-                        );
-                      } else {
-                        return (
-                          <Item
-                            key={`autocomplete-${defaultId}-item-${index}`}
-                            {...optionProps}
-                          />
-                        );
-                      }
-                    })
-                  : children}
-              </OptionContext.Provider>
-            </div>
-            {visibleList.current.length === 0 && (
-              <div
-                {...props}
-                className={cn(styles['select-no-data-container'], props.className)}
-              >
-                No Options found{search.length > 0 ? ` for "${search}" ` : ''}
-              </div>
-            )}
+        <SearchField
+          ref={inputRef}
+          value={search}
+          onChange={onSearchChange}
+          onKeyDown={onKeyDown}
+          disabled={disabled}
+          placeholder={placeholder}
+          {...props}
+        />
+      </PopoverTrigger>
+      <PopoverContent
+        className={styles['popover-content']}
+        container={portalContainer}
+        sideOffset={5}
+        onFocus={onFocus}
+        initialFocus={getSearchInput}
+        finalFocus={getSearchInput}
+        align="start"
+      >
+        <div className={styles['select-list']}>
+          <div className={styles['select-list-content']}>
+            <OptionContext.Provider value={optionContextValue}>
+              {options && options.length > 0
+                ? options.map((optionProps, index) => {
+                    if ('options' in optionProps) {
+                      const { options: itemList = [], ...groupProps } = optionProps;
+                      return (
+                        <Group
+                          key={`autocomplete-${defaultId}-group-${index}`}
+                          {...groupProps}
+                        >
+                          {itemList.map(({ label, ...itemProps }, itemIndex: number) => (
+                            <Item
+                              key={`autocomplete-${defaultId}-group-${index}-item-${itemIndex}`}
+                              {...itemProps}
+                            >
+                              {label}
+                            </Item>
+                          ))}
+                        </Group>
+                      );
+                    } else {
+                      return (
+                        <Item
+                          key={`autocomplete-${defaultId}-item-${index}`}
+                          {...optionProps}
+                        />
+                      );
+                    }
+                  })
+                : children}
+            </OptionContext.Provider>
           </div>
-        </Content>
-      </Portal>
+          {visibleList.current.length === 0 && (
+            <div
+              {...props}
+              className={cn(styles['select-no-data-container'], props.className)}
+            >
+              No Options found{search.length > 0 ? ` for "${search}" ` : ''}
+            </div>
+          )}
+        </div>
+      </PopoverContent>
     </SelectPopoverRoot>
   );
 };

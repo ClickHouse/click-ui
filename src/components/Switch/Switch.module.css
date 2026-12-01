@@ -4,6 +4,9 @@
    FormRoot's `align-items: flex-start` regardless of stylesheet insertion
    order between CSS Modules and the runtime-injected styled-components. */
 .wrapper.wrapper {
+  /* Positions UI SDK's hidden form input, which is absolutely placed, so it
+     stays inside the control and scrolls with it. */
+  position: relative;
   /* stylelint-disable-next-line plugin/no-unsupported-browser-features -- `fit-content`
      keyword on `max-width` is widely supported on evergreen browsers; the original
      styled-components rule used the same value. */
@@ -29,7 +32,7 @@
   outline-offset: 2px;
 }
 
-.switch[data-state='checked'] {
+.switch[data-checked] {
   border: 1px solid var(--click-switch-color-stroke-active);
   background-color: var(--click-switch-color-background-active);
 }
@@ -39,7 +42,7 @@
    priority, where `disabled` is evaluated before `checked` so a disabled
    switch always shows the disabled colors regardless of checked. */
 .switch[data-disabled],
-.switch[data-disabled][data-state='checked'] {
+.switch[data-disabled][data-checked] {
   border: 1px solid var(--click-switch-color-stroke-disabled);
   background-color: var(--click-switch-color-background-disabled);
   cursor: not-allowed;
@@ -57,16 +60,22 @@
   will-change: transform;
 }
 
-.switch__thumb[data-state='checked'] {
+.switch__thumb[data-checked] {
   background-color: var(--click-switch-color-indicator-active);
   transform: translateX(15px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch__thumb {
+    transition: none;
+  }
 }
 
 /* stylelint-disable no-descending-specificity -- disabled state intentionally
    defined after the checked state to mirror the original `getThumbVars`
    priority, where `disabled` is evaluated before `checked`. */
 .switch__thumb[data-disabled],
-.switch__thumb[data-disabled][data-state='checked'] {
+.switch__thumb[data-disabled][data-checked] {
   background-color: var(--click-switch-color-indicator-disabled);
 }
 /* stylelint-enable no-descending-specificity */

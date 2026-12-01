@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { fireEvent, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Table, TableProps } from '@/components/Table';
@@ -40,6 +41,21 @@ describe('Table', () => {
         {...props}
       />
     );
+
+  it('measures resizable columns under StrictMode', () => {
+    const { getAllByRole } = renderCUI(
+      <StrictMode>
+        <Table
+          headers={headers}
+          rows={rows}
+          resizableColumns
+        />
+      </StrictMode>
+    );
+    getAllByRole('separator').forEach(resizer =>
+      expect(resizer).toHaveAttribute('tabindex', '0')
+    );
+  });
 
   it('should render the Table', () => {
     const { queryByTestId } = renderTable({});

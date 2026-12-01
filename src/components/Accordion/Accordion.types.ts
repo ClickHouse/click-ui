@@ -1,5 +1,4 @@
-import * as RadixAccordion from '@radix-ui/react-accordion';
-import { ReactNode } from 'react';
+import { ComponentPropsWithoutRef, ReactNode } from 'react';
 import type { AssetSize } from '@/types';
 import type { IconName } from '@/components/Icon';
 
@@ -14,7 +13,17 @@ interface SizeProp {
 export interface AccordionProps
   extends
     SizeProp,
-    Omit<RadixAccordion.AccordionSingleProps, 'type' | 'collapsible' | 'title'> {
+    Omit<ComponentPropsWithoutRef<'div'>, 'title' | 'defaultValue' | 'dir'> {
+  /** `item` when open, an empty string when closed. Pass it to control the accordion. */
+  value?: string;
+  /** Pass `item` to start open, when uncontrolled. */
+  defaultValue?: string;
+  /** Called with `item` when the accordion opens and an empty string when it closes. */
+  onValueChange?: (value: string) => void;
+  disabled?: boolean;
+  dir?: 'ltr' | 'rtl';
+  /** Only sets `data-orientation` on the root. Defaults to `vertical`. */
+  orientation?: 'horizontal' | 'vertical';
   title: ReactNode;
   color?: Color;
   icon?: IconName;

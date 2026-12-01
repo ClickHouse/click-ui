@@ -1,4 +1,5 @@
 import { FileMultiUpload, FileUpload } from '@/components/FileUpload';
+import userEvent from '@testing-library/user-event';
 import { renderCUI } from '@/utils/test-utils';
 
 describe('FileUpload', () => {
@@ -31,5 +32,29 @@ describe('FileMultiUpload', () => {
 
     expect(getByText('Files supported: .csv')).toBeInTheDocument();
     expect(getByText('data.csv')).toBeInTheDocument();
+  });
+
+  it('names the retry and remove buttons after the file they act on', async () => {
+    const onFileRetry = vi.fn();
+    const onFileRemove = vi.fn();
+    const { getByRole, queryByRole } = renderCUI(
+      <FileMultiUpload
+        title="Upload files"
+        supportedFileTypes={['.csv']}
+        files={[{ id: '7', name: 'data.csv', size: 1024, status: 'error', progress: 0 }]}
+        onFileRetry={onFileRetry}
+        onFileRemove={onFileRemove}
+      />
+    );
+
+    await userEvent.click(getByRole('button', { name: 'Retry upload of data.csv' }));
+    expect(onFileRetry).toHaveBeenCalledWith('7');
+
+    getByRole('button', { name: 'Remove data.csv' }).focus();
+    await userEvent.keyboard('{Enter}');
+    expect(onFileRemove).toHaveBeenCalledWith('7');
+
+    expect(queryByRole('button', { name: 'cross' })).not.toBeInTheDocument();
+    expect(queryByRole('button', { name: 'refresh' })).not.toBeInTheDocument();
   });
 });

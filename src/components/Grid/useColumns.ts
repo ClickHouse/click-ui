@@ -42,8 +42,8 @@ const measureColumnWidth = (columnIndex: number, outerGrid: HTMLDivElement): num
 interface Props {
   columnCount: number;
   columnWidth?: (index: number) => number;
-  outerGridRef: RefObject<HTMLDivElement>;
-  gridRef: RefObject<VariableSizeGrid>;
+  outerGridRef: RefObject<HTMLDivElement | null>;
+  gridRef: RefObject<VariableSizeGrid | null>;
   onColumnResize?: (columnIndex: number, newWidth: number) => void;
 }
 const useColumns = ({

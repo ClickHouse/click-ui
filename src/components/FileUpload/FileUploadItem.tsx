@@ -127,6 +127,7 @@ export const FileUploadItem: FC<FileUploadItemProps> = ({
           <IconButton
             size={'sm'}
             icon={'refresh'}
+            aria-label={`Retry upload of ${fileName}`}
             type={'ghost'}
             onClick={onRetry}
           />
@@ -135,6 +136,7 @@ export const FileUploadItem: FC<FileUploadItemProps> = ({
           <IconButton
             size={'sm'}
             icon={'cross'}
+            aria-label={`Remove ${fileName}`}
             type={'ghost'}
             onClick={onRemove}
           />

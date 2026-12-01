@@ -1,27 +1,65 @@
-import * as RadixHoverCard from '@radix-ui/react-hover-card';
-import { Arrow, GenericPopoverMenuPanel } from '@/components/GenericMenu';
+import {
+  HoverCard as SdkHoverCard,
+  HoverCardContent as SdkHoverCardContent,
+  HoverCardTrigger as SdkHoverCardTrigger,
+} from '@ui-sdk/react/hover-card';
+import { isValidElement } from 'react';
+import { GenericPopoverMenuPanel } from '@/components/GenericMenu';
+import {
+  POPUP_ARROW_HEIGHT,
+  useDismissHandlers,
+  useDismissHandlersRoot,
+  withoutIgnoredProps,
+} from '@/components/GenericMenu/popupCompat';
 import { cn } from '@/lib/cva';
-import Popover_Arrow from '@/components/Assets/Icons/Popover-Arrow';
 import { useResolvedPortalContainer } from '@/providers/PortalContext';
-import type { HoverCardContentProps } from './HoverCard.types';
+import type {
+  HoverCardContentProps,
+  HoverCardProps,
+  HoverCardTriggerProps,
+} from './HoverCard.types';
 import styles from './HoverCard.module.css';
 
-export const HoverCard = ({ children, ...props }: RadixHoverCard.HoverCardProps) => {
-  return <RadixHoverCard.Root {...props}>{children}</RadixHoverCard.Root>;
+// The delays the Radix-based HoverCard used.
+const OPEN_DELAY = 700;
+const CLOSE_DELAY = 300;
+
+export const HoverCard = ({
+  children,
+  openDelay,
+  delay,
+  closeDelay = CLOSE_DELAY,
+  onOpenChange,
+  ...props
+}: HoverCardProps) => {
+  const { handleOpenChange, provide } = useDismissHandlersRoot(onOpenChange);
+  return (
+    <SdkHoverCard
+      {...props}
+      delay={openDelay ?? delay ?? OPEN_DELAY}
+      closeDelay={closeDelay}
+      onOpenChange={handleOpenChange}
+    >
+      {provide(children)}
+    </SdkHoverCard>
+  );
 };
 
 const HoverCardTrigger = ({
   children,
   className,
+  asChild,
   ...props
-}: RadixHoverCard.HoverCardTriggerProps) => {
+}: HoverCardTriggerProps) => {
+  const child = asChild && isValidElement(children) ? children : undefined;
   return (
-    <RadixHoverCard.Trigger
+    <SdkHoverCardTrigger
       {...props}
       className={cn(styles['hover-card__trigger'], className)}
+      render={child}
     >
-      {children}
-    </RadixHoverCard.Trigger>
+      {child ? undefined : children}
+    </SdkHoverCardTrigger>
   );
 };
 HoverCardTrigger.displayName = 'HoverCardTrigger';
@@ -31,35 +69,35 @@ const HoverCardContent = ({
   children,
   showArrow,
   forceMount,
+  keepMounted,
   container,
+  sideOffset = 0,
+  onEscapeKeyDown,
+  onPointerDownOutside,
+  onFocusOutside,
+  onInteractOutside,
   ...props
 }: HoverCardContentProps) => {
   const portalContainer = useResolvedPortalContainer(container);
+  useDismissHandlers({
+    onEscapeKeyDown,
+    onPointerDownOutside,
+    onFocusOutside,
+    onInteractOutside,
+  });
 
   return (
-    <RadixHoverCard.Portal
-      forceMount={forceMount}
+    <GenericPopoverMenuPanel
+      as={SdkHoverCardContent}
+      type="hover-card"
+      showArrow={showArrow}
+      sideOffset={sideOffset + (showArrow ? POPUP_ARROW_HEIGHT : 0)}
       container={portalContainer}
+      keepMounted={keepMounted ?? forceMount}
+      {...withoutIgnoredProps(props)}
     >
-      <GenericPopoverMenuPanel
-        as={RadixHoverCard.Content}
-        type="hover-card"
-        showArrow={showArrow}
-        {...props}
-      >
-        {showArrow && (
-          <Arrow
-            asChild
-            as={RadixHoverCard.Arrow}
-            width={15}
-            height={10}
-          >
-            <Popover_Arrow />
-          </Arrow>
-        )}
-        {children}
-      </GenericPopoverMenuPanel>
-    </RadixHoverCard.Portal>
+      {children}
+    </GenericPopoverMenuPanel>
   );
 };
 HoverCardContent.displayName = 'HoverCardContent';

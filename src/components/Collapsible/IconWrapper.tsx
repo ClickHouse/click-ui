@@ -7,10 +7,12 @@ import { cn } from '@/lib/cva';
 import styles from './Collapsible.module.css';
 
 export const IconWrapper = ({
+  id,
   icon,
   iconDir = 'start',
   children,
 }: {
+  id?: string;
   // TODO: The consumer app seem to expect to use other assets
   // this needs to be investigated why it had type IconName
   icon?: ImageName;
@@ -18,7 +20,10 @@ export const IconWrapper = ({
   children: ReactNode;
 }) => {
   return (
-    <span className={cn(styles.collapsible__label)}>
+    <span
+      id={id}
+      className={cn(styles.collapsible__label)}
+    >
       {icon && iconDir === 'start' && (
         <Icon
           name={icon}

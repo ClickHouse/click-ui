@@ -1,7 +1,22 @@
-import * as RadixRadioGroup from '@radix-ui/react-radio-group';
-import { HTMLAttributes, ReactNode } from 'react';
+import type { RadioGroup as SdkRadioGroup } from '@ui-sdk/react/radio';
+import { ComponentProps, HTMLAttributes, ReactNode } from 'react';
 
-export interface RadioGroupProps extends Omit<RadixRadioGroup.RadioGroupProps, 'dir'> {
+type SdkRadioGroupProps = ComponentProps<typeof SdkRadioGroup<string>>;
+
+/** Second argument of `onValueChange`: why the value changed, and `cancel()`. */
+export type RadioGroupChangeDetails = Parameters<
+  NonNullable<SdkRadioGroupProps['onValueChange']>
+>[1];
+
+export interface RadioGroupProps extends Omit<
+  SdkRadioGroupProps,
+  'dir' | 'className' | 'children' | 'value' | 'defaultValue' | 'onValueChange'
+> {
+  className?: string;
+  children?: ReactNode;
+  value?: string;
+  defaultValue?: string;
+  onValueChange?: (value: string, details: RadioGroupChangeDetails) => void;
   /** Lays the items out in a row instead of a column. */
   inline?: boolean;
   /** Puts the label beside (`horizontal`) or above or below (`vertical`) the group. */
@@ -15,7 +30,12 @@ export interface RadioGroupProps extends Omit<RadixRadioGroup.RadioGroupProps, '
   error?: ReactNode;
 }
 
-interface RadioGroupInputProps extends RadixRadioGroup.RadioGroupItemProps {
+interface RadioGroupInputProps {
+  /** What the group's value becomes when this item is checked. */
+  value: string;
+  disabled?: boolean;
+  /** @deprecated Has no effect. Set `required` on `RadioGroup` instead. */
+  required?: boolean;
   label?: ReactNode;
 }
 

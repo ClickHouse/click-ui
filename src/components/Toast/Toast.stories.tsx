@@ -54,7 +54,7 @@ const AutoToast = (props: ToastProps) => {
 // Freeze the slide-in so snapshots capture the toast's resting frame.
 const noAnimationStyle = (
   <style>{`
-    li[data-state] {
+    li[data-slot='toast'] {
       animation: none !important;
       transition: none !important;
     }

@@ -1068,7 +1068,7 @@ export const DateTimeRangePicker = ({
     ]
   );
 
-  const onTriggerKeyDown = useCallback((e: KeyboardEvent<HTMLDivElement>) => {
+  const onTriggerKeyDown = useCallback((e: KeyboardEvent<HTMLElement>) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       setIsOpen(true);
