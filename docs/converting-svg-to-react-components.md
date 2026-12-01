@@ -63,10 +63,10 @@ Names use only letters, numbers, hyphens, or underscores.
 For example, given a convertion of a filename, it converts underscores to dashes, e.g. AWS_ATHENA becomes 'aws-athena' and Azure_Blog_Storage becomes 'azure-blog-storage'.
 
 > [!WARNING]
-> If you decide to rename a Logo filename, the converter will follow the naming convention rules. It might cause breaking changes on the consumer side, e.g. let's say that you rename src/components/Logos/AWS_S3.tsx to AWSS3.tsx, it'll cause it to be accessible as 'awss3' not 'aws-s3'.
+> If you decide to rename a Logo filename, the converter will follow the naming convention rules. It might cause breaking changes on the consumer side, e.g. let's say that you rename src/components/Assets/Logos/AWS_S3.tsx to AWSS3.tsx, it'll cause it to be accessible as 'awss3' not 'aws-s3'.
 
 > [!NOTE]
-> If you need to override names, e.g. you have renamed a logo but would like to keep retro support, you must define the previous name mapped onto the new name it in the [src/components/Logos/system/Logo.tsx](./src/components/Assets/Logos/system/Logo.tsx).
+> If you need to override names, e.g. you have renamed a logo but would like to keep retro support, you must define the previous name mapped onto the new name in [src/components/Assets/Logos/system/Logo.tsx](../src/components/Assets/Logos/system/Logo.tsx).
 
 ## Naming components (optional)
 
@@ -76,7 +76,7 @@ Override the auto-detected name by providing it as the second argument:
 yarn convert:logo ~/Downloads/click-ui.svg Custom_Click_UI_Logo
 ```
 
-It'll create `src/components/Logos/Custom_Click_UI_Logo.tsx`.
+It'll create `src/components/Assets/Logos/Custom_Click_UI_Logo.tsx`.
 
 As introduced in [naming conventions](#naming-conventions), the names must start with uppercase and use only letters, numbers, hyphens, or underscores.
 
@@ -84,7 +84,7 @@ As introduced in [naming conventions](#naming-conventions), the names must start
 yarn convert:logo ~/Downloads/clickhouse.svg Clickhouse-Logo
 ```
 
-It'd create `src/components/Logos/Clickhouse_logo.tsx`.
+It'd create `src/components/Assets/Logos/Clickhouse_logo.tsx`.
 
 ## How does it work?
 
@@ -104,7 +104,7 @@ When you run the conversion command:
 
 After conversion:
 
-- Check the generated component, e.g. for logos `src/components/Logos/`
+- Check the generated component, e.g. for logos `src/components/Assets/Logos/`
 - Verify the asset appears in Storybook, e.g. category logos
 - Test both light and dark themes (switch theme in Storybook)
 - Ensure the asset key appears in type hints when using the logo or icon component

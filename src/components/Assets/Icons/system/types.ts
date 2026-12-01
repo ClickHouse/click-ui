@@ -88,6 +88,8 @@ export type IconName =
   | 'folder-open'
   | 'gear'
   | 'gift'
+  | 'git-branch'
+  | 'git-branch-plus'
   | 'git-merge'
   | 'globe'
   | 'grid-dots'
