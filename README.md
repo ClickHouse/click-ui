@@ -25,7 +25,7 @@ You can find the official docs for the Click UI design system and component libr
   - [Local development](#local-development)
   - [Circular dependency check](#circular-dependency-check)
   - [CSS Modules](#css-modules)
-* [Tests](#Tests)
+* [Tests](#tests)
   - [Functional tests](#functional-tests)
   - [Visual regression tests](#visual-regression-tests)
 * [Storybook](#storybook)
@@ -642,7 +642,7 @@ yarn convert:logo ~/Downloads/click-ui.svg Click_UI
 
 Alternatively, you can replace `logo` in the command by the remaining assets types, e.g. `convert:flag` or `convert:icon`.
 
-For more detailed instructions, see [converting SVG to React Components](./docs/converting-svg-to-react-components).
+For more detailed instructions, see [converting SVG to React Components](./docs/converting-svg-to-react-components.md).
 
 ## Release
 
