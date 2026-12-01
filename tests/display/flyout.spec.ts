@@ -77,5 +77,25 @@ describe('Flyout Visual Regression', () => {
       await expect(dialog).toBeVisible({ timeout: 10000 });
       await expect(page.getByTestId('flyout-header-close-btn').first()).toBeVisible();
     });
+
+    // An element screenshot crops an outline drawn outside the button, so the
+    // ring is asserted through its computed style.
+    it('shows a focus ring on the header close button on keyboard focus', async ({
+      page,
+    }) => {
+      await page.goto(getStoryUrl('display-flyout--open-default', 'light'), {
+        waitUntil: 'networkidle',
+      });
+      const dialog = page.getByRole('dialog').first();
+      await expect(dialog).toBeVisible({ timeout: 10000 });
+      const close = page.getByTestId('flyout-header-close-btn').first();
+      // Focus opens on the close button. Three Tabs pass Cancel and
+      // Test Primary, then the focus trap wraps back to the close button.
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      await expect(close).toBeFocused();
+      await expect(close).toHaveCSS('outline-style', 'solid');
+    });
   });
 });
