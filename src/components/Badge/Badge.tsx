@@ -1,3 +1,4 @@
+import { EmptyButton } from '@/components/EmptyButton';
 import { Icon } from '@/components/Icon';
 import { IconWrapper } from '@/components/IconWrapper';
 import { cn, cva } from '@/lib/cva';
@@ -93,6 +94,7 @@ export const Badge = ({
   type,
   dismissible,
   onClose,
+  closeElement,
   ellipsisContent = true,
   className,
   ...props
@@ -118,13 +120,35 @@ export const Badge = ({
         >
           {text}
         </IconWrapper>
-        {dismissible && (
-          <Icon
-            name="cross"
+        {dismissible && closeElement === 'span' && (
+          // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- pointer-only by design: this variant exists for badges inside a button, where a focusable control is not allowed; the host provides the keyboard path
+          <span
+            role="button"
+            tabIndex={-1}
+            aria-label="Close"
             onClick={onClose}
-            aria-label="close"
-            className={cn(closeIconVariants({ state }))}
-          />
+            className={styles.closebutton}
+          >
+            <Icon
+              name="cross"
+              aria-hidden="true"
+              className={cn(closeIconVariants({ state }))}
+            />
+          </span>
+        )}
+        {dismissible && closeElement !== 'span' && (
+          <EmptyButton
+            type="button"
+            aria-label="Close"
+            onClick={onClose}
+            className={styles.closebutton}
+          >
+            <Icon
+              name="cross"
+              aria-hidden="true"
+              className={cn(closeIconVariants({ state }))}
+            />
+          </EmptyButton>
         )}
       </div>
     </div>
