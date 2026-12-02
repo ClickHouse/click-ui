@@ -233,3 +233,11 @@
   flex-shrink: 0;
   align-items: center;
 }
+
+/* Two-color ring (WCAG technique C40). EmptyButton's outline sits on the
+   badge fill, which is below 3:1 on solid badges; a band of the page
+   background between the button and the outline keeps the ring at 3:1.
+   The 2px matches EmptyButton's outline-offset. */
+.closebutton:focus-visible {
+  box-shadow: 0 0 0 2px var(--click-global-color-background-default);
+}
