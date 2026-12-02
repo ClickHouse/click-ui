@@ -9,10 +9,10 @@ const { describe, use } = it;
 const harnessLocator = '[data-testid="date-details-harness"]';
 const contentLocator = '[data-radix-popper-content-wrapper]';
 
-// The trigger is the wrapping `<div>` inside `<Popover.Trigger asChild>` — the
-// only direct-child element of the harness (the popover content mounts in a
-// portal elsewhere).
-const triggerLocator = `${harnessLocator} > div`;
+// The trigger is the `<button>` rendered by `<Popover.Trigger asChild>` — the
+// only button inside the harness (the popover content mounts in a portal
+// elsewhere).
+const triggerLocator = `${harnessLocator} button`;
 
 // Popover has no open/close animation, but give the portal a beat to mount.
 const settleMs = 200;
