@@ -63,9 +63,9 @@ describe('Badge', () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
-  test('closeElement="span" adds no Tab stop and still calls onClose on click', async () => {
+  test('closeElement="span" is pointer-only and hidden from assistive technology', async () => {
     const onClose = vi.fn();
-    const { container, getByLabelText } = renderCUI(
+    const { getByTestId } = renderCUI(
       <Badge
         text="production"
         dismissible
@@ -74,11 +74,16 @@ describe('Badge', () => {
       />
     );
 
-    expect(container.querySelector('button')).toBeNull();
+    const content = getByTestId('ellipsed-badge-content');
+    const dismiss = content.lastElementChild as HTMLElement;
+    expect(dismiss).toHaveAttribute('aria-hidden', 'true');
+    expect(dismiss).not.toHaveAttribute('role');
+    expect(dismiss).not.toHaveAttribute('aria-label');
+    expect(content.querySelector('button, [tabindex]')).toBeNull();
     await userEvent.tab();
     expect(document.body).toHaveFocus();
 
-    await userEvent.click(getByLabelText('Close'));
+    await userEvent.click(dismiss);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

@@ -121,11 +121,8 @@ export const Badge = ({
           {text}
         </IconWrapper>
         {dismissible && closeElement === 'span' && (
-          // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- pointer-only by design: this variant exists for badges inside a button, where a focusable control is not allowed; the host provides the keyboard path
           <span
-            role="button"
-            tabIndex={-1}
-            aria-label="Close"
+            aria-hidden="true"
             onClick={onClose}
             className={styles.closebutton}
           >
