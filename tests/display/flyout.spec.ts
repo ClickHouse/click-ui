@@ -89,8 +89,12 @@ describe('Flyout Visual Regression', () => {
       const dialog = page.getByRole('dialog').first();
       await expect(dialog).toBeVisible({ timeout: 10000 });
       const close = page.getByTestId('flyout-header-close-btn').first();
-      // Focus opens on the close button. Three Tabs pass Cancel and
-      // Test Primary, then the focus trap wraps back to the close button.
+      // Focus opens on the close button. While the open animation runs, the narrow body
+      // overflows and Chromium makes it a Tab stop, so wait for the animation to end.
+      // Then three Tabs pass Cancel and Test Primary, and the trap wraps back to close.
+      await dialog.evaluate(async el => {
+        await Promise.all(el.getAnimations().map(a => a.finished));
+      });
       await page.keyboard.press('Tab');
       await page.keyboard.press('Tab');
       await page.keyboard.press('Tab');
