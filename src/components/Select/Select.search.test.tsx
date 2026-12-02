@@ -1,4 +1,4 @@
-import { fireEvent } from '@testing-library/react';
+import { fireEvent, waitFor } from '@testing-library/react';
 import { ReactNode, useEffect, useState } from 'react';
 import { Select } from '@/components/Select';
 import { renderCUI } from '@/utils/test-utils';
@@ -190,6 +190,30 @@ describe('InternalSelect search', () => {
       expect(queryByText('Banana')).toBeVisible();
     });
 
+    it('shows matching options added during a search', () => {
+      const { getByTestId, queryByText, rerender } = renderCUI(
+        <Select
+          label="s"
+          showSearch
+          options={[{ value: 'a', label: 'Apple' }]}
+        />
+      );
+      open(getByTestId);
+      type(getByTestId, 'ban');
+      rerender(
+        <Select
+          label="s"
+          showSearch
+          options={[
+            { value: 'a', label: 'Apple' },
+            { value: 'b', label: 'Banana' },
+          ]}
+        />
+      );
+      expect(queryByText('Banana')).toBeVisible();
+      expect(queryByText('Apple')).not.toBeVisible();
+    });
+
     it('matches text in an option description', () => {
       const { getByTestId, queryByText } = renderCUI(
         <Select
@@ -292,6 +316,55 @@ describe('InternalSelect search', () => {
       fireEvent.change(input, { target: { value: 'cher' } }); // "b" no longer visible
       fireEvent.keyDown(input, { key: 'Enter' });
       expect(onSelect).toHaveBeenCalledWith('c', undefined, expect.anything());
+    });
+  });
+
+  describe('onSearchChange', () => {
+    const renderWithSearchChange = () => {
+      const onSearchChange = vi.fn();
+      const view = renderCUI(
+        <Select
+          label="s"
+          showSearch
+          onSearchChange={onSearchChange}
+          options={[{ value: 'a', label: 'Apple' }]}
+        />
+      );
+      open(view.getByTestId);
+      return { ...view, onSearchChange };
+    };
+
+    it('is called with the typed text', () => {
+      const { getByTestId, onSearchChange } = renderWithSearchChange();
+
+      type(getByTestId, 'app');
+
+      expect(onSearchChange).toHaveBeenCalledWith('app');
+    });
+
+    it('is called with an empty string when the search is cleared', () => {
+      const { getByTestId, onSearchChange } = renderWithSearchChange();
+      type(getByTestId, 'app');
+
+      fireEvent.click(getByTestId('select-search-close'));
+
+      expect(onSearchChange).toHaveBeenLastCalledWith('');
+    });
+
+    it('is called with an empty string when the menu closes', async () => {
+      const { getByTestId, onSearchChange } = renderWithSearchChange();
+      type(getByTestId, 'app');
+
+      open(getByTestId);
+
+      // The search resets when focus returns to the trigger, which Radix does after a tick.
+      await waitFor(() => expect(onSearchChange).toHaveBeenLastCalledWith(''));
+    });
+
+    it('is not called until the search changes', () => {
+      const { onSearchChange } = renderWithSearchChange();
+
+      expect(onSearchChange).not.toHaveBeenCalled();
     });
   });
 });
