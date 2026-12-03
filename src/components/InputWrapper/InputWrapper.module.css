@@ -21,7 +21,12 @@
   font: var(--click-field-typography-fieldText-default);
 }
 
-.wrapper span:first-of-type {
+/* The range date pickers render their composed value as a <span> directly inside
+   an `as="div"` InputElement (`.input`). Truncate that value only. Scoping to
+   `.input` excludes icon wrappers (now <span>s, see #1302) in start/end content,
+   which must not be truncated; inputs cannot contain spans, so this only ever
+   matches the range-picker value. */
+.input > span {
   max-width: 100%;
   overflow: hidden;
   white-space: nowrap;
