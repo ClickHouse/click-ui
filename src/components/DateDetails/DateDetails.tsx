@@ -142,7 +142,7 @@ export const DateDetails = ({
             Unix
           </Text>
           <Container justifyContent="end">
-            <Text size="sm">{Math.round(dayjsDate.valueOf() / 1000)}</Text>
+            <Text size="sm">{dayjsDate.unix()}</Text>
           </Container>
         </GridContainer>
       </Popover.Content>

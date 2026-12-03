@@ -175,4 +175,16 @@ describe('DateDetails', () => {
       expect(trigger).toHaveFocus();
     });
   });
+
+  it('truncates the Unix timestamp to whole seconds', () => {
+    vi.setSystemTime(new Date('2024-12-24T11:45:00'));
+
+    const { getByText } = renderCUI(
+      <DateDetails date={new Date('2024-12-24T11:40:00.750')} />
+    );
+
+    fireEvent.click(getByText('5 minutes ago'));
+
+    expect(getByText('1735058400')).toBeInTheDocument();
+  });
 });
