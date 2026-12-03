@@ -1,3 +1,4 @@
+import { EmptyButton } from '@/components/EmptyButton';
 import { Icon } from '@/components/Icon';
 import { IconWrapper } from '@/components/IconWrapper';
 import { cn, cva } from '@/lib/cva';
@@ -93,6 +94,7 @@ export const Badge = ({
   type,
   dismissible,
   onClose,
+  closeElement,
   ellipsisContent = true,
   className,
   ...props
@@ -100,6 +102,13 @@ export const Badge = ({
   const resolvedType = type ?? 'opaque';
   const resolvedSize = size ?? 'md';
   const typestate = `${resolvedType}-${state}` as BadgeTypeState;
+  const closeIcon = (
+    <Icon
+      name="cross"
+      aria-hidden="true"
+      className={cn(closeIconVariants({ state }))}
+    />
+  );
   return (
     <div
       {...props}
@@ -118,13 +127,24 @@ export const Badge = ({
         >
           {text}
         </IconWrapper>
-        {dismissible && (
-          <Icon
-            name="cross"
+        {dismissible && closeElement === 'span' && (
+          <span
+            aria-hidden="true"
             onClick={onClose}
-            aria-label="close"
-            className={cn(closeIconVariants({ state }))}
-          />
+            className={styles.closebutton}
+          >
+            {closeIcon}
+          </span>
+        )}
+        {dismissible && closeElement !== 'span' && (
+          <EmptyButton
+            type="button"
+            aria-label="Close"
+            onClick={onClose}
+            className={styles.closebutton}
+          >
+            {closeIcon}
+          </EmptyButton>
         )}
       </div>
     </div>

@@ -225,3 +225,24 @@
 .closeicon_state_info.closeicon_state_info {
   color: var(--click-badge-opaque-color-text-info);
 }
+
+/* The dismiss control. EmptyButton supplies the reset and the focus ring; this
+   only keeps the button's box the size of the icon it wraps. */
+.closebutton {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+
+/* One ring around the whole badge: on the page background it keeps 3:1. */
+@supports selector(:has(*)) {
+  /* stylelint-disable-next-line plugin/no-unsupported-browser-features -- inside @supports; without :has() (Firefox 108-120) the button keeps the EmptyButton ring */
+  .wrapper:has(.closebutton:focus-visible) {
+    outline: 2px solid var(--click-global-color-outline-default);
+    outline-offset: 2px;
+  }
+
+  .closebutton:focus-visible {
+    outline: none;
+  }
+}

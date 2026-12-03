@@ -4,6 +4,7 @@ import {
   queryByText as queryByTestingText,
   within,
 } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import Sortable from 'sortablejs';
 import { MultiSelect } from '@/components/MultiSelect/MultiSelect';
 import type { MultiSelectProps } from '@/components/MultiSelect';
@@ -231,6 +232,28 @@ describe('MultiSelect', () => {
     fireEvent.click(getByText('Content1'));
 
     expect(onSelect).toHaveBeenCalledWith(['content0', 'content1'], undefined, undefined);
+  });
+
+  it('keeps the badge "x" out of the focus order inside the trigger button', () => {
+    const { getByTestId } = renderSelect({ value: ['content0', 'content1'] });
+
+    // A button may not contain a focusable element; the listbox options are the
+    // keyboard path for removing a value.
+    expect(getByTestId('select-trigger').querySelector('[tabindex]')).toBeNull();
+  });
+
+  it('removes a value from its badge "x" and keeps focus on the trigger', async () => {
+    const onSelect = vi.fn();
+    const { getByTestId } = renderSelect({ value: ['content0', 'content1'], onSelect });
+    const selectTrigger = getByTestId('select-trigger');
+
+    const badgeContent = within(selectTrigger)
+      .getByText('Content0')
+      .closest('[data-testid$="badge-content"]');
+    await userEvent.click(badgeContent?.lastElementChild as HTMLElement);
+
+    expect(onSelect).toHaveBeenCalledWith(['content1'], undefined, undefined);
+    expect(selectTrigger).toHaveFocus();
   });
 
   it('reorders chips into a new array and leaves the value prop untouched', () => {
