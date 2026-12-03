@@ -102,6 +102,13 @@ export const Badge = ({
   const resolvedType = type ?? 'opaque';
   const resolvedSize = size ?? 'md';
   const typestate = `${resolvedType}-${state}` as BadgeTypeState;
+  const closeIcon = (
+    <Icon
+      name="cross"
+      aria-hidden="true"
+      className={cn(closeIconVariants({ state }))}
+    />
+  );
   return (
     <div
       {...props}
@@ -126,11 +133,7 @@ export const Badge = ({
             onClick={onClose}
             className={styles.closebutton}
           >
-            <Icon
-              name="cross"
-              aria-hidden="true"
-              className={cn(closeIconVariants({ state }))}
-            />
+            {closeIcon}
           </span>
         )}
         {dismissible && closeElement !== 'span' && (
@@ -140,11 +143,7 @@ export const Badge = ({
             onClick={onClose}
             className={styles.closebutton}
           >
-            <Icon
-              name="cross"
-              aria-hidden="true"
-              className={cn(closeIconVariants({ state }))}
-            />
+            {closeIcon}
           </EmptyButton>
         )}
       </div>
