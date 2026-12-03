@@ -36,6 +36,69 @@ export const getComponentFiles = dir => {
     .map(file => path.basename(file, '.tsx'));
 };
 
+const escapeRegExp = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const ARROW_COMPONENT =
+  /^(const \w+ = \([^)]*\)(?:: [\w.<>]+)?) => \(\n([\s\S]*?)\n\);$/gm;
+
+const STATIC_ID_REFERENCE = /["']url\(#|href="#/;
+
+const addUseIdImport = source => {
+  if (/import \{[^}]*\buseId\b[^}]*\} from 'react';/.test(source)) {
+    return source;
+  }
+  const namedImport = /^import \{([^}]*)\} from 'react';$/m;
+  if (namedImport.test(source)) {
+    return source.replace(
+      namedImport,
+      (_, names) => `import {${names.trimEnd()}, useId } from 'react';`
+    );
+  }
+  const defaultImport = /^import React from 'react';$/m;
+  if (defaultImport.test(source)) {
+    return source.replace(defaultImport, "import React, { useId } from 'react';");
+  }
+  return `import { useId } from 'react';\n${source}`;
+};
+
+// Inline SVG ids are global to the page, so a static id breaks when the same asset renders twice.
+export const addInstanceIds = source => {
+  let changed = false;
+
+  const output = source.replace(ARROW_COMPONENT, (block, head, jsx) => {
+    const ids = [...jsx.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
+    const referenced = ids.filter(
+      id => jsx.includes(`#${id})`) || jsx.includes(`"#${id}"`)
+    );
+    if (referenced.length === 0) {
+      return block;
+    }
+
+    let body = jsx;
+    for (const id of referenced) {
+      const escaped = escapeRegExp(id);
+      body = body
+        .replace(new RegExp(`\\bid="${escaped}"`, 'g'), `id={\`\${uid}-${id}\`}`)
+        .replace(new RegExp(`="url\\(#${escaped}\\)"`, 'g'), `={\`url(#\${uid}-${id})\`}`)
+        .replace(
+          new RegExp(`(href|xlinkHref)="#${escaped}"`, 'g'),
+          `$1={\`#\${uid}-${id}\`}`
+        );
+    }
+
+    changed = true;
+    return `${head} => {\n  const uid = useId();\n  return (\n${body}\n  );\n};`;
+  });
+
+  if (STATIC_ID_REFERENCE.test(output)) {
+    throw new Error(
+      'The SVG references an id that addInstanceIds could not make unique. Fix the asset by hand.'
+    );
+  }
+
+  return changed ? addUseIdImport(output) : output;
+};
+
 export const detectExportType = filepath => {
   const content = fs.readFileSync(filepath, 'utf-8');
   if (content.match(/export\s+const\s+\w+/)) {
