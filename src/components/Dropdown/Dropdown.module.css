@@ -35,3 +35,10 @@
   /* stylelint-disable-next-line custom-property-pattern -- design tokens use camelCase (e.g. genericMenu) */
   border-bottom: 1px solid var(--click-genericMenu-item-color-default-stroke-default);
 }
+
+.dropdown-separator {
+  width: 100%;
+  flex-shrink: 0;
+  /* stylelint-disable-next-line custom-property-pattern -- design tokens use camelCase (e.g. genericMenu) */
+  border-top: 1px solid var(--click-genericMenu-item-color-default-stroke-default);
+}

@@ -203,6 +203,20 @@ const DropdownGroup = ({ className, ...props }: DropdownMenu.DropdownMenuGroupPr
 DropdownGroup.displayName = 'DropdownGroup';
 Dropdown.Group = DropdownGroup;
 
+const DropdownSeparator = forwardRef<
+  HTMLDivElement,
+  DropdownMenu.DropdownMenuSeparatorProps
+>(({ className, ...props }, ref) => (
+  <DropdownMenu.Separator
+    ref={ref}
+    {...props}
+    className={cn(styles['dropdown-separator'], className)}
+  />
+));
+
+DropdownSeparator.displayName = 'DropdownSeparator';
+Dropdown.Separator = DropdownSeparator;
+
 // DropdownMenu.Sub renders no DOM node, so it takes only Radix's sub-menu props.
 const DropdownSub = (props: DropdownMenu.DropdownMenuSubProps) => {
   return <DropdownMenu.Sub {...props} />;
