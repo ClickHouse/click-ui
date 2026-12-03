@@ -234,10 +234,15 @@
   align-items: center;
 }
 
-/* Two-color ring (WCAG technique C40). EmptyButton's outline sits on the
-   badge fill, which is below 3:1 on solid badges; a band of the page
-   background between the button and the outline keeps the ring at 3:1.
-   The 2px matches EmptyButton's outline-offset. */
-.closebutton:focus-visible {
-  box-shadow: 0 0 0 2px var(--click-global-color-background-default);
+/* One ring around the whole badge: on the page background it keeps 3:1. */
+@supports selector(:has(*)) {
+  /* stylelint-disable-next-line plugin/no-unsupported-browser-features -- inside @supports; without :has() (Firefox 108-120) the button keeps the EmptyButton ring */
+  .wrapper:has(.closebutton:focus-visible) {
+    outline: 2px solid var(--click-global-color-outline-default);
+    outline-offset: 2px;
+  }
+
+  .closebutton:focus-visible {
+    outline: none;
+  }
 }
