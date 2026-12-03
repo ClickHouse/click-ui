@@ -66,6 +66,9 @@ jobs:
               A bare ticket ID such as `CUI-123` without a link is fine.
 
             ### Accessibility (a11y) — especially important for a component library!
+            - Sort each finding by AGENTS.md section 7, "What blocks a merge". A WCAG 2.2 A or AA failure,
+              or breaking what works on `main`, goes under **Must Fix**. A broken `APG` or `house` rule goes
+              under **Accessibility**, with what leaving it costs.
             - Missing ARIA roles, labels, or descriptions on interactive elements
             - Keyboard navigation gaps (focus management, tab order, Escape key handling)
             - Color contrast or visual-only state indicators (missing `aria-disabled`, etc.)
