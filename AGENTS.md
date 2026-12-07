@@ -257,43 +257,51 @@ fits:
 
 Never a `<div>` with an `onClick`.
 
+**What blocks a merge.** Each rule below ends with its basis: a WCAG 2.2 criterion, `APG`
+or `house` (a Click UI convention). A broken WCAG A or AA rule blocks the merge, and so does
+breaking what works on `main`. For `APG`, `house` and "Before you declare done", fix it in the
+PR or record a follow-up and say what leaving it costs.
+
 ### MUST
 
 - Every interactive element is a `<button>`, `<a href>` or a form control. It works with the
   keyboard and has an accessible name that includes the visible label. Icon-only controls
-  take `aria-label` (`IconButton` accepts it).
+  take `aria-label` (`IconButton` accepts it). (2.1.1, 2.5.3, 4.1.2)
 - Dialog, Menu, Popover: move focus in on open, trap focus while open (Dialog only), restore
-  focus to the trigger on close, `Escape` closes.
+  focus to the trigger on close, `Escape` closes. (2.4.3, APG)
 - Composite widgets (Tabs, Menu, Select, Grid) use ONE Tab stop and arrow keys, through
-  roving `tabindex` or `aria-activedescendant`.
+  roving `tabindex` or `aria-activedescendant`. (APG)
 - Text color comes from design tokens. Contrast is verified: 4.5:1 for text, 3:1 for large
-  text, UI parts and focus rings.
+  text, UI parts and focus rings. (1.4.3, 1.4.11)
 - Announce async results and errors: `aria-describedby` for field errors, a live region for
-  toasts and status.
+  toasts and status. (3.3.1, 4.1.3)
 - Disabled native controls set both `disabled` and `aria-disabled="true"`. Elements that cannot
   take `disabled` (`<a>`, `role="tab"`) or must stay focusable use `aria-disabled="true"` alone.
+  (house)
 - Decorative icons have `aria-hidden="true"`. An icon that is the only content needs a label.
-- Respect `prefers-reduced-motion` (section 6).
+  (1.1.1)
+- Respect `prefers-reduced-motion` (section 6). (house)
 - Spread rest props and forward `ref` onto the focusable element (the `<button>`, `<input>`,
   `<a>`), never onto a wrapper `<div>`. A consumer's `aria-label`, `aria-describedby`, `id`
-  and `data-testid` must land on the control.
+  and `data-testid` must land on the control. (house)
 - Honor consumer `aria-label`, `aria-labelledby` and `aria-describedby`. Never overwrite them
-  with an internal value. Merge ids when both exist.
+  with an internal value. Merge ids when both exist. (house)
 - A `label` prop that accepts `ReactNode` is wired with `<label htmlFor>` or
-  `aria-labelledby`. Never stringify it into `aria-label`.
+  `aria-labelledby`. Never stringify it into `aria-label`. (4.1.2)
 - Every interactive component ships stories for focus-visible, disabled and error states,
-  plus one `play` function that drives it with the keyboard (skeleton in section 8).
+  plus one `play` function that drives it with the keyboard (skeleton in section 8). (house)
 
 ### MUST NOT
 
-- Positive `tabindex`.
-- `aria-hidden` on a focusable element.
-- `outline: none` without a `:focus-visible` replacement.
-- Placeholder as the only label.
-- `role="menu"` for navigation.
-- ARIA that duplicates native semantics (`role="button"` on `<button>`).
+- Positive `tabindex`. (2.4.3)
+- `aria-hidden` on a focusable element. (4.1.2)
+- `outline: none` without a `:focus-visible` replacement. (2.4.7)
+- Placeholder as the only label. (3.3.2)
+- `role="menu"` for navigation. (APG)
+- ARIA that duplicates native semantics (`role="button"` on `<button>`). (house)
 - `<label htmlFor>` pointing at a non-labelable element (`div`, `span`). Use `aria-labelledby`.
-- Radix `asChild` onto a non-focusable element.
+  (1.3.1, 4.1.2)
+- Radix `asChild` onto a non-focusable element. (2.1.1)
 
 ### Before you declare done
 
