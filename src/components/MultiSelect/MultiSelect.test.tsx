@@ -239,7 +239,7 @@ describe('MultiSelect', () => {
 
     // A button may not contain a focusable element; the listbox options are the
     // keyboard path for removing a value.
-    expect(getByTestId('select-trigger').querySelector('[tabindex]')).toBeNull();
+    expect(getByTestId('select-trigger').querySelector('button, [tabindex]')).toBeNull();
   });
 
   it('removes a value from its badge "x" and keeps focus on the trigger', async () => {
