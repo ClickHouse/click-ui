@@ -1,120 +1,121 @@
 # Publish a release
 
-A release is a GitHub release with a tag such as `v0.15.0`. When you publish it, the workflow
-"Publish to npm" (`.github/workflows/publish.yml`) does the rest. It builds the package,
-publishes it to npm, updates `CHANGELOG.md`, deletes the used changesets, and writes the release
-notes. You do not run `changeset version` yourself.
-
-## Tags and npm dist-tags
-
-The tag decides the npm dist-tag (the label that people install with, for example `@latest`):
-
-| Tag                                         | npm dist-tag | Rule                                            |
-| ------------------------------------------- | ------------ | ----------------------------------------------- |
-| `vX.Y.Z`                                    | `latest`     | Must be newer than the current `latest` on npm. |
-| `vX.Y.Z-rc1`, `vX.Y.Z-rc.1`, `vX.Y.Z-beta1` | `rc`         | Select "Set as a pre-release".                  |
-| `vX.Y.Z-alpha1`                             | `alpha`      | Select "Set as a pre-release".                  |
-| Any other suffix, for example `-next1`      | none         | The workflow stops before it builds anything.   |
-
-> [!WARNING]
-> The checkbox "Set as a pre-release" must agree with the tag: selected for `rc` and `alpha`, not
-> selected for `latest`. If they disagree, the workflow stops and publishes nothing.
-
-> [!NOTE]
-> The `beta` dist-tag is retired. Install `@rc` instead of `@beta`.
-> You cannot release a `-canary.*` tag. Canaries are published automatically, see
-> [Canary releases](#canary-releases).
+A release is a run of the workflow "Publish to npm" (`.github/workflows/publish.yml`). The
+workflow picks the version, publishes to npm, updates `CHANGELOG.md`, and creates the tag and the
+GitHub release. You do none of that by hand.
 
 ## Steps
 
-1. Open the [releases page](https://github.com/ClickHouse/click-ui/releases) and check the latest
-   release. Maybe it already has the changes you need.
-2. Draft a [new release](https://github.com/ClickHouse/click-ui/releases/new).
-3. Create the tag. Use the next version after the latest release: `vX.Y.Z` for a release,
-   `vX.Y.Z-rc1` for a release candidate. Only maintainers can create `v*` tags. ![Create tag instruction](./images/publish-1.png)
-4. Leave the description empty. The workflow writes the release notes.
-   ![Release notes instruction](./images/publish-2.png)
-5. For an `rc` or `alpha` tag, select **"Pre-release"** label. For regular "production" release leave label at **"Latest"**.  
-   Publish the release. ![Release](./images/publish-3.png)
-6. Wait for the [workflow run](https://github.com/ClickHouse/click-ui/actions/workflows/publish.yml)
-   to finish. If the workflow rejects the release, the run summary tells you why.
-7. Check the new version on [npm](https://www.npmjs.com/package/@clickhouse/click-ui) and check
-   the release notes on GitHub. You can edit the notes now. The workflow does not touch them again.
+1. Open [Publish to npm](https://github.com/ClickHouse/click-ui/actions/workflows/publish.yml) and
+   click **Run workflow**. Leave **Use workflow from** at `main`.
+2. Fill in the form. The defaults release the next version from the pending changesets.
 
-## Start over
+   | Field     | Values                            | Meaning                                                                                              |
+   | --------- | --------------------------------- | ---------------------------------------------------------------------------------------------------- |
+   | `bump`    | `auto`, `patch`, `minor`, `major` | `auto` takes the biggest bump of the pending changesets; none gives patch. Below 1.0.0, major counts as minor. |
+   | `channel` | `latest`, `rc`, `alpha`, `dev`    | `rc` and `alpha` release the next free `vX.Y.Z-rcN` or `vX.Y.Z-alphaN`. `dev`: see [Dev releases](#dev-releases). |
+   | `branch`  | empty                             | Only for `channel: dev`.                                                                             |
+   | `version` | empty, or `v0.16.0-rc2`           | An exact version. It wins over `bump` and `channel`. Needed for `v1.0.0`.                            |
+   | `dry_run` | off, on                           | On: no `npm publish`, no `git push`, no GitHub release.                                              |
+
+3. Click **Run workflow**. The run summary shows the version, or why the release was rejected.
+4. Check [npm](https://www.npmjs.com/package/@clickhouse/click-ui) and the
+   [release](https://github.com/ClickHouse/click-ui/releases). You can edit the notes now.
 
 > [!WARNING]
-> For maintainers only.
+> Do not create releases on the GitHub releases page. Such a release publishes nothing. Delete
+> it, then follow the steps above. Its tag stays (`v*` tags cannot be deleted), so that version
+> is lost: type the next free one under `version`. Only Security can remove a `v*` tag.
 
-If the release has a wrong tag or a wrong "Set as a pre-release" checkbox, or when
-it failed and **Re-run all jobs** does not help. Do this only if the version is **not on npm yet**.
+## Versions and npm dist-tags
 
-1. If the release's [workflow run](https://github.com/ClickHouse/click-ui/actions/workflows/publish.yml)
-   still waits or runs, cancel it.
-2. Delete the release, but not its tag: `v*` tags cannot be deleted or moved (an organisation
-   rule protects release tags).
-   - **With** the GitHub CLI: `gh release delete vX.Y.Z --repo ClickHouse/click-ui`.
-   - **Without** the GitHub CLI: on the [releases page](https://github.com/ClickHouse/click-ui/releases),
-     click the trash icon next to the release, then **Delete this release**.
-3. Follow the [steps](#steps) again. The workflow builds the tip of `main`, so the tag must still
-   point at it:
-   - Only the checkbox was wrong and `main` has not moved since the tag: pick the existing tag.
-   - Otherwise: create the next version, for example `vX.Y.Z-rc2` or `vX.Y.(Z+1)`.
+| Version                                     | npm dist-tag | Rule                                            |
+| ------------------------------------------- | ------------ | ----------------------------------------------- |
+| `vX.Y.Z`                                    | `latest`     | Must be newer than the current `latest` on npm. |
+| `vX.Y.Z-rc1`, `vX.Y.Z-rc.1`, `vX.Y.Z-beta1` | `rc`         |                                                 |
+| `vX.Y.Z-alpha1`                             | `alpha`      |                                                 |
+| `vX.Y.Z-dev.<branch>.g<sha>.0`              | `dev`        | Only with `channel: dev`.                       |
+| Any other suffix, for example `-next1`      | none         | Refused.                                        |
 
-If a wrong tag really has to go, ask Security: only they can lift the rule.
-
-If the release is already on npm reach out in `click-ui` Slack channel for alignment.
+- The version must not be on npm yet, and its tag must not exist yet.
+- After an rc, `package.json` on `main` holds the rc version, for example `0.16.0-rc1`. The next
+  `latest` with `bump: auto` is then `0.16.0`, not `0.17.0`.
+- The `beta` dist-tag is retired. Install `@rc` instead.
 
 ## Changelog and release notes
 
-Each pull request usually adds a changeset, a small Markdown file in `.changeset/`. The release consumes
-the pending changesets: it writes their text into `CHANGELOG.md` and deletes the files.
+- `latest` writes the pending changesets into `CHANGELOG.md`, deletes them, and commits that
+  with the version bump.
+- `rc` and `alpha` commit only the version bump. The changesets wait for the final release.
+- The tag and the GitHub release point at the bump commit.
+- The release notes are GitHub's generated notes plus the changesets: "⚠️ Upgrade notes" (major
+  changes, and changesets that start with **Breaking:**) and "Good to know" (the rest).
+- With no pending changeset the release still publishes, with a warning in the run summary.
 
-- A release (`vX.Y.Z`) runs `changeset version` and sets the new `CHANGELOG.md` heading to the
-  tag's version. It commits `CHANGELOG.md` and the deleted changesets together with the version
-  bump.
-- A release candidate (`vX.Y.Z-rc1`) does not touch `CHANGELOG.md` or the changesets. They wait
-  for the final release.
-- Both write the release notes. GitHub's own notes give "What's Changed", "New Contributors" and
-  the compare link. The changesets give "⚠️ Upgrade notes" (major changes, and changesets that
-  start with **Breaking:**) and "Good to know" (all other changesets). The workflow replaces the
-  text that was in the release body, so edit the notes after the run.
-- If no changeset is pending, the release still publishes. The run summary shows a warning, and
-  the notes contain GitHub's notes only.
-- A manual run of the workflow (Actions, "Run workflow", with a tag) does the same to
-  `CHANGELOG.md` and the changesets. It creates no GitHub release, so it writes no notes.
+## Dev releases
+
+A dev release publishes a branch to npm, so you can try it in an app before it is merged.
+
+1. Run the workflow from `main` with `channel: dev` and your branch under `branch`, for example
+   `feat/Slider`. Leave `version` empty.
+2. Install the exact version from the run summary:
+
+   ```sh
+   npm i @clickhouse/click-ui@0.16.0-dev.feat-slider.g1a2b3c4d.0
+   ```
+
+- The version is `<next>-dev.<branch>.g<sha>.0`: the next release version, the branch name as a
+  slug (at most 30 characters), and the first 8 characters of the commit.
+- Install by exact version, not by `@dev`. The `dev` dist-tag points at the newest dev release
+  of any branch.
+- The run publishes the tip of the branch. After you push more commits, start a new run.
+- A dev release needs no approval, skips the unit tests and has no npm provenance. It commits
+  nothing and creates no tag and no GitHub release.
+- Dev versions stay on npm. See the npm
+  [unpublish policy](https://docs.npmjs.com/policies/unpublish).
 
 ## Canary releases
 
-Every push to `main` publishes a canary to the npm dist-tag `canary`:
+Every push to `main` publishes a canary:
 
 ```sh
 npm i @clickhouse/click-ui@canary
 ```
 
-- The version is `<next>-canary.g<sha>.0`, for example `0.14.0-canary.g1979c25d.0`. `<next>` is
-  the version the pending changesets would release. Below 1.0.0, a major bump counts as minor.
-  With no changesets, `<next>` is the next patch version. `<sha>` is the first 8 characters of the
-  commit.
-- The workflow sets the version only in the build. `package.json` in the repository does not
-  change, and there is no git tag. The canary Storybook shows the same version.
-- Only the tip of `main` gets a canary. The workflow skips an older commit, and a version that is
-  already on npm (a re-run).
-- The version bump commit of a release has `[skip ci]` in its message, so it publishes no canary.
+- The version is `<next>-canary.g<sha>.0`, for example `0.14.0-canary.g1979c25d.0`.
+- `package.json` in the repository does not change, and there is no git tag.
+- The version bump commit of a release has `[skip ci]`, so it publishes no canary.
+
+## Who can publish
+
+Anyone with write access to the repository can run a release or a dev release. No approval is
+asked. Releases are for maintainers by team agreement; GitHub does not enforce it.
+
+External contributors cannot publish: **Run workflow** needs write access, the workflow has no
+pull request trigger, and npm trusts only this repository.
+
+For maintainers: the `publish` job runs in the GitHub environment `automation`. It allows `main`
+and `v*` tags only, and it holds the key of the `click-ui-automation` GitHub App. The App pushes
+the bump commit and the tag, past the rules that protect `main` and `v*` tags. Security manages
+those rules. A dev release also starts from `main`; the workflow builds the branch's code
+without credentials.
 
 ## Known limitations
 
 - `latest` moves forward only. The workflow refuses a patch for an older release line, for
-  example `v0.10.1` after `v0.11.0`. There is no override yet. Add one when it is first needed.
-- Releases run one at a time, and GitHub keeps one release waiting. If you publish a third release
-  while one waits, GitHub cancels the waiting one. Re-run it from the Actions tab. Canaries wait in
-  their own queue and never cancel a release.
-- If `main` moves while a release runs, the release fails before it publishes anything. Retry it
-  with **Re-run all jobs**. A re-run of only the failed job uses the old build, which fails again,
-  and the old build is deleted after a day.
-- If a release fails after the package is on npm, finish the rest by hand. The run's `changelog`
-  artifact (kept for a day) holds the `CHANGELOG.md` to commit together with the version bump. For
-  a release, also delete the used changesets. The release notes are in the run summary. A manual
-  run also needs the git tag.
-- You cannot fix the "Set as a pre-release" checkbox with a re-run. [Start over](#start-over) with
-  the same tag.
+  example `v0.10.1` after `v0.11.0`.
+- Releases run one at a time, and GitHub keeps one waiting. A third release cancels the waiting
+  one; start it again. Dev releases queue per branch in the same way.
+- If `main` moves while a release runs, the release fails before it publishes. Retry with
+  **Re-run all jobs**, not a re-run of the failed job.
+- If a release fails after the package is on npm, finish it by hand:
+  1. Check whether `main` has the commit `bump version to X.Y.Z [skip ci]`. If not, open a pull
+     request with the version bump. For `latest`, it also carries the run's `changelog` artifact
+     as `CHANGELOG.md` (kept for a day) and deletes the used changesets.
+  2. A maintainer creates the release on that commit with the notes from the run summary (add
+     `--prerelease` for `rc` and `alpha`):
+     `gh release create vX.Y.Z --target <bump commit> --notes-file notes.md --repo ClickHouse/click-ui`
+  3. If the tag `vX.Y.Z` exists on another commit, ask Security to remove it first.
+
+  Until the tag exists, the workflow refuses new releases. If in doubt, ask in the `click-ui`
+  Slack channel.

@@ -46,6 +46,7 @@ describe('npm-dist-tag-for-version', () => {
     ['0.12.0-alpha', 'alpha'],
     ['0.12.0-canary.g1979c25d.0', 'canary'],
     ['0.12.0-canary.1979c25d.0', 'canary'],
+    ['0.12.0-dev.feat-slider.g1979c25d.0', 'dev'],
     ['1.0.0-rc2', 'rc'],
   ])('resolves %s to %s', (version, tag) => {
     expect(run(version)).toBe(tag);
@@ -59,6 +60,7 @@ describe('npm-dist-tag-for-version', () => {
     ['0.12.0-latest', 'not one of'],
     ['0.12.0-LATEST', 'not one of'],
     ['0.12.0-RC1', 'not one of'], // channels are lowercase
+    ['0.12.0-devx.1', 'not one of'],
     ['0.12.0-1', 'not one of'], // a numeric-only prerelease has no channel
     ['0.12.0-rc-', 'not one of'],
     ['12.0', 'not a semver'],
@@ -88,6 +90,7 @@ describe('npm-dist-tag-for-version', () => {
       '0.12.0-rc1',
       '0.12.0-alpha',
       '0.12.0-canary.g1979c25d.0',
+      '0.12.0-dev.main.g1979c25d.0',
       '0.12.0-1',
     ];
     for (const version of prereleases) {

@@ -1,0 +1,39 @@
+#!/bin/bash
+#
+# Resolve the npm dev version for a branch commit. Stdout = version, stderr = error.
+# Usage: dev-version <X.Y.Z> <branch> <sha>
+#   <X.Y.Z>   The next version, as next-version prints it.
+#   <branch>  The branch name, e.g. feat/Slider.
+#   <sha>     Lowercase hex commit sha, 8 to 40 characters.
+#
+#   Prints <X.Y.Z>-dev.<slug>.g<sha8>.0, e.g. 0.16.0-dev.feat-slider.g1a2b3c4d.0. The slug is the
+#   branch lowercased, every run of characters outside [a-z0-9] turned into one "-", trimmed of
+#   "-" at both ends and cut to 30 characters. The g prefix keeps an all-digit sha valid semver.
+#
+# Used by publish.yml. Runs on macOS bash 3.2 and Linux bash 5.
+
+set -euo pipefail
+export LC_ALL=C
+
+if [[ $# -ne 3 || ! "$1" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ || ! "$3" =~ ^[0-9a-f]{8,40}$ ]]; then
+  echo "❌ Error: Usage: dev-version <X.Y.Z> <branch> <sha>, sha in lowercase hex of 8 to 40 characters" >&2
+  exit 1
+fi
+VERSION="$1"
+SHA="$3"
+
+SLUG=$(printf '%s' "$2" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-')
+SLUG="${SLUG#-}"
+SLUG="${SLUG:0:30}"
+while [[ "$SLUG" == *- ]]; do
+  SLUG="${SLUG%-}"
+done
+SLUG="${SLUG#-}"
+
+# An all-digit identifier with a leading zero is not semver.
+if [[ -z "$SLUG" || "$SLUG" =~ ^0[0-9]*$ ]]; then
+  echo "❌ Error: branch '$2' gives no usable version identifier; use a branch name with letters" >&2
+  exit 1
+fi
+
+echo "${VERSION}-dev.${SLUG}.g${SHA:0:8}.0"

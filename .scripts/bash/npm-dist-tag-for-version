@@ -6,7 +6,7 @@
 #   [current_latest] What npm serves as `latest`. Passing it enables the forward-only
 #                    check, so an empty value (a failed `npm view`) fails closed.
 #
-#   no suffix -> latest | -rc/-beta<N> -> rc | -alpha<N> -> alpha | -canary.* -> canary
+#   no suffix -> latest | -rc/-beta<N> -> rc | -alpha<N> -> alpha | -canary.* -> canary | -dev.* -> dev
 #   anything else -> exit 1. Nothing ever falls back to `latest`.
 #
 # Used by publish.yml. Runs on macOS bash 3.2 and Linux bash 5.
@@ -15,7 +15,7 @@ set -euo pipefail
 export LC_ALL=C # the bracket ranges below mean the same thing on BSD and glibc
 
 # Channels a prerelease may publish under, post-normalization. Extend deliberately.
-ALLOWED_CHANNELS="rc alpha canary"
+ALLOWED_CHANNELS="rc alpha canary dev"
 
 # Strict https://semver.org grammar, so whatever passes here also passes `npm publish`.
 # Groups: 1 major, 2 minor, 3 patch, 5 prerelease, 9 build metadata (with its "+").

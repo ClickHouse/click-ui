@@ -1,10 +1,16 @@
 # Publishes @clickhouse/click-ui to npm. Dist-tag comes from the version; checks fail closed.
-#   release: a published GitHub release, or a manual dispatch with a tag
+#   release: Run workflow on main with channel latest, rc or alpha
+#   dev:     Run workflow on main with channel dev and a branch, as <next>-dev.<slug>.g<sha>.0
 #   canary:  every push to main, as <next>-canary.g<sha>.0 (.scripts/bash/canary-version)
-# Three jobs keep dependency code away from the credentials: resolve decides from the event,
+# Three jobs keep dependency code away from the credentials: resolve decides from the inputs,
 # build installs and packs without credentials, publish checks that package and publishes it
-# without installing anything. A release also consumes the changesets: build writes the
-# CHANGELOG.md section, publish checks it, commits it and writes the release notes. docs/publish.md
+# without installing anything. Every run starts from main, so the workflow and the scripts that
+# decide and publish are main's; a dev release only builds the branch. publish runs in the
+# `automation` environment (main and v* tags, holds the click-ui-automation App key).
+# A release also consumes the changesets: build writes the CHANGELOG.md section, publish checks
+# it, commits it, then creates the GitHub release with its tag on that commit. A release made in
+# the GitHub UI only fails (ui-release).
+# docs/publish.md
 
 name: Publish to npm
 
@@ -16,107 +22,198 @@ on:
       - main
   workflow_dispatch:
     inputs:
-      tag:
-        description: 'Tag to publish, e.g. v0.12.0 or v0.12.0-rc1. The npm dist-tag is derived from it (see .scripts/bash/npm-dist-tag-for-version).'
-        required: true
-        type: string
+      bump:
+        description: 'Version bump. auto = from the pending changesets (major counts as minor below 1.0.0).'
+        type: choice
+        options: [auto, patch, minor, major]
+        default: auto
+      channel:
+        description: 'latest = vX.Y.Z (main only); rc, alpha = the next free vX.Y.Z-rcN, -alphaN (main only); dev = <next>-dev.<branch>.g<sha>.0 of the branch below.'
+        type: choice
+        options: [latest, rc, alpha, dev]
+        default: latest
       branch:
-        description: 'Branch to deploy from. Releases are built from main only.'
+        description: 'Channel dev only: the branch to publish, e.g. feat/Slider.'
         required: false
-        default: 'main'
         type: string
+      version:
+        description: 'Optional exact version, e.g. v0.16.0 or v0.16.0-rc1. Wins over bump and channel; not with dev.'
+        required: false
+        type: string
+      dry_run:
+        description: 'Dry run: do everything except npm publish, git push and the GitHub release.'
+        type: boolean
+        default: false
 
 env:
   HUSKY: 0
-  PUBLISH_MODE: ${{ github.event_name == 'push' && 'canary' || 'release' }}
+  PUBLISH_MODE: ${{ github.event_name == 'push' && 'canary' || inputs.channel == 'dev' && 'dev' || 'release' }}
+  DRY_RUN: ${{ inputs.dry_run == true }}
 
 # One at a time: concurrent runs would both read the same `latest` and race on push.
-# Canaries queue in their own group: GitHub keeps one pending run per group, so a merge
-# would otherwise cancel a release waiting there.
+# Canaries, dev versions (one group per branch) and UI releases queue in groups of their own: GitHub keeps one pending
+# run per group, so they would otherwise cancel a release waiting there. The release this
+# workflow creates starts a ui-release run while the release run still holds its group.
 concurrency:
-  group: publish-npm${{ github.event_name == 'push' && '-canary' || '' }}
+  group: publish-npm${{ github.event_name == 'push' && '-canary' || github.event_name == 'release' && '-ui-release' || inputs.channel == 'dev' && format('-dev-{0}', inputs.branch) || '' }}
   cancel-in-progress: false
 
 jobs:
+  ui-release:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        # On release events this lands on the release tag.
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Guard - releases are made by this workflow
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          reject() { echo "$1" >&2; printf '## Release rejected\n\n%s\n' "$1" >> "$GITHUB_STEP_SUMMARY"; exit 1; }
+
+          # This workflow tags its bump commit, so only its own releases carry their version in
+          # package.json; a release made in the UI tags a commit one version behind.
+          # storybook-vercel.yml makes the same check before its release deploy.
+          if [[ "$(node -p "require('./package.json').version")" == "${RELEASE_TAG#v}" ]]; then
+            echo "✅ The tag $RELEASE_TAG is on its bump commit: the Publish workflow made this release" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          reject "❌ Error: release $RELEASE_TAG published nothing. Releases are made with the Publish workflow (Actions → Publish to npm → Run workflow). Delete this release. Its tag cannot be deleted, so that version is taken: release the next one."
+
   resolve:
-    # TEMP: safeguard for testing, can be removed after all release flows validated
-    if: ${{ !contains(github.event.release.tag_name, 'storybook-test') }}
+    if: github.event_name != 'release'
     runs-on: ubuntu-latest
     permissions:
       contents: read
     outputs:
+      version: ${{ steps.resolve.outputs.version }}
       tag: ${{ steps.resolve.outputs.tag }}
       npm_tag: ${{ steps.resolve.outputs.npm_tag }}
       sha: ${{ steps.resolve.outputs.sha }}
     steps:
-      # The automation environment admits a run from main, then publish checks out this branch and
-      # runs its scripts with the App token. Only main may get there.
-      - name: Guard - release from main only
-        if: env.PUBLISH_MODE == 'release'
-        shell: bash
-        env:
-          SOURCE_BRANCH: ${{ github.event_name == 'workflow_dispatch' && inputs.branch || github.event.release.target_commitish }}
-        run: |
-          reject() { echo "$1" >&2; printf '## Release rejected\n\n%s\n' "$1" >> "$GITHUB_STEP_SUMMARY"; exit 1; }
-
-          if [[ "$SOURCE_BRANCH" != "main" ]]; then
-            reject "❌ Error: releases are built from main, not '$SOURCE_BRANCH'"
-          fi
       - name: Checkout repository
-        if: env.PUBLISH_MODE == 'release'
+        if: env.PUBLISH_MODE != 'canary'
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.branch || github.event.release.target_commitish }}
+          # The branch tip, not github.sha: a re-run keeps the sha of the original dispatch.
+          ref: ${{ github.ref_name }}
           persist-credentials: false
 
-      # Resolve and guard before the build, so a bad tag fails in seconds. These
+      # Resolve and guard before the build, so a bad version fails in seconds. These
       # steps use the runner's preinstalled node/npm.
-      - name: Resolve the release tag and its npm dist-tag
-        if: env.PUBLISH_MODE == 'release'
+      - name: Resolve the version and its npm dist-tag
+        if: env.PUBLISH_MODE != 'canary'
         id: resolve
         shell: bash
         env:
-          INPUT_TAG: ${{ inputs.tag }} # empty on release events
-          RELEASE_TAG: ${{ github.event.release.tag_name }} # empty on workflow_dispatch
+          BUMP: ${{ inputs.bump }}
+          BRANCH: ${{ inputs.branch }}
+          CHANNEL: ${{ inputs.channel }}
+          INPUT_VERSION: ${{ inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
         run: |
           reject() { echo "$1" >&2; printf '## Release rejected\n\n%s\n' "$1" >> "$GITHUB_STEP_SUMMARY"; exit 1; }
+          # run_or_reject <command...>: its stdout, or the run rejected with its stderr.
+          run_or_reject() { "$@" 2> "$RUNNER_TEMP/reject.txt" || reject "$(cat "$RUNNER_TEMP/reject.txt")"; }
 
-          RAW_TAG="${RELEASE_TAG:-$INPUT_TAG}"
-          # Exactly one leading "v"; a bare version is tolerated, "vv0.12.0" is not.
-          GITHUB_TAG="v${RAW_TAG#v}"
-          # X.Y.Z -> latest; -rc/-beta -> rc; -alpha -> alpha; -canary.* -> canary; else exit 1.
-          if ! NPM_TAG=$(.scripts/bash/npm-dist-tag-for-version "$GITHUB_TAG" 2> "$RUNNER_TEMP/reject.txt"); then
-            reject "$(cat "$RUNNER_TEMP/reject.txt")"
+          # The automation environment refuses other refs too, but only after the build.
+          if [[ "$REF_TYPE" != "branch" || "$REF_NAME" != "main" ]]; then
+            reject "❌ Error: this workflow runs from main, not the $REF_TYPE '$REF_NAME'. Pick main under 'Use workflow from'; for a dev release, type the branch under branch."
           fi
-          if [[ "$NPM_TAG" == "canary" ]]; then
-            reject "❌ Error: $GITHUB_TAG is a canary version. Canaries are published on every push to main; release a tag like v0.12.0 or v0.12.0-rc1."
+
+          PACKAGE=$(node -p "require('./package.json').name")
+          SHA=$(git rev-parse HEAD)
+          if [[ "$PUBLISH_MODE" == "dev" ]]; then
+            if [[ -n "$INPUT_VERSION" ]]; then
+              reject "❌ Error: channel dev computes its version from the branch and commit. Leave version empty."
+            fi
+            if [[ -z "$BRANCH" ]]; then
+              reject "❌ Error: channel dev needs the branch to publish. Type it under branch, e.g. feat/Slider."
+            fi
+            if ! git check-ref-format "refs/heads/$BRANCH" \
+              || ! git fetch --quiet --depth=1 origin "refs/heads/$BRANCH" 2> /dev/null; then
+              reject "❌ Error: the branch '$BRANCH' was not found in this repository."
+            fi
+            SHA=$(git rev-parse FETCH_HEAD)
+            # main's script reads the branch's package.json and changesets; no branch code runs here.
+            git worktree add --quiet --detach "$RUNNER_TEMP/branch" "$SHA"
+            NEXT=$(cd "$RUNNER_TEMP/branch" && run_or_reject "$GITHUB_WORKSPACE/.scripts/bash/next-version" "$BUMP")
+            VERSION=$(run_or_reject .scripts/bash/dev-version "$NEXT" "$BRANCH" "$SHA")
+          else
+            if [[ -n "$BRANCH" ]]; then
+              reject "❌ Error: branch is for channel dev only. Leave it empty for a release."
+            fi
+            # Fails closed: an empty list would let both checks below pass.
+            PUBLISHED=$(npm view "$PACKAGE" versions --json | jq -r 'if type == "array" then .[] else . end') \
+              || reject "❌ Error: could not read the published versions (npm view failed). Re-run once the registry is reachable."
+            # A release that stopped after its bump commit was pushed leaves package.json at a version
+            # that is on npm without a tag; a new release would skip finishing it.
+            CURRENT=$(node -p "require('./package.json').version")
+            if grep -qxF "$CURRENT" <<< "$PUBLISHED" \
+              && [[ -z "$(git ls-remote --tags origin "refs/tags/v$CURRENT" "refs/tags/$CURRENT")" ]]; then
+              reject "❌ Error: $CURRENT is on npm but has no tag v$CURRENT, so its release stopped after the bump commit. Finish it by hand first (docs/publish.md, Known limitations)."
+            fi
+            if [[ -n "$INPUT_VERSION" ]]; then
+              # Exactly one leading "v"; a bare version is tolerated, "vv0.12.0" is not.
+              VERSION="${INPUT_VERSION#v}"
+            else
+              NEXT=$(run_or_reject .scripts/bash/next-version "$BUMP")
+              # latest only moves forward, so a 1.0.0 by mistake would end the 0.x line for good.
+              if [[ "$NEXT" == 1.0.0 && "$CURRENT" == 0.* ]]; then
+                reject "❌ Error: bump $BUMP gives 1.0.0. To release 1.0.0, type v1.0.0 (or v1.0.0-rc1) under version."
+              fi
+              if [[ "$CHANNEL" == "latest" ]]; then
+                VERSION="$NEXT"
+              else
+                VERSION=$(run_or_reject .scripts/bash/next-prerelease "$NEXT" "$CHANNEL" <<< "$PUBLISHED")
+              fi
+            fi
           fi
+
+          # X.Y.Z -> latest; -rc/-beta -> rc; -alpha -> alpha; -canary.* -> canary; -dev.* -> dev; else exit 1.
+          NPM_TAG=$(run_or_reject .scripts/bash/npm-dist-tag-for-version "v$VERSION")
+          if [[ "$PUBLISH_MODE" == "release" && ( "$NPM_TAG" == "canary" || "$NPM_TAG" == "dev" ) ]]; then
+            reject "❌ Error: $VERSION is a $NPM_TAG version. Canaries are published on every push to main and dev versions with channel dev; release a version like v0.12.0 or v0.12.0-rc1."
+          fi
+          if [[ "$PUBLISH_MODE" == "dev" && "$NPM_TAG" != "dev" ]]; then
+            reject "❌ Error: $VERSION would publish to npm dist-tag '$NPM_TAG', not 'dev'"
+          fi
+
+          # gh release create would put the release on an existing tag instead of the bump commit.
+          if [[ "$PUBLISH_MODE" == "release" ]]; then
+            # A release that stopped after npm publish leaves its dist-tag on a version with no tag.
+            # A new run would not finish it: rc and alpha count on, latest says "already on npm".
+            LAST=$(npm view "$PACKAGE" "dist-tags.$NPM_TAG") \
+              || reject "❌ Error: could not read the npm dist-tag '$NPM_TAG' (npm view failed). Re-run once the registry is reachable."
+            if [[ -n "$LAST" && -z "$(git ls-remote --tags origin "refs/tags/v$LAST" "refs/tags/$LAST")" ]]; then
+              reject "❌ Error: $LAST (npm dist-tag '$NPM_TAG') has no tag v$LAST, so its release stopped after npm publish. Finish it by hand first (docs/publish.md, Known limitations)."
+            fi
+            if grep -qxF "$VERSION" <<< "$PUBLISHED"; then
+              reject "❌ Error: $VERSION is already on npm. Pick another version, or leave version empty to compute the next one."
+            fi
+            if [[ -n "$(git ls-remote --tags origin "refs/tags/v$VERSION")" ]]; then
+              reject "❌ Error: the tag v$VERSION already exists but $VERSION is not on npm. v* tags cannot be deleted: delete its release, if any, and pick another version."
+            fi
+          fi
+
           {
-            echo "GITHUB_TAG=$GITHUB_TAG"
+            echo "GITHUB_TAG=v$VERSION"
             echo "NPM_TAG=$NPM_TAG"
           } >> "$GITHUB_ENV"
           {
-            echo "tag=$GITHUB_TAG"
+            echo "version=$VERSION"
+            echo "tag=v$VERSION"
             echo "npm_tag=$NPM_TAG"
-            echo "sha=$(git rev-parse HEAD)"
+            echo "sha=$SHA"
           } >> "$GITHUB_OUTPUT"
-          echo "📦 Publishing $GITHUB_TAG to npm dist-tag \`$NPM_TAG\`" | tee -a "$GITHUB_STEP_SUMMARY"
-
-      - name: Guard - the pre-release checkbox must agree with the version
-        if: github.event_name == 'release'
-        shell: bash
-        env:
-          IS_PRERELEASE: ${{ github.event.release.prerelease }}
-        run: |
-          reject() { echo "$1" >&2; printf '## Release rejected\n\n%s\n' "$1" >> "$GITHUB_STEP_SUMMARY"; exit 1; }
-
-          # GitHub sends `published` once, so fixing a release means delete and re-create.
-          if [[ "$IS_PRERELEASE" == "true" && "$NPM_TAG" == "latest" ]]; then
-            reject "❌ Error: release $GITHUB_TAG is marked as a pre-release but its version has no prerelease suffix. Delete the release and re-create it either unticked, or on a tag like ${GITHUB_TAG}-rc1."
-          fi
-          if [[ "$IS_PRERELEASE" != "true" && "$NPM_TAG" != "latest" ]]; then
-            reject "❌ Error: release $GITHUB_TAG has a prerelease suffix (npm dist-tag '$NPM_TAG') but is not marked as a pre-release. Delete the release and re-create it for the same tag with 'Set as a pre-release' ticked."
-          fi
+          echo "📦 Publishing $VERSION to npm dist-tag \`$NPM_TAG\`$([[ "$DRY_RUN" == "true" ]] && echo " (dry run: nothing is published or pushed)")" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Guard - latest must move forward
         if: env.NPM_TAG == 'latest'
@@ -145,11 +242,11 @@ jobs:
           # deepens a shallow clone in a loop that never ends when a fetch fails.
           fetch-depth: ${{ env.PUBLISH_MODE == 'release' && '0' || '1' }}
           persist-credentials: false
-      - name: Bump package version
-        if: env.PUBLISH_MODE == 'release'
+      - name: Set the resolved version
+        if: env.PUBLISH_MODE != 'canary'
         env:
-          TAG: ${{ needs.resolve.outputs.tag }}
-        run: npm pkg set version="${TAG#v}"
+          VERSION: ${{ needs.resolve.outputs.version }}
+        run: npm pkg set version="$VERSION"
       - uses: actions/setup-node@v7
         with:
           node-version: '24.x'
@@ -189,6 +286,7 @@ jobs:
           VERSION=$(.scripts/bash/canary-version "$GITHUB_SHA")
           npm pkg set version="$VERSION"
       - run: yarn test
+        if: env.PUBLISH_MODE != 'dev'
       - run: yarn build
       - name: Pack the package
         # prepare would re-run test, format, lint and circular; test ran above, the rest are CI checks.
@@ -220,7 +318,7 @@ jobs:
     # Holds the click-ui-automation App key; only main and v* tags may use it.
     environment: automation
     permissions:
-      contents: read # The bump commit, the tag and the release notes use the click-ui-automation App
+      contents: read # The bump commit, the tag and the release use the click-ui-automation App
       id-token: write # For OIDC trusted publishing to npm
     steps:
       - name: Create click-ui-automation token
@@ -237,11 +335,12 @@ jobs:
         if: env.PUBLISH_MODE == 'release'
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.branch || github.event.release.target_commitish }}
+          # The branch tip, so the guard below sees whether it moved since resolve.
+          ref: ${{ github.ref_name }}
           token: ${{ steps.app-token.outputs.token }}
           fetch-depth: 0
-      - name: Checkout repository (canary)
-        if: env.PUBLISH_MODE == 'canary'
+      - name: Checkout repository (canary, dev)
+        if: env.PUBLISH_MODE != 'release'
         uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -267,7 +366,7 @@ jobs:
       - name: Guard - publish the package that was built for this run
         shell: bash
         env:
-          RESOLVED_TAG: ${{ needs.resolve.outputs.tag }}
+          RESOLVED_VERSION: ${{ needs.resolve.outputs.version }}
           RESOLVED_NPM_TAG: ${{ needs.resolve.outputs.npm_tag }}
           RESOLVED_SHA: ${{ needs.resolve.outputs.sha }}
         run: |
@@ -297,14 +396,17 @@ jobs:
             reject "❌ Error: the built package is named '$NAME'"
           fi
 
-          if [[ "$PUBLISH_MODE" == "release" ]]; then
-            if [[ "$(git rev-parse HEAD)" != "$RESOLVED_SHA" ]]; then
-              reject "❌ Error: the branch moved on from $RESOLVED_SHA since this run started, so nothing was published. Use 'Re-run all jobs'; re-running only this job fails again."
+          if [[ "$PUBLISH_MODE" != "canary" ]]; then
+            if [[ "$PUBLISH_MODE" == "release" && "$(git rev-parse HEAD)" != "$RESOLVED_SHA" ]]; then
+              reject "❌ Error: the branch moved on from $RESOLVED_SHA since this run started, so this job published nothing. If the new commit is this run's 'bump version' commit, finish the release by hand (docs/publish.md, Known limitations); otherwise use 'Re-run all jobs'. Re-running only this job fails again."
             fi
-            if [[ "$VERSION" != "${RESOLVED_TAG#v}" ]]; then
-              reject "❌ Error: the built package is $VERSION, not ${RESOLVED_TAG#v}"
+            if [[ "$VERSION" != "$RESOLVED_VERSION" ]]; then
+              reject "❌ Error: the built package is $VERSION, not $RESOLVED_VERSION"
             fi
             EXPECTED_NPM_TAG="$RESOLVED_NPM_TAG"
+            if [[ "$PUBLISH_MODE" == "dev" ]]; then
+              EXPECTED_NPM_TAG="dev"
+            fi
           else
             if [[ "$VERSION" != *"-canary.g${GITHUB_SHA:0:8}.0" ]]; then
               reject "❌ Error: the built package is $VERSION, not a canary of ${GITHUB_SHA:0:8}"
@@ -319,13 +421,13 @@ jobs:
           fi
 
           {
-            echo "GITHUB_TAG=$RESOLVED_TAG"
+            echo "GITHUB_TAG=v$VERSION"
             echo "NPM_TAG=$NPM_TAG"
             echo "VERSION=$VERSION"
             echo "TARBALL=$TARBALL"
           } >> "$GITHUB_ENV"
-          if [[ "$PUBLISH_MODE" == "canary" ]]; then
-            echo "📦 Publishing $VERSION to npm dist-tag \`canary\`" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [[ "$PUBLISH_MODE" != "release" ]]; then
+            echo "📦 Publishing $VERSION to npm dist-tag \`$NPM_TAG\`" | tee -a "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Guard - accept one new changelog section from build
@@ -345,55 +447,18 @@ jobs:
           fi
           echo "CHANGELOG_CHANGED=$([[ $STATUS == 0 ]] && echo true || echo false)" >> "$GITHUB_ENV"
 
-      - name: Guard - re-check latest right before publishing
-        if: env.NPM_TAG == 'latest'
-        shell: bash
-        run: |
-          reject() { echo "$1" >&2; printf '## Release rejected\n\n%s\n' "$1" >> "$GITHUB_STEP_SUMMARY"; exit 1; }
-
-          # The first check ran minutes ago. Anonymous read: setup-node's .npmrc is a placeholder.
-          CURRENT_LATEST=$(env -u NPM_CONFIG_USERCONFIG npm view "$(node -p "require('./package.json').name")" dist-tags.latest) \
-            || reject "❌ Error: could not read the current npm 'latest' tag (npm view failed). Re-run once the registry is reachable."
-          .scripts/bash/npm-dist-tag-for-version "$GITHUB_TAG" "$CURRENT_LATEST" > /dev/null 2> "$RUNNER_TEMP/reject.txt" \
-            || reject "$(cat "$RUNNER_TEMP/reject.txt")"
-
-      - name: Skip a stale or already published canary
-        if: env.PUBLISH_MODE == 'canary'
-        id: canary
-        shell: bash
-        run: |
-          # Only the tip of main gets a canary, as in the canary Storybook.
-          MAIN_SHA=$(git ls-remote origin refs/heads/main | cut -f1)
-          if [[ "$MAIN_SHA" != "$GITHUB_SHA" ]]; then
-            echo "⏩ Skipped: main moved on to $MAIN_SHA"
-            echo "⏩ **Canary** skipped: stale commit, main is now \`$MAIN_SHA\`" >> "$GITHUB_STEP_SUMMARY"
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          # A re-run. Anonymous read, as above; npm view exits 1 for a version that is not there.
-          if [[ -n "$(env -u NPM_CONFIG_USERCONFIG npm view "$(node -p "require('./package.json').name")@$VERSION" version 2> /dev/null)" ]]; then
-            echo "⏩ Skipped: $VERSION is already on npm"
-            echo "⏩ **Canary** skipped: \`$VERSION\` is already on npm" >> "$GITHUB_STEP_SUMMARY"
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Publish to npm with OIDC
-        if: steps.canary.outputs.skip != 'true'
-        # A second lock: the guard already refuses a tarball that carries publishConfig.
-        run: npm publish "$TARBALL" --access public --tag "$NPM_TAG" --provenance --registry=https://registry.npmjs.org/ --@clickhouse:registry=https://registry.npmjs.org/
       - name: Write the release notes
-        # Before the commit: the notes do not depend on it, and a rejected push must not lose them.
-        if: github.event_name == 'release'
+        # Before npm publish, like the commit below: a failure here must publish nothing.
+        if: env.PUBLISH_MODE == 'release'
         shell: bash
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }} # the job's GITHUB_TOKEN cannot edit releases
-          RELEASE_TAG: ${{ github.event.release.tag_name }} # as created, with or without the v
+          GH_TOKEN: ${{ steps.app-token.outputs.token }} # generate-notes needs contents write
+          RESOLVED_SHA: ${{ needs.resolve.outputs.sha }}
         run: |
-          # Replaces the release body: GitHub's generated notes plus the changeset entries.
-          gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$RELEASE_TAG" --jq .body > "$RUNNER_TEMP/notes/generated.md"
+          # GitHub's generated notes for the new tag plus the changeset entries.
+          gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$GITHUB_TAG" -f target_commitish="$RESOLVED_SHA" --jq .body > "$RUNNER_TEMP/notes/generated.md"
           .scripts/bash/release-body "$RUNNER_TEMP/notes/section.md" "$RUNNER_TEMP/notes/generated.md" > "$RUNNER_TEMP/notes/body.md"
           { echo "## Release notes"; echo; cat "$RUNNER_TEMP/notes/body.md"; } >> "$GITHUB_STEP_SUMMARY"
-          gh release edit "$RELEASE_TAG" --notes-file "$RUNNER_TEMP/notes/body.md"
       - name: Set up Git
         if: env.PUBLISH_MODE == 'release'
         run: |
@@ -413,9 +478,76 @@ jobs:
           fi
           # [skip ci]: this commit must not publish a canary or redeploy the canary Storybook.
           git commit -m "bump version to ${GITHUB_TAG#v} [skip ci]"
-          git push
-      - name: Create and push git tag (manual trigger only)
-        if: github.event_name == 'workflow_dispatch'
+          echo "BUMP_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          if [[ "$DRY_RUN" == "true" ]]; then
+            echo "⏩ Dry run: the bump commit was not pushed" | tee -a "$GITHUB_STEP_SUMMARY"
+            { echo '```'; git show --stat --format='%s' HEAD; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Guard - re-check latest right before publishing
+        if: env.NPM_TAG == 'latest'
+        shell: bash
         run: |
-          git tag "$GITHUB_TAG"
-          git push origin "$GITHUB_TAG"
+          reject() { echo "$1" >&2; printf '## Release rejected\n\n%s\n' "$1" >> "$GITHUB_STEP_SUMMARY"; exit 1; }
+
+          # The first check ran minutes ago. Anonymous read: setup-node's .npmrc is a placeholder.
+          CURRENT_LATEST=$(env -u NPM_CONFIG_USERCONFIG npm view "$(node -p "require('./package.json').name")" dist-tags.latest) \
+            || reject "❌ Error: could not read the current npm 'latest' tag (npm view failed). Re-run once the registry is reachable."
+          .scripts/bash/npm-dist-tag-for-version "$GITHUB_TAG" "$CURRENT_LATEST" > /dev/null 2> "$RUNNER_TEMP/reject.txt" \
+            || reject "$(cat "$RUNNER_TEMP/reject.txt")"
+
+      - name: Skip a stale or already published canary or dev version
+        if: env.PUBLISH_MODE != 'release'
+        id: skip
+        shell: bash
+        run: |
+          # Only the tip of main gets a canary, as in the canary Storybook.
+          if [[ "$PUBLISH_MODE" == "canary" ]]; then
+            MAIN_SHA=$(git ls-remote origin refs/heads/main | cut -f1)
+            if [[ "$MAIN_SHA" != "$GITHUB_SHA" ]]; then
+              echo "⏩ Skipped: main moved on to $MAIN_SHA"
+              echo "⏩ **Canary** skipped: stale commit, main is now \`$MAIN_SHA\`" >> "$GITHUB_STEP_SUMMARY"
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          # A re-run. Anonymous read, as above; npm view exits 1 for a version that is not there.
+          if [[ -n "$(env -u NPM_CONFIG_USERCONFIG npm view "$(node -p "require('./package.json').name")@$VERSION" version 2> /dev/null)" ]]; then
+            echo "⏩ Skipped: $VERSION is already on npm"
+            echo "⏩ **${PUBLISH_MODE}** skipped: \`$VERSION\` is already on npm" >> "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish to npm with OIDC
+        if: steps.skip.outputs.skip != 'true' && env.DRY_RUN != 'true'
+        # A second lock: the guard already refuses a tarball that carries publishConfig.
+        # No provenance for dev: the run is on main, so it would name main's commit as the source
+        # of the branch's code. Explicit false, because npm turns it on by itself with OIDC.
+        env:
+          PROVENANCE: ${{ env.PUBLISH_MODE != 'dev' }}
+        run: npm publish "$TARBALL" --access public --tag "$NPM_TAG" --provenance="$PROVENANCE" --registry=https://registry.npmjs.org/ --@clickhouse:registry=https://registry.npmjs.org/
+      - name: Skip npm publish (dry run)
+        if: steps.skip.outputs.skip != 'true' && env.DRY_RUN == 'true'
+        run: |
+          echo "⏩ Dry run: $VERSION was not published to npm dist-tag \`$NPM_TAG\`" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Push the version bump
+        if: env.PUBLISH_MODE == 'release' && env.DRY_RUN != 'true'
+        run: git push
+      - name: Create the GitHub release and its tag
+        if: env.PUBLISH_MODE == 'release' && env.DRY_RUN != 'true'
+        shell: bash
+        env:
+          # Not GITHUB_TOKEN: a release it creates starts no workflow, and the Storybook release
+          # deploy (storybook-vercel.yml) runs on this release event.
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          # The tag lands on the bump commit, so package.json and CHANGELOG.md at the tag are the
+          # release's. git refuses to move a tag pushed since resolve; gh would reuse it.
+          git tag "$GITHUB_TAG" "$BUMP_SHA"
+          git push origin "refs/tags/$GITHUB_TAG"
+          PRERELEASE=()
+          if [[ "$NPM_TAG" != "latest" ]]; then
+            PRERELEASE=(--prerelease)
+          fi
+          gh release create "$GITHUB_TAG" --verify-tag --title "$GITHUB_TAG" --notes-file "$RUNNER_TEMP/notes/body.md" "${PRERELEASE[@]}"
+          echo "✅ Released [$GITHUB_TAG]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$GITHUB_TAG)" >> "$GITHUB_STEP_SUMMARY"
