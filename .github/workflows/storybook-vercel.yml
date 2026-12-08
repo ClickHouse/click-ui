@@ -116,7 +116,7 @@ jobs:
         if: github.event_name == 'release' && steps.channels.outputs.deploy_release == 'true'
         shell: bash
         run: |
-          if [[ "$(node -p "require('./package.json').version")" != "${GITHUB_REF_NAME#v}" ]]; then
+          if [[ "v$(node -p "require('./package.json').version")" != "$GITHUB_REF_NAME" ]]; then
             echo "❌ Error: release $GITHUB_REF_NAME was not made by the Publish workflow, so nothing is deployed" | tee -a "$GITHUB_STEP_SUMMARY" >&2
             exit 1
           fi

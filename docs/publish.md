@@ -57,8 +57,7 @@ GitHub release. You do none of that by hand.
 A dev release publishes a branch to npm, so you can try it in an app before it is merged.
 
 1. Run the workflow from `main` with `channel: dev` and your branch under `branch`, for example
-   `feat/Slider`. Leave `version` empty. You need the repository role `maintain` or `admin`;
-   with `dry_run`, write access is enough.
+   `feat/Slider`. Leave `version` empty.
 2. Install the exact version from the run summary:
 
    ```sh
@@ -89,11 +88,9 @@ npm i @clickhouse/click-ui@canary
 
 ## Who can publish
 
-Anyone with write access to the repository can run a release. No approval is asked. Releases
-are for maintainers by team agreement; GitHub does not enforce it.
-
-A dev release publishes code that nobody reviewed, so the workflow checks the role of the person
-who started the run: only `maintain` and `admin` pass. No approval is asked.
+Only maintainers can publish a release or a dev release. The workflow checks the person who
+started the run: they need the repository role `maintain` or `admin`. No approval is asked. A
+run with `dry_run` publishes nothing, so write access is enough.
 
 External contributors cannot publish: **Run workflow** needs write access, the workflow has no
 pull request trigger, and npm trusts only this repository.

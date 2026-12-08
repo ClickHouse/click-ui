@@ -5,9 +5,9 @@
 # Three jobs keep dependency code away from the credentials: resolve decides from the inputs,
 # build installs and packs without credentials, publish checks that package and publishes it
 # without installing anything. Every run starts from main, so the workflow and the scripts that
-# decide and publish are main's; a dev release only builds the branch, and only for a
-# maintainer (role maintain or admin). publish runs in the `automation` environment (main and
-# v* tags, holds the click-ui-automation App key).
+# decide and publish are main's; a dev release only builds the branch. Only maintainers
+# start a release or a dev release; a dry run is open to write access. publish runs in the
+# `automation` environment (main and v* tags, holds the click-ui-automation App key).
 # A release also consumes the changesets: build writes the CHANGELOG.md section, publish checks
 # it, commits it, then creates the GitHub release with its tag on that commit. A release made in
 # the GitHub UI only fails (ui-release).
@@ -81,7 +81,7 @@ jobs:
           # This workflow tags its bump commit, so only its own releases carry their version in
           # package.json; a release made in the UI tags a commit one version behind.
           # storybook-vercel.yml makes the same check before its release deploy.
-          if [[ "$(node -p "require('./package.json').version")" == "${RELEASE_TAG#v}" ]]; then
+          if [[ "v$(node -p "require('./package.json').version")" == "$RELEASE_TAG" ]]; then
             echo "✅ The tag $RELEASE_TAG is on its bump commit: the Publish workflow made this release" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
@@ -131,17 +131,18 @@ jobs:
             reject "❌ Error: this workflow runs from main, not the $REF_TYPE '$REF_NAME'. Pick main under 'Use workflow from'; for a dev release, type the branch under branch."
           fi
 
+          # The App creates the bump commit and the v* tag past the rules that keep both to
+          # maintainers, and a dev release publishes unreviewed code. So only maintainers publish.
+          if [[ "$DRY_RUN" != "true" ]]; then
+            CAN_MAINTAIN=$(run_or_reject gh api "repos/$GITHUB_REPOSITORY/collaborators/$ACTOR/permission" --jq '.user.permissions.maintain')
+            if [[ "$CAN_MAINTAIN" != "true" ]]; then
+              reject "❌ Error: only maintainers can publish, and $ACTOR is not one. Ask a maintainer to start the run, or tick dry_run."
+            fi
+          fi
+
           PACKAGE=$(node -p "require('./package.json').name")
           SHA=$(git rev-parse HEAD)
           if [[ "$PUBLISH_MODE" == "dev" ]]; then
-            # A dev release publishes unreviewed code, so only maintainers publish one.
-            if [[ "$DRY_RUN" != "true" ]]; then
-              ROLE=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$ACTOR/permission" --jq .role_name) \
-                || reject "❌ Error: could not read the role of $ACTOR in this repository. Re-run once the GitHub API is reachable."
-              if [[ "$ROLE" != "maintain" && "$ROLE" != "admin" ]]; then
-                reject "❌ Error: only maintainers can publish a dev release, and $ACTOR has the role '$ROLE'. Ask a maintainer to start the run, or tick dry_run."
-              fi
-            fi
             if [[ -n "$INPUT_VERSION" ]]; then
               reject "❌ Error: channel dev computes its version from the branch and commit. Leave version empty."
             fi
