@@ -58,7 +58,9 @@ A dev release publishes a branch to npm, so you can try it in an app before it i
 
 1. Run the workflow from `main` with `channel: dev` and your branch under `branch`, for example
    `feat/Slider`. Leave `version` empty.
-2. Install the exact version from the run summary:
+2. The run waits for an approval. Ask a reviewer of the `dev-release` environment to open the
+   run and click **Review deployments**. A run with `dry_run` needs no approval.
+3. Install the exact version from the run summary:
 
    ```sh
    npm i @clickhouse/click-ui@0.16.0-dev.feat-slider.g1a2b3c4d.0
@@ -69,8 +71,8 @@ A dev release publishes a branch to npm, so you can try it in an app before it i
 - Install by exact version, not by `@dev`. The `dev` dist-tag points at the newest dev release
   of any branch.
 - The run publishes the tip of the branch. After you push more commits, start a new run.
-- A dev release needs no approval, skips the unit tests and has no npm provenance. It commits
-  nothing and creates no tag and no GitHub release.
+- A dev release skips the unit tests and has no npm provenance. It commits nothing and creates
+  no tag and no GitHub release.
 - Dev versions stay on npm. See the npm
   [unpublish policy](https://docs.npmjs.com/policies/unpublish).
 
@@ -88,8 +90,10 @@ npm i @clickhouse/click-ui@canary
 
 ## Who can publish
 
-Anyone with write access to the repository can run a release or a dev release. No approval is
-asked. Releases are for maintainers by team agreement; GitHub does not enforce it.
+Anyone with write access to the repository can start a release or a dev release. A release
+asks for no approval; releases are for maintainers by team agreement, and GitHub does not
+enforce it. A dev release publishes code that nobody reviewed, so it waits until a reviewer of
+the `dev-release` environment approves the run.
 
 External contributors cannot publish: **Run workflow** needs write access, the workflow has no
 pull request trigger, and npm trusts only this repository.
@@ -99,6 +103,11 @@ and `v*` tags only, and it holds the key of the `click-ui-automation` GitHub App
 the bump commit and the tag, past the rules that protect `main` and `v*` tags. Security manages
 those rules. A dev release also starts from `main`; the workflow builds the branch's code
 without credentials.
+
+The environment `dev-release` holds no secrets. Its settings carry the gate: **Required
+reviewers** (a team, so nobody keeps a list of people) and deployment branches limited to
+`main`. If the environment is deleted, GitHub creates it again without reviewers and the gate
+is gone.
 
 ## Known limitations
 

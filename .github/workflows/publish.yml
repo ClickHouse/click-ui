@@ -5,8 +5,9 @@
 # Three jobs keep dependency code away from the credentials: resolve decides from the inputs,
 # build installs and packs without credentials, publish checks that package and publishes it
 # without installing anything. Every run starts from main, so the workflow and the scripts that
-# decide and publish are main's; a dev release only builds the branch. publish runs in the
-# `automation` environment (main and v* tags, holds the click-ui-automation App key).
+# decide and publish are main's; a dev release only builds the branch, after a reviewer of the
+# `dev-release` environment approves it (approve-dev). publish runs in the `automation`
+# environment (main and v* tags, holds the click-ui-automation App key).
 # A release also consumes the changesets: build writes the CHANGELOG.md section, publish checks
 # it, commits it, then creates the GitHub release with its tag on that commit. A release made in
 # the GitHub UI only fails (ui-release).
@@ -227,8 +228,24 @@ jobs:
           .scripts/bash/npm-dist-tag-for-version "$GITHUB_TAG" "$CURRENT_LATEST" > /dev/null 2> "$RUNNER_TEMP/reject.txt" \
             || reject "$(cat "$RUNNER_TEMP/reject.txt")"
 
-  build:
+  # A dev release publishes unreviewed code, so a reviewer of the `dev-release` environment
+  # approves it first. A dry run publishes nothing and needs no approval.
+  approve-dev:
     needs: resolve
+    if: inputs.channel == 'dev' && inputs.dry_run != true
+    runs-on: ubuntu-latest
+    environment: dev-release
+    permissions: {}
+    steps:
+      - run: echo "Approved - $VERSION from the branch $BRANCH"
+        env:
+          VERSION: ${{ needs.resolve.outputs.version }}
+          BRANCH: ${{ inputs.branch }}
+
+  build:
+    needs: [resolve, approve-dev]
+    # approve-dev is skipped for releases and canaries; a job after a skipped one needs its own `if`.
+    if: ${{ !cancelled() && needs.resolve.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.approve-dev.result) }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -314,6 +331,7 @@ jobs:
 
   publish:
     needs: [resolve, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     # Holds the click-ui-automation App key; only main and v* tags may use it.
     environment: automation
