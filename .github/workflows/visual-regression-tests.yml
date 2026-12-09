@@ -67,7 +67,8 @@ jobs:
       - name: Install dependencies
         run: yarn install --immutable
 
-      - uses: ./.github/actions/playwright-browsers
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
 
       # The tests run against this build (VISUAL_STORYBOOK_DIR in
       # playwright.config.ts), not against the dev server.

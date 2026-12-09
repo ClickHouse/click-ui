@@ -188,7 +188,6 @@ The `visual-regression-tests.yml` workflow tests a static Storybook build, not t
 
 - When the diff needs the full suite, it runs in 4 parallel jobs, `visual-regression shard (1)` to `visual-regression shard (4)`. Each job runs one quarter of the tests (Playwright `--shard`). A scoped run uses one job.
 - The `visual-regression` check passes when every job passed or no spec needed a run.
-- The jobs cache the Playwright browser download. `playwright-browsers-cache.yml` saves this cache on `main`, so that every pull request can read it.
 
 To run the tests against a static build on your machine (needs `python3`):
 
