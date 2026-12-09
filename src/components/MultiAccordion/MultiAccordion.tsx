@@ -1,6 +1,7 @@
 import * as RadixAccordion from '@radix-ui/react-accordion';
 import type { AssetSize } from '@/types';
-import { Icon, type IconName } from '@/components/Icon';
+import type { IconName } from '@/components/Icon';
+import { SvgIcon } from '@/components/Icon/SvgIcon';
 
 import { Container } from '@/components/Container';
 import { Spacer } from '@/components/Spacer';
@@ -200,14 +201,14 @@ const MultiAccordionItem = ({
       >
         <div className={styles['multi-accordion__icons-wrapper']}>
           <div className={styles['multi-accordion__icon-wrapper']}>
-            <Icon
+            <SvgIcon
               name="chevron-right"
               size={iconSize ?? customSize}
               aria-label="accordion icon"
             />
           </div>
           {icon ? (
-            <Icon
+            <SvgIcon
               name={icon}
               size={iconSize ?? customSize}
             />
@@ -231,7 +232,7 @@ const MultiAccordionItem = ({
             {title}
           </Text>
           {showCheck && (
-            <Icon
+            <SvgIcon
               className={cn(
                 styles['multi-accordion__status-icon'],
                 isCompleted && styles['multi-accordion__status-icon_completed']

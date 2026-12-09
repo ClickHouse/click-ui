@@ -3,7 +3,7 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { Dropdown } from '@/components/Dropdown';
 import { BaseButton } from '@/components/Button/BaseButton';
 import { IconWrapper } from '@/components/IconWrapper';
-import { Icon } from '@/components/Icon';
+import { SvgIcon } from '@/components/Icon/SvgIcon';
 import { cn, cva } from '@/lib/cva';
 import { SplitButtonProps, Menu } from './SplitButton.types';
 import styles from './SplitButton.module.css';
@@ -122,7 +122,7 @@ export const SplitButton = ({
             data-testid="split-button-dropdown"
             className={styles['split-button__secondary']}
           >
-            <Icon
+            <SvgIcon
               name="chevron-down"
               size="sm"
               aria-hidden

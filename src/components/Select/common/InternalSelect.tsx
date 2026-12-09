@@ -24,8 +24,8 @@ import { Portal } from '@radix-ui/react-popover';
 import { Checkbox } from '@/components/Checkbox';
 import type { CheckboxVariants } from '@/components/Checkbox';
 import { Container } from '@/components/Container';
-import { Icon } from '@/components/Icon';
-import { IconButton } from '@/components/IconButton';
+import { SvgIcon } from '@/components/Icon/SvgIcon';
+import { SvgIconButton } from '@/components/IconButton/SvgIconButton';
 import { Label } from '@/components/Label';
 import { Separator } from '@/components/Separator';
 import { Text } from '@/components/Text';
@@ -406,7 +406,7 @@ export const InternalSelect = ({
                 />
               )}
             </SelectValue>
-            <Icon
+            <SvgIcon
               name="sort"
               size="sm"
             />
@@ -452,7 +452,7 @@ export const InternalSelect = ({
                     onKeyDown={onKeyDown}
                     $showSearch={showSearch}
                   />
-                  <IconButton
+                  <SvgIconButton
                     className={cn(
                       selectStyles['search-close'],
                       search.length > 0 && selectStyles['search-close_show-close']
@@ -648,7 +648,7 @@ export const SelectItem = forwardRef<HTMLDivElement, SelectItemProps>(
               children
             )}
           </IconWrapper>
-          <Icon
+          <SvgIcon
             className={cn(
               selectStyles['check-icon'],
               isChecked && selectStyles['check-icon_show-check']

@@ -1,5 +1,5 @@
 import { ChangeEvent, InputHTMLAttributes, forwardRef, useId, useState } from 'react';
-import { Icon } from '@/components/Icon';
+import { SvgIcon } from '@/components/Icon/SvgIcon';
 import {
   IconButton,
   InputElement,
@@ -74,7 +74,7 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(
               disabled={disabled}
               onClick={togglePasswordViewer}
             >
-              <Icon
+              <SvgIcon
                 name={viewPassword ? 'eye-closed' : 'eye'}
                 size="md"
               />

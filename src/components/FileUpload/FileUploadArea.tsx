@@ -2,7 +2,7 @@ import type { DragEvent, FC, ReactNode } from 'react';
 import { cn, cva } from '@/lib/cva';
 import { Text } from '@/components/Text';
 import { Title } from '@/components/Title';
-import { Icon } from '@/components/Icon';
+import { SvgIcon } from '@/components/Icon/SvgIcon';
 import { Button } from '@/components/Button';
 import styles from './FileUploadArea.module.css';
 
@@ -127,7 +127,7 @@ export const FileUploadArea: FC<FileUploadAreaProps> = ({
     >
       {!hasFile ? (
         <>
-          <Icon
+          <SvgIcon
             name="upload"
             className={styles['upload-icon']}
           />

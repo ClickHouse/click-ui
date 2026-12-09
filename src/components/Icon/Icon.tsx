@@ -1,7 +1,5 @@
-import { CSSProperties, useMemo } from 'react';
-import { cn, cva } from '@/lib/cva';
-import { IconName, IconProps, ImageName, ImageType } from './Icon.types';
-import { ICONS_MAP } from '@/components/Icon/IconCommon';
+import { IconName, ImageName, ImageType } from './Icon.types';
+import { IconGlyph } from './SvgIcon';
 import { resolveAssetName } from '@/components/Assets/config';
 import { Flag } from '@/components/Assets/Flags/system/Flag';
 import FlagsLight from '@/components/Assets/Flags/system/FlagsLight';
@@ -12,67 +10,6 @@ import { LogoName } from '@/components/Assets/Logos/system/types';
 import { Payment } from '@/components/Assets/Payments/system/Payment';
 import { PaymentName } from '@/components/Assets/Payments/system/types';
 import PaymentsLight from '@/components/Assets/Payments/system/PaymentsLight';
-import styles from './Icon.module.css';
-
-const svgWrapperVariants = cva(styles['svg-wrapper'], {
-  variants: {
-    size: {
-      xs: styles['svg-wrapper_size_xs'],
-      sm: styles['svg-wrapper_size_sm'],
-      md: styles['svg-wrapper_size_md'],
-      lg: styles['svg-wrapper_size_lg'],
-      xl: styles['svg-wrapper_size_xl'],
-      xxl: styles['svg-wrapper_size_xxl'],
-    },
-    state: {
-      default: '',
-      success: styles['svg-wrapper_state_success'],
-      warning: styles['svg-wrapper_state_warning'],
-      danger: styles['svg-wrapper_state_danger'],
-      info: styles['svg-wrapper_state_info'],
-    },
-  },
-  defaultVariants: {
-    size: 'md',
-    state: 'default',
-  },
-});
-
-const SVGIcon = ({
-  name,
-  color,
-  width,
-  height,
-  state,
-  className,
-  size,
-  ...props
-}: IconProps) => {
-  const Component = ICONS_MAP[name];
-
-  const wrapperStyle = useMemo(
-    () =>
-      ({
-        ...(color !== undefined ? { '--svg-icon-color': color } : {}),
-        ...(width !== undefined ? { '--svg-width': String(width) } : {}),
-        ...(height !== undefined ? { '--svg-height': String(height) } : {}),
-      }) as CSSProperties,
-    [color, width, height]
-  );
-
-  if (!Component) {
-    return null;
-  }
-
-  return (
-    <span
-      className={cn(svgWrapperVariants({ size, state }), className)}
-      style={wrapperStyle}
-    >
-      <Component {...props} />
-    </span>
-  );
-};
 
 const SvgImage = ({ name: rawName, size, theme, ...props }: ImageType) => {
   // Resolve aliases and deprecated names once, before dispatching to the
@@ -109,7 +46,7 @@ const SvgImage = ({ name: rawName, size, theme, ...props }: ImageType) => {
     );
   }
   return (
-    <SVGIcon
+    <IconGlyph
       name={name as IconName}
       size={size}
       role="img"

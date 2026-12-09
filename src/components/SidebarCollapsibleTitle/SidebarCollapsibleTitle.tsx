@@ -1,4 +1,4 @@
-import { Icon } from '@/components/Icon';
+import { SvgIcon } from '@/components/Icon/SvgIcon';
 import { Collapsible } from '@/components/Collapsible';
 import { SidebarTitleWrapper } from '@/components/SidebarNavigationTitle';
 import { SidebarCollapsibleTitleProps } from './SidebarCollapsibleTitle.types';
@@ -31,14 +31,14 @@ export const SidebarCollapsibleTitle = ({
         {...props}
       >
         {icon && iconDir === 'start' && (
-          <Icon
+          <SvgIcon
             name={icon}
             size="sm"
           />
         )}
         {label}
         {icon && iconDir === 'end' && (
-          <Icon
+          <SvgIcon
             name={icon}
             size="sm"
           />

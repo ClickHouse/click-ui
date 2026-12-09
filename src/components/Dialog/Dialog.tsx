@@ -1,6 +1,6 @@
 import * as RadixDialog from '@radix-ui/react-dialog';
 import { Button, ButtonProps } from '@/components/Button';
-import { Icon } from '@/components/Icon';
+import { SvgIcon } from '@/components/Icon/SvgIcon';
 import { Spacer } from '@/components/Spacer';
 import { CrossButton } from '@/components/CrossButton';
 import { cn, cva } from '@/lib/cva';
@@ -64,7 +64,7 @@ const titleAreaVariants = cva(styles['title-area'], {
 const CloseButton = ({ onClose }: { onClose?: () => void }) => (
   <RadixDialog.Close asChild>
     <CrossButton onClick={onClose}>
-      <Icon
+      <SvgIcon
         name="cross"
         size="lg"
       />

@@ -8,7 +8,8 @@ import {
 } from 'react';
 
 import { cn, cva } from '@/lib/cva';
-import { Icon, type ImageName } from '@/components/Icon';
+import type { ImageName } from '@/components/Icon';
+import { SvgIcon } from '@/components/Icon/SvgIcon';
 import type { HorizontalDirection } from '@/types';
 import { EmptyButton } from '@/components/EmptyButton';
 
@@ -161,7 +162,7 @@ const CollapsipleTrigger = ({
       className={cn(styles.collapsible__trigger, className)}
     >
       {indicatorDir === 'start' && (
-        <Icon
+        <SvgIcon
           data-trigger-icon
           name="chevron-right"
           data-open={open.toString()}
@@ -177,7 +178,7 @@ const CollapsipleTrigger = ({
         </IconWrapper>
       )}
       {indicatorDir === 'end' && (
-        <Icon
+        <SvgIcon
           data-trigger-icon
           name="chevron-right"
           data-open={open.toString()}

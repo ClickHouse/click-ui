@@ -1,7 +1,7 @@
 import React, { HTMLAttributes, useState } from 'react';
 import { Light as SyntaxHighlighter, createElement } from 'react-syntax-highlighter';
 
-import { IconButton } from '@/components/IconButton';
+import { SvgIconButton } from '@/components/IconButton/SvgIconButton';
 
 import { cn } from '@/lib/cva';
 import useColorStyle, { useButtonStateColors, useNumbersColor } from './useColorStyle';
@@ -151,13 +151,13 @@ export const CodeBlock = ({
       </SyntaxHighlighter>
       <div className={styles['codeblock__button-container']}>
         {showWrapButton && (
-          <IconButton
+          <SvgIconButton
             className={styles['codeblock__button']}
             icon="document"
             onClick={wrapElement}
           />
         )}
-        <IconButton
+        <SvgIconButton
           className={styles['codeblock__button']}
           style={
             {

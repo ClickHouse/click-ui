@@ -6,7 +6,7 @@ import {
   useId,
   useRef,
 } from 'react';
-import { Icon } from '@/components/Icon';
+import { SvgIcon } from '@/components/Icon/SvgIcon';
 import {
   InputEndContent,
   InputStartContent,
@@ -97,7 +97,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
           <InputEndContent>
             {endContent ? endContent : null}
             {loading && (
-              <Icon
+              <SvgIcon
                 name="loading-animated"
                 size="sm"
               />

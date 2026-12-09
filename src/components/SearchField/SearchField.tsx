@@ -1,7 +1,7 @@
 import { forwardRef } from 'react';
 
 import { TextField, type TextFieldProps } from '@/components/TextField';
-import { Icon } from '@/components/Icon';
+import { SvgIcon } from '@/components/Icon/SvgIcon';
 
 export interface SearchFieldProps extends Omit<
   TextFieldProps,
@@ -15,7 +15,7 @@ export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(
     return (
       <TextField
         startContent={
-          <Icon
+          <SvgIcon
             name={isFilter ? 'filter' : 'search'}
             size="sm"
           />
