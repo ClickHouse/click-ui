@@ -15,6 +15,7 @@ import {
   InputWrapper,
   WrapperProps,
 } from '@/components/InputWrapper';
+import { getTextFromNodes } from '@/lib/getTextFromNodes';
 import { mergeRefs } from '@/utils/mergeRefs';
 
 export interface TextFieldProps
@@ -74,7 +75,13 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
     };
     const clearInput = () => {
       onChangeProp('');
+      // The clear button unmounts once the field is empty; keep focus in the field.
+      inputRef.current?.focus();
     };
+
+    // "Clear" plus the field's own name, so several fields on a page stay distinct.
+    const fieldName = getTextFromNodes(label).trim() || props['aria-label']?.trim();
+    const clearLabel = fieldName ? `Clear ${fieldName}` : 'Clear input';
 
     const handleStartContentClick: React.MouseEventHandler<HTMLDivElement> = () => {
       inputRef.current?.focus();
@@ -120,7 +127,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
               <IconButton
                 disabled={disabled}
                 onClick={clearInput}
-                aria-label="clear input"
+                aria-label={clearLabel}
                 data-testid="textfield-clear"
               >
                 <Icon
@@ -133,6 +140,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
               <Icon
                 name="loading-animated"
                 size="sm"
+                aria-label="Loading"
               />
             )}
           </InputEndContent>
