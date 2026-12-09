@@ -130,4 +130,16 @@ describe('DateDetails', () => {
     expect(getByText('Jul 4, 3:40 p.m.')).toBeInTheDocument();
     expect(getByText(String(fiveMinutesAgo.getTime() / 1000))).toBeInTheDocument();
   });
+
+  it('truncates the Unix timestamp to whole seconds', () => {
+    vi.setSystemTime(new Date('2024-12-24T11:45:00'));
+
+    const { getByText } = renderCUI(
+      <DateDetails date={new Date('2024-12-24T11:40:00.750')} />
+    );
+
+    fireEvent.click(getByText('5 minutes ago'));
+
+    expect(getByText('1735058400')).toBeInTheDocument();
+  });
 });
