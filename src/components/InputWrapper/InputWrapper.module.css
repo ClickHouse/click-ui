@@ -189,6 +189,12 @@
   outline: none;
 }
 
+.icon-button:focus-visible {
+  border-radius: var(--click-button-radii-all);
+  outline: 2px solid var(--click-global-color-outline-default);
+  outline-offset: 1px;
+}
+
 .icon-button:not(:disabled) {
   cursor: pointer;
 }
