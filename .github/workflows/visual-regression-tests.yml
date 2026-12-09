@@ -44,7 +44,9 @@ jobs:
           echo "shards=$shards" >> "$GITHUB_OUTPUT"
 
   test:
-    name: visual-regression (${{ matrix.shard }}/${{ strategy.job-total }})
+    # GitHub adds the shard number. A name with an expression shows the
+    # expression itself when the job is skipped.
+    name: visual-regression shard
     needs: resolve
     if: ${{ needs.resolve.outputs.specs != 'NONE' }}
     runs-on: ubuntu-latest
