@@ -23,7 +23,6 @@ const ICON_ONLY_MODULES = {
   CodeBlock: () => import('@/components/CodeBlock'),
   ConfirmationDialog: () => import('@/components/ConfirmationDialog'),
   Dialog: () => import('@/components/Dialog'),
-  FileTabs: () => import('@/components/FileTabs'),
   FileUpload: () => import('@/components/FileUpload'),
   Flyout: () => import('@/components/Flyout'),
   Link: () => import('@/components/Link'),

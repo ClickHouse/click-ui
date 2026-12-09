@@ -11,7 +11,7 @@ import {
   CSSProperties,
 } from 'react';
 import { cn, cva } from '@/lib/cva';
-import { SvgIcon } from '@/components/Icon/SvgIcon';
+import { Icon } from '@/components/Icon';
 import { SvgIconButton } from '@/components/IconButton/SvgIconButton';
 import type { IconName } from '@/components/Icon/Icon.types';
 import type { FileTabProps, FileTabsProps } from './FileTabs.types';
@@ -208,7 +208,7 @@ const Tab = ({
       )}
     >
       <div className={styles['tab-content']}>
-        {typeof icon === 'string' ? <SvgIcon name={icon as IconName} /> : icon}
+        {typeof icon === 'string' ? <Icon name={icon as IconName} /> : icon}
         <span className={styles['tab-content-text']}>{text}</span>
       </div>
       <SvgIconButton
@@ -250,7 +250,7 @@ export const FileTabElement = ({
       {...props}
       className={cn(tabVariants({ active, preview, fixed: true }), className)}
     >
-      {typeof icon === 'string' ? <SvgIcon name={icon as IconName} /> : icon}
+      {typeof icon === 'string' ? <Icon name={icon as IconName} /> : icon}
       {children && <span className={styles['tab-content-text']}>{children}</span>}
     </div>
   );
