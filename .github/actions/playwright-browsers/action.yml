@@ -1,0 +1,32 @@
+name: Install Playwright browsers
+description: >-
+  Install Chromium for Playwright. The browser download is cached by
+  Playwright version and runner image. The system packages of the browser
+  are installed on each run. Run it after `yarn install`.
+
+runs:
+  using: composite
+  steps:
+    - name: Find the cache key
+      id: key
+      shell: bash
+      run: |
+        version="$(node -p "require('@playwright/test/package.json').version")"
+        echo "key=playwright-chromium-$ImageOS-$RUNNER_ARCH-$version" >> "$GITHUB_OUTPUT"
+
+    - name: Cache the browser download
+      id: cache
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/ms-playwright
+        key: ${{ steps.key.outputs.key }}
+
+    - name: Install Chromium and its system packages
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: npx playwright install --with-deps chromium
+
+    - name: Install the system packages of Chromium
+      if: steps.cache.outputs.cache-hit == 'true'
+      shell: bash
+      run: npx playwright install-deps chromium

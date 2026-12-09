@@ -1,0 +1,38 @@
+name: Playwright browsers cache
+
+# A cache that a pull request saves is visible to that pull request only. A
+# cache that the main branch saves is visible to every pull request. This
+# workflow saves the Playwright browser download on main, so that the first
+# visual-regression run of a pull request finds it.
+on:
+  push:
+    branches: [main]
+    paths:
+      - yarn.lock
+      - .github/actions/playwright-browsers/**
+      - .github/workflows/playwright-browsers-cache.yml
+  schedule:
+    # GitHub removes a cache that no run read for 7 days.
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+env:
+  HUSKY: 0
+
+jobs:
+  cache:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - uses: ./.github/actions/playwright-browsers

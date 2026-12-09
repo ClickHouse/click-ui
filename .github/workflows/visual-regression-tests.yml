@@ -14,10 +14,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  visual-regression:
+  # Decide which specs the diff affects before doing any expensive setup.
+  # See .scripts/js/affected-visual-specs for the resolution rules.
+  resolve:
     # Keep this check advisory: a skipped job counts as passing for required checks.
     if: ${{ github.event.pull_request.state == 'open' && !contains(github.event.pull_request.labels.*.name, 'skip:visual-regression') }}
     runs-on: ubuntu-latest
+    outputs:
+      specs: ${{ steps.affected.outputs.result }}
+      shards: ${{ steps.affected.outputs.shards }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -28,45 +33,84 @@ jobs:
         with:
           node-version: '24.x'
 
-      - name: Enable Corepack
-        run: corepack enable
-
-      # Decide which specs the diff affects before doing any expensive setup.
-      # See .scripts/js/affected-visual-specs for the resolution rules.
       - name: Resolve affected specs
         id: affected
         run: |
           base="origin/${{ github.base_ref }}"
           result="$(node .scripts/js/affected-visual-specs "$base")"
           echo "result=$result" >> "$GITHUB_OUTPUT"
+          # The full suite runs in 4 parallel jobs, a scoped run in one.
+          if [ "$result" = "ALL" ]; then shards='[1,2,3,4]'; else shards='[1]'; fi
+          echo "shards=$shards" >> "$GITHUB_OUTPUT"
+
+  test:
+    name: visual-regression (${{ matrix.shard }}/${{ strategy.job-total }})
+    needs: resolve
+    if: ${{ needs.resolve.outputs.specs != 'NONE' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.resolve.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+
+      - name: Enable Corepack
+        run: corepack enable
 
       - name: Install dependencies
-        if: steps.affected.outputs.result != 'NONE'
         run: yarn install --immutable
 
-      - name: Install Playwright browsers
-        if: steps.affected.outputs.result != 'NONE'
-        run: npx playwright install --with-deps chromium
+      - uses: ./.github/actions/playwright-browsers
+
+      # The tests run against this build (VISUAL_STORYBOOK_DIR in
+      # playwright.config.ts), not against the dev server.
+      - name: Build Storybook
+        run: yarn storybook:build
 
       # NOTE: The tests path is located in playwright.config.ts
       # e.g. ./tests
       - name: Run visual regression tests
-        if: steps.affected.outputs.result != 'NONE'
+        env:
+          VISUAL_STORYBOOK_DIR: .storybook/out
+          SPECS: ${{ needs.resolve.outputs.specs }}
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
         run: |
-          if [ "${{ steps.affected.outputs.result }}" = "ALL" ]; then
-            echo "Running the full visual-regression suite."
-            npx playwright test
+          if [ "$SPECS" = "ALL" ]; then
+            echo "Running shard $SHARD of the full visual-regression suite."
+            npx playwright test --shard="$SHARD"
           else
-            echo "Running scoped specs: ${{ steps.affected.outputs.result }}"
-            npx playwright test ${{ steps.affected.outputs.result }}
+            echo "Running scoped specs: $SPECS"
+            # Word splitting is intended: SPECS is a list of paths.
+            # shellcheck disable=SC2086
+            npx playwright test $SPECS
           fi
 
       - name: Upload test results
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/
           retention-days: 30
+
+  # One check with the name of the job before the split. It passes when every
+  # shard passed or when no spec needed a run.
+  visual-regression:
+    needs: [resolve, test]
+    if: ${{ !cancelled() && needs.resolve.result != 'skipped' }}
+    runs-on: ubuntu-slim
+    steps:
+      - name: Check the shards
+        env:
+          RESOLVE: ${{ needs.resolve.result }}
+          TEST: ${{ needs.test.result }}
+        run: |
+          echo "resolve: $RESOLVE, shards: $TEST"
+          [ "$RESOLVE" = success ] && { [ "$TEST" = success ] || [ "$TEST" = skipped ]; }
