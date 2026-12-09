@@ -31,7 +31,7 @@ export interface IconButtonFrameProps extends Omit<IconButtonProps, 'icon'> {
   children: ReactNode;
 }
 
-/** The button of `IconButton` and `SvgIconButton`, around an icon. */
+/** The button of `IconButton` and `IconButtonLite`, around an icon. */
 export const IconButtonFrame = forwardRef<HTMLButtonElement, IconButtonFrameProps>(
   (
     {

@@ -3,8 +3,8 @@ import * as RadixUIToast from '@radix-ui/react-toast';
 import { cn, cva } from '@/lib/cva';
 import { toastsEventEmitter } from './toastEmitter';
 import type { IconName, IconProps } from '@/components/Icon';
-import { SvgIcon } from '@/components/Icon/SvgIcon';
-import { SvgIconButton } from '@/components/IconButton/SvgIconButton';
+import { IconLite } from '@/components/Icon/IconLite';
+import { IconButtonLite } from '@/components/IconButton/IconButtonLite';
 import { Button } from '@/components/Button';
 import {
   ToastContextProps,
@@ -39,7 +39,7 @@ const ToastIcon = ({
   className,
   ...props
 }: IconProps & { $type?: ToastType }) => (
-  <SvgIcon
+  <IconLite
     {...props}
     className={cn(toastIconVariants({ type: $type }), className)}
   />
@@ -93,7 +93,7 @@ export const Toast = ({
         )}
         <div className={styles.toast__title}>{title}</div>
         <RadixUIToast.Close asChild>
-          <SvgIconButton
+          <IconButtonLite
             icon="cross"
             type="ghost"
           />

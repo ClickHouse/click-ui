@@ -5,7 +5,7 @@ import {
   ReactNode,
   forwardRef,
 } from 'react';
-import { SvgIcon } from '@/components/Icon/SvgIcon';
+import { IconLite } from '@/components/Icon/IconLite';
 import { cn, cva } from '@/lib/cva';
 
 import type { LinkProps } from './Link.types';
@@ -76,7 +76,7 @@ const LinkRender = <T extends ElementType = 'a'>(
       {children}
       {icon && (
         <span>
-          <SvgIcon
+          <IconLite
             name={icon}
             className={cn(iconVariants({ size }))}
             data-testid={icon}

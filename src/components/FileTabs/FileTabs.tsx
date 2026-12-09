@@ -12,7 +12,7 @@ import {
 } from 'react';
 import { cn, cva } from '@/lib/cva';
 import { Icon } from '@/components/Icon';
-import { SvgIconButton } from '@/components/IconButton/SvgIconButton';
+import { IconButtonLite } from '@/components/IconButton/IconButtonLite';
 import type { IconName } from '@/components/Icon/Icon.types';
 import type { FileTabProps, FileTabsProps } from './FileTabs.types';
 import { TabContext } from './TabContext';
@@ -211,7 +211,7 @@ const Tab = ({
         {typeof icon === 'string' ? <Icon name={icon as IconName} /> : icon}
         <span className={styles['tab-content-text']}>{text}</span>
       </div>
-      <SvgIconButton
+      <IconButtonLite
         className={styles['empty-button']}
         htmlType="button"
         icon="cross"

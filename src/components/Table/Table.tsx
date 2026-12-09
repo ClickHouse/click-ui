@@ -16,8 +16,8 @@ import {
 
 import { CheckedState } from '@radix-ui/react-checkbox';
 
-import { SvgIcon } from '@/components/Icon/SvgIcon';
-import { SvgIconButton } from '@/components/IconButton/SvgIconButton';
+import { IconLite } from '@/components/Icon/IconLite';
+import { IconButtonLite } from '@/components/IconButton/IconButtonLite';
 import { Skeleton } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import { HorizontalDirection } from '@/types';
@@ -172,7 +172,7 @@ const TableHeader = ({
   const headerContent = (
     <>
       {isSorted && isSortable && sortPosition == 'start' && (
-        <SvgIcon
+        <IconLite
           name="arrow-down"
           size="sm"
           aria-hidden="true"
@@ -181,7 +181,7 @@ const TableHeader = ({
       )}
       {label}
       {isSorted && isSortable && sortPosition == 'end' && (
-        <SvgIcon
+        <IconLite
           name="arrow-down"
           size="sm"
           aria-hidden="true"
@@ -569,7 +569,7 @@ const TableBodyRow = ({
         <td className={cn(actionsCellVariants({ size }))}>
           <div className={cn(styles.table__actions)}>
             {actionsList.includes('editAction') && (
-              <SvgIconButton
+              <IconButtonLite
                 type="ghost"
                 htmlType="button"
                 disabled={isDisabled || isDeleted || !isEditable}
@@ -580,7 +580,7 @@ const TableBodyRow = ({
               />
             )}
             {actionsList.includes('deleteAction') && (
-              <SvgIconButton
+              <IconButtonLite
                 disabled={isDisabled || !isDeletable}
                 type="ghost"
                 htmlType="button"
@@ -603,7 +603,7 @@ const TableBodyRow = ({
 const LoadingData = () => {
   return (
     <>
-      <SvgIcon
+      <IconLite
         name="loading-animated"
         size="sm"
       />

@@ -2,6 +2,7 @@
 // that imports it brings every image of those sets into the bundle of an app.
 // The components below draw only icons. Loading one of them must not load a
 // registry: each mock fails the import if it does.
+// Temporary: CUI-333 removes this test with `IconLite` and `IconButtonLite`.
 vi.mock('@/components/Assets/Flags/system/FlagsLight', () => {
   throw new Error('loaded the flag registry');
 });

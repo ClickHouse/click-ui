@@ -14,7 +14,7 @@ import { useInputModality } from '@/hooks/internal';
 import Popover_Arrow from '@/components/Assets/Icons/Popover-Arrow';
 import { IconWrapper } from '@/components/IconWrapper';
 import type { IconWrapperProps } from '@/components/IconWrapper';
-import { SvgIcon } from '@/components/Icon/SvgIcon';
+import { IconLite } from '@/components/Icon/IconLite';
 import type { IconName } from '@/components/Icon';
 import type { HorizontalDirection } from '@/types';
 import { useResolvedPortalContainer } from '@/providers/PortalContext';
@@ -91,7 +91,7 @@ const DropdownTrigger = ({
         >
           {children}
         </IconWrapper>
-        <SvgIcon name="chevron-right" />
+        <IconLite name="chevron-right" />
       </DropdownMenuItem>
     );
   }

@@ -1,4 +1,4 @@
-import { SvgIcon } from '@/components/Icon/SvgIcon';
+import { IconLite } from '@/components/Icon/IconLite';
 import { cn, cva } from '@/lib/cva';
 import { forwardRef } from 'react';
 import styles from './Button.module.css';
@@ -58,7 +58,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     >
       {iconLeft && (
         <span className={styles.button__icon}>
-          <SvgIcon
+          <IconLite
             name={iconLeft}
             aria-hidden
             size="sm"
@@ -70,7 +70,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 
       {iconRight && (
         <span className={styles.button__icon}>
-          <SvgIcon
+          <IconLite
             name={iconRight}
             aria-hidden
             size="sm"

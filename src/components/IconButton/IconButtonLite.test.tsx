@@ -1,6 +1,6 @@
 import { createRef, type ReactNode } from 'react';
 import { IconButton } from '@/components/IconButton';
-import { SvgIconButton } from '@/components/IconButton/SvgIconButton';
+import { IconButtonLite } from '@/components/IconButton/IconButtonLite';
 import { renderCUI } from '@/utils/test-utils';
 
 const markupOf = (node: ReactNode) => {
@@ -8,9 +8,9 @@ const markupOf = (node: ReactNode) => {
   return container.querySelector('[data-testid="host"]')?.innerHTML;
 };
 
-describe('SvgIconButton', () => {
+describe('IconButtonLite', () => {
   it('renders the same markup as IconButton', () => {
-    expect(markupOf(<SvgIconButton icon="cross" />)).toEqual(
+    expect(markupOf(<IconButtonLite icon="cross" />)).toEqual(
       markupOf(<IconButton icon="cross" />)
     );
   });
@@ -29,7 +29,7 @@ describe('SvgIconButton', () => {
 
     expect(
       markupOf(
-        <SvgIconButton
+        <IconButtonLite
           icon="cross"
           {...props}
         />
@@ -47,7 +47,7 @@ describe('SvgIconButton', () => {
   it('forwards the ref to the button', () => {
     const ref = createRef<HTMLButtonElement>();
     const { getByRole } = renderCUI(
-      <SvgIconButton
+      <IconButtonLite
         icon="cross"
         ref={ref}
       />

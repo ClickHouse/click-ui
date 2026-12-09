@@ -1,6 +1,6 @@
 import { Badge } from '@/components/Badge';
 import { Icon } from '@/components/Icon';
-import { SvgIcon } from '@/components/Icon/SvgIcon';
+import { IconLite } from '@/components/Icon/IconLite';
 import { Title } from '@/components/Title';
 import { Text } from '@/components/Text';
 import { cn, cva } from '@/lib/cva';
@@ -85,7 +85,7 @@ export const CardSecondary = ({
           {...(isInfoLink ? { href: infoUrl } : {})}
         >
           <Text className={styles.infolink__text}>{infoText}</Text>
-          <SvgIcon
+          <IconLite
             className={styles.infolink__icon}
             size={infoAssetSize}
             name={infoIcon}

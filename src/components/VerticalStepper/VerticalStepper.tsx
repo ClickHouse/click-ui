@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import { SvgIcon } from '@/components/Icon/SvgIcon';
+import { IconLite } from '@/components/Icon/IconLite';
 import { cn, cva } from '@/lib/cva';
 import styles from './VerticalStepper.module.css';
 import {
@@ -121,7 +121,7 @@ const VerticalStep = ({
       >
         <div className={cn(bubbleVariants({ type, status }))}>
           {type === 'numbered' && status === 'complete' ? (
-            <SvgIcon
+            <IconLite
               name="check"
               size="xs"
               className={styles.step__check}

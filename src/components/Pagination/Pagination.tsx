@@ -1,6 +1,6 @@
 import { MouseEventHandler, ReactElement, useCallback, useRef } from 'react';
 import { Container } from '@/components/Container';
-import { SvgIconButton } from '@/components/IconButton/SvgIconButton';
+import { IconButtonLite } from '@/components/IconButton/IconButtonLite';
 import { NumberField } from '@/components/NumberField';
 import { Select } from '@/components/Select';
 import { Text } from '@/components/Text';
@@ -113,7 +113,7 @@ export const Pagination = ({
         gap="xxs"
         fillWidth={false}
       >
-        <SvgIconButton
+        <IconButtonLite
           icon="chevron-left"
           type="ghost"
           disabled={leftButtonDisabled}
@@ -157,7 +157,7 @@ export const Pagination = ({
             of {formatNumber(totalPages)}
           </Text>
         )}
-        <SvgIconButton
+        <IconButtonLite
           icon="chevron-right"
           type="ghost"
           disabled={rightButtonDisabled}

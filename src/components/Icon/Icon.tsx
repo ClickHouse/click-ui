@@ -1,5 +1,5 @@
 import { IconName, ImageName, ImageType } from './Icon.types';
-import { IconGlyph } from './SvgIcon';
+import { IconGlyph } from './IconGlyph';
 import { resolveAssetName } from '@/components/Assets/config';
 import { Flag } from '@/components/Assets/Flags/system/Flag';
 import FlagsLight from '@/components/Assets/Flags/system/FlagsLight';
