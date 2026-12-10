@@ -189,8 +189,9 @@
   outline: none;
 }
 
-.icon-button:focus-visible {
-  border-radius: var(--click-button-radii-all);
+/* The button is taller than wide, so the ring goes on its icon to stay square. */
+.icon-button:focus-visible > * {
+  border-radius: var(--click-button-iconButton-radii-all);
   outline: 2px solid var(--click-global-color-outline-default);
   outline-offset: 1px;
 }
