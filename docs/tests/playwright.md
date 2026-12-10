@@ -182,6 +182,22 @@ import { test, expect } from "@playwright/test";
 import { test, expect } from "@chromatic-com/playwright"; 
 ```
 
+## Visual regression tests in CI
+
+The `visual-regression-tests.yml` workflow tests a static Storybook build, not the dev server. A story then loads a few bundled files, so each test is faster.
+
+- When the diff needs the full suite, it runs in 4 parallel jobs, `visual-regression shard (1)` to `visual-regression shard (4)`. Each job runs one quarter of the tests (Playwright `--shard`). A scoped run uses one job.
+- The `visual-regression` check passes when every job passed or no spec needed a run.
+
+To run the tests against a static build on your machine (needs `python3`):
+
+```sh
+yarn storybook:build
+VISUAL_STORYBOOK_DIR=.storybook/out npx playwright test
+```
+
+Screenshots depend on the operating system (see above), so compare them on Linux only.
+
 ## Skipping the CI run for a pull request
 
 Maintainers can skip two advisory checks with a label when a diff cannot affect them, for
@@ -189,7 +205,7 @@ example a CI-only or config-only change:
 
 | Label | Skips |
 | --- | --- |
-| `skip:visual-regression` | the `visual-regression` job (`visual-regression-tests.yml`) |
+| `skip:visual-regression` | the `visual-regression` jobs (`visual-regression-tests.yml`) |
 | `skip:storybook-preview` | the per-PR Vercel Storybook preview (`storybook-vercel.yml`) |
 
 The check then reports **skipped**; removing the label runs it again. Good to know:
