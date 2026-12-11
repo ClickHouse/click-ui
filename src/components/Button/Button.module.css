@@ -53,8 +53,9 @@
   border-color: var(--click-button-basic-color-primary-stroke-active);
   background-color: var(--click-button-basic-color-primary-background-active);
   font: var(--click-button-basic-typography-label-active);
-  outline: 2px solid var(--click-button-basic-color-primary-stroke-active);
-  outline-offset: 2px;
+  outline: var(--click-local-focus-outline-width) solid
+    var(--click-button-basic-color-primary-stroke-active);
+  outline-offset: var(--click-local-focus-outline-offset);
 }
 
 .button_primary:active:not(:disabled) {
@@ -89,8 +90,8 @@
   border-color: var(--click-button-basic-color-secondary-stroke-active);
   background-color: var(--click-button-basic-color-secondary-background-active);
   font: var(--click-button-basic-typography-label-active);
-  outline: 2px solid var(--click-global-color-outline-default);
-  outline-offset: 2px;
+  outline: var(--click-local-focus-outline);
+  outline-offset: var(--click-local-focus-outline-offset);
 }
 
 .button_secondary:active:not(:disabled) {
@@ -125,8 +126,8 @@
   border-color: var(--click-button-basic-color-empty-stroke-active);
   background-color: var(--click-button-basic-color-empty-background-active);
   font: var(--click-button-basic-typography-label-active);
-  outline: 2px solid var(--click-global-color-outline-default);
-  outline-offset: 2px;
+  outline: var(--click-local-focus-outline);
+  outline-offset: var(--click-local-focus-outline-offset);
 }
 
 .button_empty:active:not(:disabled) {
@@ -161,8 +162,8 @@
   border-color: var(--click-button-basic-color-danger-stroke-active);
   background-color: var(--click-button-basic-color-danger-background-active);
   font: var(--click-button-basic-typography-label-active);
-  outline: 2px solid var(--click-global-color-outline-default);
-  outline-offset: 2px;
+  outline: var(--click-local-focus-outline);
+  outline-offset: var(--click-local-focus-outline-offset);
 }
 
 .button_danger:active:not(:disabled) {

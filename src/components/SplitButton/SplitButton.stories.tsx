@@ -58,7 +58,7 @@ const meta: Meta<typeof SplitButton> = {
         style={{
           display: 'inline-flex',
           padding: '24px',
-          background: '#f5f5f5',
+          background: 'var(--click-global-color-background-default)',
         }}
       >
         <Story />

@@ -205,8 +205,8 @@ styles, keep it empty and mark it with
   `:disabled`, `:focus-visible`); `data-*` attributes emitted by Radix (`[data-state='checked']`,
   `[data-disabled]`, `[data-side='top']`); a BEM modifier class set through `cva`. Never select
   on a third-party library's generated class names or on a child component's tag names.
-- Every interactive element has a `:focus-visible` style. Never `outline: none` without a
-  visible replacement.
+- Every interactive element has a `:focus-visible` style, drawn with the focus tokens in
+  `src/theme/styles/local-tokens.css`. Never `outline: none` without a visible replacement.
 - Every major transition or animation is disabled or reduced inside
   `@media (prefers-reduced-motion: reduce)`.
 - Property order is enforced by stylelint. `yarn lint:css:fix` fixes most of it.

@@ -101,8 +101,8 @@
 }
 
 .table__header-content_interactive:focus-visible {
-  outline: 2px solid var(--click-global-color-outline-default);
-  outline-offset: 2px;
+  outline: var(--click-local-focus-outline);
+  outline-offset: var(--click-local-focus-outline-offset);
 }
 
 .table__resizer {
@@ -136,8 +136,8 @@
 
 .table__resizer:focus-visible {
   opacity: 1;
-  outline: 2px solid var(--click-global-color-outline-default);
-  outline-offset: 2px;
+  outline: var(--click-local-focus-outline);
+  outline-offset: var(--click-local-focus-outline-offset);
 }
 
 .table__sort-icon {
