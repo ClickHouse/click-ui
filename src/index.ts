@@ -311,6 +311,7 @@ export type { TitleProps } from './components/Title';
 export { VerticalStepper } from './components/VerticalStepper';
 export type {
   VerticalStepperProps,
+  VerticalStepperSize,
   VerticalStepProps,
 } from './components/VerticalStepper';
 

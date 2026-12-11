@@ -27,6 +27,7 @@ type Story = StoryObj<typeof VerticalStepper>;
 export const Playground: Story = {
   args: {
     type: 'bulleted',
+    size: 'md',
     children: (
       <>
         <VerticalStepper.Step
@@ -248,6 +249,86 @@ export const WrappedLabel: Story = {
           status="active"
         >
           <Text>Text Value 2</Text>
+        </VerticalStepper.Step>
+      </>
+    ),
+  },
+};
+
+export const NumberedSmall: Story = {
+  decorators: [
+    Story => (
+      <div style={{ maxWidth: '400px' }}>
+        <Story />
+      </div>
+    ),
+  ],
+  args: {
+    type: 'numbered',
+    size: 'sm',
+    children: (
+      <>
+        <VerticalStepper.Step
+          onClick={fn()}
+          label="Label 1"
+          status="complete"
+        >
+          <Text color="muted">Text Value 1</Text>
+        </VerticalStepper.Step>
+        <VerticalStepper.Step
+          onClick={fn()}
+          label="Label 2"
+          status="active"
+        >
+          <Text color="muted">
+            Text Value 2, long enough to wrap onto a second line in a narrow column.
+          </Text>
+        </VerticalStepper.Step>
+        <VerticalStepper.Step
+          onClick={fn()}
+          label="Label 3"
+        >
+          <Text color="muted">Text Value 3</Text>
+        </VerticalStepper.Step>
+      </>
+    ),
+  },
+};
+
+export const BulletedSmall: Story = {
+  decorators: [
+    Story => (
+      <div style={{ maxWidth: '400px' }}>
+        <Story />
+      </div>
+    ),
+  ],
+  args: {
+    type: 'bulleted',
+    size: 'sm',
+    children: (
+      <>
+        <VerticalStepper.Step
+          onClick={fn()}
+          label="Label 1"
+          status="complete"
+        >
+          <Text color="muted">Text Value 1</Text>
+        </VerticalStepper.Step>
+        <VerticalStepper.Step
+          onClick={fn()}
+          label="Label 2"
+          status="active"
+        >
+          <Text color="muted">
+            Text Value 2, long enough to wrap onto a second line in a narrow column.
+          </Text>
+        </VerticalStepper.Step>
+        <VerticalStepper.Step
+          onClick={fn()}
+          label="Label 3"
+        >
+          <Text color="muted">Text Value 3</Text>
         </VerticalStepper.Step>
       </>
     ),
