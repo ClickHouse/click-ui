@@ -3,6 +3,7 @@ import {
   areDatesWithinMaxRange,
   formatSelectedDate,
   formatSelectedDateTime,
+  formatSelectedDateTimeWithSeconds,
   isDateNotInAllowList,
   isDateRangeTheWholeMonth,
   isDateRangeValid,
@@ -234,9 +235,24 @@ describe('DatePicker utils', () => {
       expect(formatSelectedDate('UTC', date)).toBe('Apr 30, 2026');
     });
 
-    it('renders the time of day from the UTC hour and minute', () => {
-      const date = new Date('2026-04-30T14:30:00Z');
-      expect(formatSelectedDateTime('UTC', date)).toMatch(/02:30\s?PM/);
+    it('renders the time of day as 24-hour UTC, without a meridiem', () => {
+      const afternoon = new Date('2026-04-30T13:15:00Z');
+      const morning = new Date('2026-04-30T01:15:00Z');
+      const midnight = new Date('2026-04-30T00:05:00Z');
+
+      expect(formatSelectedDateTime('UTC', afternoon)).toBe('Apr 30, 13:15 UTC');
+      expect(formatSelectedDateTime('UTC', morning)).toBe('Apr 30, 01:15 UTC');
+      expect(formatSelectedDateTime('UTC', midnight)).toBe('Apr 30, 00:05 UTC');
+    });
+
+    it('renders seconds in 24-hour UTC when they are included', () => {
+      const date = new Date('2026-04-30T13:15:45Z');
+      expect(formatSelectedDateTimeWithSeconds('UTC', date)).toBe('Apr 30, 13:15:45 UTC');
+    });
+
+    it('keeps a meridiem when formatting local time', () => {
+      const date = new Date('2026-04-30T13:15:00');
+      expect(formatSelectedDateTime('system', date)).toMatch(/01:15\s?PM/);
     });
   });
 

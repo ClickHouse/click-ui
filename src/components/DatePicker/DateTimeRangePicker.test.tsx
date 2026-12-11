@@ -1425,7 +1425,7 @@ describe('DateTimeRangePicker', () => {
       );
 
       expect(getByTestId('datetimepicker-input').textContent).toBe(
-        'Apr 30, 08:00 am – Apr 30, 02:30 pm'
+        'Apr 30, 08:00 UTC – Apr 30, 14:30 UTC'
       );
     });
 
@@ -1433,7 +1433,7 @@ describe('DateTimeRangePicker', () => {
       const startDate = new Date('2026-04-30T08:00:00Z');
       const endDate = new Date('2026-04-30T14:30:00Z');
 
-      const { getAllByTestId, getByTestId } = renderCUI(
+      const { getAllByTestId, getByTestId, queryByRole } = renderCUI(
         <DateTimeRangePicker
           endDate={endDate}
           onSelectDateRange={vi.fn()}
@@ -1446,6 +1446,36 @@ describe('DateTimeRangePicker', () => {
 
       const timeInputs = getAllByTestId('date-time-picker-time-input');
       expect((timeInputs[0] as HTMLInputElement).value).toBe('08:00');
+      expect(getByTestId('date-time-picker-utc')).toHaveTextContent('UTC');
+      expect(queryByRole('button', { name: 'am' })).not.toBeInTheDocument();
+      expect(queryByRole('button', { name: 'pm' })).not.toBeInTheDocument();
+    });
+
+    it('keeps an afternoon hour typed as 24-hour time', async () => {
+      const { getByTestId, queryByRole } = renderCUI(
+        <DateTimeRangePicker
+          endDate={new Date('2026-04-30T14:30:00Z')}
+          onSelectDateRange={vi.fn()}
+          startDate={new Date('2026-04-30T08:00:00Z')}
+          timezone="UTC"
+        />
+      );
+
+      await userEvent.click(getByTestId('datetimepicker-input'));
+      await userEvent.click(getByTestId('tabbed-calendar-trigger-end'));
+
+      const timeInput = getByTestId('date-time-picker-time-input');
+      expect(timeInput).toHaveValue('14:30');
+      expect(queryByRole('button', { name: 'pm' })).not.toBeInTheDocument();
+
+      await userEvent.click(timeInput);
+      await userEvent.keyboard(
+        '{backspace}{backspace}{backspace}{backspace}{backspace}8:15'
+      );
+
+      expect(getByTestId('datetimepicker-input').textContent).toBe(
+        'Apr 30, 08:00 UTC – Apr 30, 08:15 UTC'
+      );
     });
   });
 });
