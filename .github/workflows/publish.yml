@@ -135,8 +135,9 @@ jobs:
           # The App creates the bump commit and the v* tag past the rules that keep both to
           # maintainers, and a dev release publishes unreviewed code. So only maintainers publish.
           if [[ "$DRY_RUN" != "true" ]]; then
-            CAN_MAINTAIN=$(run_or_reject gh api "repos/$GITHUB_REPOSITORY/collaborators/$ACTOR/permission" --jq '.user.permissions.maintain')
-            if [[ "$CAN_MAINTAIN" != "true" ]]; then
+            # role_name is the one role field the API always returns; a custom role is refused.
+            ROLE=$(run_or_reject gh api "repos/$GITHUB_REPOSITORY/collaborators/$ACTOR/permission" --jq '.role_name')
+            if [[ "$ROLE" != "maintain" && "$ROLE" != "admin" ]]; then
               reject "❌ Error: only maintainers can publish, and $ACTOR is not one. Ask a maintainer to start the run, or tick dry_run."
             fi
             # Logins are case-insensitive.
