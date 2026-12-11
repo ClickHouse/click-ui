@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { ProgressBarProps } from './ProgressBar.types';
-import { IconButton } from '@/components/IconButton';
+import { IconButtonLite } from '@/components/IconButton/IconButtonLite';
 import { cn, cva } from '@/lib/cva';
 import styles from './ProgressBar.module.css';
 
@@ -71,7 +71,7 @@ export const ProgressBar = ({
           <span className={styles.progresstext}>
             {successMessage && completed ? successMessage : label || `${progress}%`}
           </span>
-          <IconButton
+          <IconButtonLite
             size="sm"
             type="ghost"
             icon="cross"

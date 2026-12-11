@@ -2,7 +2,7 @@ import { Title } from '@/components/Title';
 import { Text, type TextAlignment } from '@/components/Text';
 import { withTopBadge } from './withTopBadge';
 import { Button } from '@/components/Button';
-import { Icon } from '@/components/Icon';
+import { IconLite } from '@/components/Icon/IconLite';
 import { Spacer } from '@/components/Spacer';
 import { cn, cva } from '@/lib/cva';
 import { openInNewTab } from '@/utils/url';
@@ -128,7 +128,7 @@ const Card = ({
             />
           ) : (
             icon && (
-              <Icon
+              <IconLite
                 name={icon}
                 aria-hidden
               />

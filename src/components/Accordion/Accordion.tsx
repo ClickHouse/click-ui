@@ -1,5 +1,5 @@
 import * as RadixAccordion from '@radix-ui/react-accordion';
-import { Icon } from '@/components/Icon';
+import { IconLite } from '@/components/Icon/IconLite';
 import { Spacer } from '@/components/Spacer';
 import { Text } from '@/components/Text';
 import { cn, cva } from '@/lib/cva';
@@ -63,14 +63,14 @@ const Accordion = ({
       <RadixAccordion.Trigger className={triggerVariants({ size, color, fillWidth })}>
         <div className={styles['accordion__icons-wrapper']}>
           <div className={styles['accordion__icon-wrapper']}>
-            <Icon
+            <IconLite
               name="chevron-right"
               size={iconSize || size}
               aria-label="accordion icon"
             />
           </div>
           {icon ? (
-            <Icon
+            <IconLite
               name={icon}
               size={iconSize || size}
             />
