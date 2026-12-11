@@ -1,6 +1,8 @@
+import { useId } from 'react';
 import type { SVGAssetProps } from '@/types';
 
 const RustBase = ({ theme, ...props }: SVGAssetProps) => {
+  const uid = useId();
   const color = theme === 'dark' ? 'white' : '#161517';
 
   return (
@@ -12,7 +14,7 @@ const RustBase = ({ theme, ...props }: SVGAssetProps) => {
       xmlns="http://www.w3.org/2000/svg"
       {...props}
     >
-      <g clipPath="url(#clip0_3280_12848)">
+      <g clipPath={`url(#${uid}-clip0_3280_12848)`}>
         <path
           d="M26.8693 23.245H34.7184C39.5486 23.245 39.5486 28.0752 34.7184 28.0752H26.8693V23.245ZM8.15234 45.5846H32.3033V38.9431H26.8693V34.1129H32.9071C39.5486 34.1129 35.9259 45.5846 41.3599 45.5846H56.4542V34.1129H52.8316V35.3205C52.8316 40.1507 47.3976 39.5469 46.7938 36.528C46.1901 33.5092 43.775 31.0941 43.1712 31.0941C52.2278 26.2639 46.7938 16.6035 39.5486 16.6035H11.1712V23.245H17.2089V38.9431H8.15234V45.5846Z"
           fill={color}
@@ -286,7 +288,7 @@ const RustBase = ({ theme, ...props }: SVGAssetProps) => {
         />
       </g>
       <defs>
-        <clipPath id="clip0_3280_12848">
+        <clipPath id={`${uid}-clip0_3280_12848`}>
           <rect
             width="64"
             height="64"
