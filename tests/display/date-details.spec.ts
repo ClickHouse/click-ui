@@ -1,7 +1,7 @@
 // Affected-spec coverage for scoped visual-regression runs in CI.
 // See .scripts/js/affected-visual-specs
 // @covers src/components/DateDetails
-import { test as it, expect } from '@playwright/test';
+import { test as it, expect, type Page } from '@playwright/test';
 import { getStoryUrl } from '../utils';
 
 const { describe, use } = it;
@@ -9,10 +9,10 @@ const { describe, use } = it;
 const harnessLocator = '[data-testid="date-details-harness"]';
 const contentLocator = '[data-radix-popper-content-wrapper]';
 
-// The trigger is the wrapping `<div>` inside `<Popover.Trigger asChild>` — the
-// only direct-child element of the harness (the popover content mounts in a
-// portal elsewhere).
-const triggerLocator = `${harnessLocator} > div`;
+// The trigger is the `<button>` rendered by `<Popover.Trigger asChild>` — the
+// only button inside the harness (the popover content mounts in a portal
+// elsewhere). Located by role so the spec verifies the semantic button.
+const getTrigger = (page: Page) => page.locator(harnessLocator).getByRole('button');
 
 // Popover has no open/close animation, but give the portal a beat to mount.
 const settleMs = 200;
@@ -37,7 +37,7 @@ describe('DateDetails Visual Regression', () => {
       });
       const harness = page.locator(harnessLocator);
       await expect(harness).toBeVisible({ timeout: 10000 });
-      await page.locator(triggerLocator).hover();
+      await getTrigger(page).hover();
       await page.waitForTimeout(settleMs);
       await expect(harness).toHaveScreenshot('datedetails-trigger-hover-light.png', {
         maxDiffPixels: 100,
@@ -53,7 +53,7 @@ describe('DateDetails Visual Regression', () => {
       await page.goto(getStoryUrl('display-datedetails--trigger', 'light'), {
         waitUntil: 'networkidle',
       });
-      const trigger = page.locator(triggerLocator);
+      const trigger = getTrigger(page);
       await expect(trigger).toBeVisible({ timeout: 10000 });
       await expect(trigger.locator('a')).toHaveCount(0);
       const link = trigger.locator('span').first();
@@ -84,7 +84,7 @@ describe('DateDetails Visual Regression', () => {
       await page.goto(getStoryUrl('display-datedetails--open', 'light'), {
         waitUntil: 'networkidle',
       });
-      await page.locator(triggerLocator).click();
+      await getTrigger(page).click();
       const content = page.locator(contentLocator).first();
       await expect(content).toBeVisible({ timeout: 10000 });
       await page.waitForTimeout(settleMs);
@@ -101,7 +101,7 @@ describe('DateDetails Visual Regression', () => {
       await page.goto(getStoryUrl('display-datedetails--open'), {
         waitUntil: 'networkidle',
       });
-      await page.locator(triggerLocator).click();
+      await getTrigger(page).click();
       const content = page.locator(contentLocator).first();
       await expect(content).toBeVisible({ timeout: 10000 });
       await page.waitForTimeout(settleMs);
