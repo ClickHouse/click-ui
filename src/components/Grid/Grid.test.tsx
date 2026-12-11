@@ -170,4 +170,23 @@ describe('Grid', () => {
       expect.objectContaining({ rowStart: 100, rowCount: 3, columnCount: 2 })
     );
   });
+
+  it('copies the current selection from the context menu without getMenuOptions', async () => {
+    vi.mocked(copyGridElements).mockClear();
+    const { getByTestId, findByRole } = renderCUI(
+      <Grid
+        rowCount={3}
+        columnCount={2}
+        columnWidth={columnWidthTestFn}
+        cell={Cell}
+      />
+    );
+
+    fireEvent.contextMenu(getByTestId('row-cell-2-1'), { buttons: 2 });
+    fireEvent.click(await findByRole('menuitem', { name: 'Copy' }));
+
+    expect(copyGridElements).toHaveBeenCalledWith(
+      expect.objectContaining({ focus: { row: 2, column: 1 } })
+    );
+  });
 });
