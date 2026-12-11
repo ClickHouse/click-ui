@@ -15,7 +15,7 @@ import type { ButtonProps } from '@/components/Button';
 import { CodeBlock } from '@/components/CodeBlock';
 import { Container } from '@/components/Container';
 import type { ContainerProps } from '@/components/Container';
-import { Icon } from '@/components/Icon';
+import { IconLite } from '@/components/Icon/IconLite';
 import { Separator } from '@/components/Separator';
 import { Spacer } from '@/components/Spacer';
 import { CrossButton } from '@/components/CrossButton';
@@ -236,7 +236,7 @@ const Header = ({
           {showClose && (
             <DialogClose asChild>
               <CrossButton data-testid="flyout-header-close-btn">
-                <Icon
+                <IconLite
                   name="cross"
                   size={type === 'inline' ? 'md' : 'lg'}
                 />
@@ -280,7 +280,7 @@ const Header = ({
         {showClose && (
           <DialogClose asChild>
             <CrossButton data-testid="flyout-header-close-btn">
-              <Icon
+              <IconLite
                 name="cross"
                 size={type === 'inline' ? 'md' : 'lg'}
               />
