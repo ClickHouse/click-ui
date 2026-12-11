@@ -16,6 +16,7 @@ import { isValidThemeName, getFallbackThemeName } from '@/theme/theme.utils';
 
 import '@/theme/styles/tokens-light.css';
 import '@/theme/styles/tokens-dark.css';
+import '@/theme/styles/local-tokens.css';
 import '@/theme/styles/global.css';
 
 interface Props {

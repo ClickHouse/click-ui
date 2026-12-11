@@ -1,0 +1,12 @@
+/* Hand-written, not from the Figma export. Keep [data-cui-theme]: var() resolves where it is declared, so nested themes need it. */
+/* For another ring color write the whole shorthand; outline-color after outline: var() is lost in Storybook. */
+:root,
+[data-cui-theme] {
+  --click-local-focus-outline-width: 2px;
+  --click-local-focus-outline: var(--click-local-focus-outline-width) solid
+    var(--click-global-color-outline-default);
+  --click-local-focus-outline-offset: 2px;
+  --click-local-focus-inset-outline-offset: -2px;
+  --click-local-focus-contrast-shadow: 0 0 0 var(--click-local-focus-outline-width)
+    var(--click-global-color-background-default);
+}

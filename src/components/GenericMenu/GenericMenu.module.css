@@ -139,8 +139,9 @@
 }
 
 [data-input-modality='keyboard'] .generic-menu-item[data-highlighted] {
-  outline: 2px solid var(--click-global-color-accent-default);
-  outline-offset: -2px;
+  outline: var(--click-local-focus-outline-width) solid
+    var(--click-global-color-accent-default);
+  outline-offset: var(--click-local-focus-inset-outline-offset);
 }
 
 .generic-menu-item[data-state='open'] {

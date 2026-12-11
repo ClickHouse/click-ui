@@ -64,8 +64,7 @@
   outline: none;
 }
 
-.date-table-cell:focus,
-.date-table-cell:focus-visible {
+.date-table-cell:focus {
   border: var(--click-datePicker-dateOption-stroke) solid
     var(--click-datePicker-dateOption-color-stroke-hover);
   outline: none;
@@ -140,9 +139,16 @@
   outline: none;
 }
 
+.date-table-cell:focus-visible,
 .grid-cell:focus-visible {
-  border-color: var(--click-datePicker-dateOption-color-stroke-hover);
-  outline: none;
+  outline: var(--click-local-focus-outline);
+  outline-offset: var(--click-local-focus-inset-outline-offset);
+  box-shadow: inset 0 0 0
+    calc(
+      2 * var(--click-local-focus-outline-width) -
+        var(--click-datePicker-dateOption-stroke)
+    )
+    var(--click-global-color-background-default);
 }
 
 .grid-cell:hover {

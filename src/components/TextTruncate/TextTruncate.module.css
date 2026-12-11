@@ -25,8 +25,8 @@
 
 /* Inset so ancestors with `overflow: hidden` cannot clip the ring. */
 .text-truncate:focus-visible {
-  outline: 2px solid var(--click-global-color-outline-default);
-  outline-offset: -2px;
+  outline: var(--click-local-focus-outline);
+  outline-offset: var(--click-local-focus-inset-outline-offset);
 }
 
 .text-truncate__start {

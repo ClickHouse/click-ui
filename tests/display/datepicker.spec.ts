@@ -75,6 +75,27 @@ describe('DatePicker Visual Regression', () => {
           maxDiffPixels: 100,
         });
       });
+
+      it('keyboard focus on the selected day matches snapshot', async ({ page }) => {
+        await page.clock.setFixedTime(FIXED_NOW);
+        await page.goto(getStoryUrl(STORY, theme), { waitUntil: 'networkidle' });
+        await expect(page.getByTestId('datepicker-input')).toBeVisible({
+          timeout: 10000,
+        });
+        await page.locator('body').click();
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Enter');
+        const content = page.locator(popper).first();
+        await expect(content).toBeVisible({ timeout: 10000 });
+        await expect(
+          page.getByRole('gridcell', { name: 'Mon Jul 20 2026' })
+        ).toBeFocused();
+        await page.waitForTimeout(settleMs);
+        await expect(content).toHaveScreenshot(
+          `datepicker-days-keyboard-focus-${theme}.png`,
+          { maxDiffPixels: 100 }
+        );
+      });
     });
   }
 
