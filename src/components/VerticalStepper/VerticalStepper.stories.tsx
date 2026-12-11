@@ -1,5 +1,6 @@
 import React from 'react';
 import { Meta, StoryObj } from '@storybook/react-vite';
+import { fn } from 'storybook/test';
 import { Text } from '@/components/Text';
 import { VerticalStepper } from '@/components/VerticalStepper';
 
@@ -29,6 +30,7 @@ export const Playground: Story = {
     children: (
       <>
         <VerticalStepper.Step
+          onClick={fn()}
           label="Label 1"
           collapsed={false}
           status="complete"
@@ -36,18 +38,23 @@ export const Playground: Story = {
           <Text>Text Value 1</Text>
         </VerticalStepper.Step>
         <VerticalStepper.Step
+          onClick={fn()}
           label="Label 2"
           status="complete"
         >
           <Text>Text Value 2</Text>
         </VerticalStepper.Step>
         <VerticalStepper.Step
+          onClick={fn()}
           label="Label 3"
           status="active"
         >
           <Text>Text Value 3</Text>
         </VerticalStepper.Step>
-        <VerticalStepper.Step label="Label 4">
+        <VerticalStepper.Step
+          onClick={fn()}
+          label="Label 4"
+        >
           <Text>Text Value 4</Text>
         </VerticalStepper.Step>
       </>
@@ -61,6 +68,7 @@ export const Numbered: Story = {
     children: (
       <>
         <VerticalStepper.Step
+          onClick={fn()}
           label="Label 1"
           collapsed={false}
           status="complete"
@@ -68,18 +76,23 @@ export const Numbered: Story = {
           <Text>Text Value 1</Text>
         </VerticalStepper.Step>
         <VerticalStepper.Step
+          onClick={fn()}
           label="Label 2"
           status="complete"
         >
           <Text>Text Value 2</Text>
         </VerticalStepper.Step>
         <VerticalStepper.Step
+          onClick={fn()}
           label="Label 3"
           status="active"
         >
           <Text>Text Value 3</Text>
         </VerticalStepper.Step>
-        <VerticalStepper.Step label="Label 4">
+        <VerticalStepper.Step
+          onClick={fn()}
+          label="Label 4"
+        >
           <Text>Text Value 4</Text>
         </VerticalStepper.Step>
       </>
@@ -93,6 +106,7 @@ export const Bulleted: Story = {
     children: (
       <>
         <VerticalStepper.Step
+          onClick={fn()}
           label="Label 1"
           collapsed={false}
           status="complete"
@@ -100,18 +114,23 @@ export const Bulleted: Story = {
           <Text>Text Value 1</Text>
         </VerticalStepper.Step>
         <VerticalStepper.Step
+          onClick={fn()}
           label="Label 2"
           status="complete"
         >
           <Text>Text Value 2</Text>
         </VerticalStepper.Step>
         <VerticalStepper.Step
+          onClick={fn()}
           label="Label 3"
           status="active"
         >
           <Text>Text Value 3</Text>
         </VerticalStepper.Step>
-        <VerticalStepper.Step label="Label 4">
+        <VerticalStepper.Step
+          onClick={fn()}
+          label="Label 4"
+        >
           <Text>Text Value 4</Text>
         </VerticalStepper.Step>
       </>
@@ -125,6 +144,7 @@ export const NumberedExpanded: Story = {
     children: (
       <>
         <VerticalStepper.Step
+          onClick={fn()}
           label="Label 1"
           collapsed={false}
           status="complete"
@@ -132,6 +152,7 @@ export const NumberedExpanded: Story = {
           <Text>Text Value 1</Text>
         </VerticalStepper.Step>
         <VerticalStepper.Step
+          onClick={fn()}
           label="Label 2"
           collapsed={false}
           status="active"
@@ -139,6 +160,7 @@ export const NumberedExpanded: Story = {
           <Text>Text Value 2</Text>
         </VerticalStepper.Step>
         <VerticalStepper.Step
+          onClick={fn()}
           label="Label 3"
           collapsed={false}
         >
@@ -155,6 +177,7 @@ export const BulletedExpanded: Story = {
     children: (
       <>
         <VerticalStepper.Step
+          onClick={fn()}
           label="Label 1"
           collapsed={false}
           status="complete"
@@ -162,6 +185,7 @@ export const BulletedExpanded: Story = {
           <Text>Text Value 1</Text>
         </VerticalStepper.Step>
         <VerticalStepper.Step
+          onClick={fn()}
           label="Label 2"
           collapsed={false}
           status="active"
@@ -169,10 +193,61 @@ export const BulletedExpanded: Story = {
           <Text>Text Value 2</Text>
         </VerticalStepper.Step>
         <VerticalStepper.Step
+          onClick={fn()}
           label="Label 3"
           collapsed={false}
         >
           <Text>Text Value 3</Text>
+        </VerticalStepper.Step>
+      </>
+    ),
+  },
+};
+
+export const NonInteractive: Story = {
+  args: {
+    type: 'bulleted',
+    children: (
+      <>
+        <VerticalStepper.Step
+          label="Label 1"
+          status="complete"
+        />
+        <VerticalStepper.Step
+          label="Label 2"
+          status="active"
+        >
+          <Text>Steps without onClick render as plain text.</Text>
+        </VerticalStepper.Step>
+        <VerticalStepper.Step label="Label 3" />
+      </>
+    ),
+  },
+};
+
+export const WrappedLabel: Story = {
+  decorators: [
+    Story => (
+      <div style={{ maxWidth: '240px' }}>
+        <Story />
+      </div>
+    ),
+  ],
+  args: {
+    type: 'numbered',
+    children: (
+      <>
+        <VerticalStepper.Step
+          onClick={fn()}
+          label="Connect to the source database"
+          status="complete"
+        />
+        <VerticalStepper.Step
+          onClick={fn()}
+          label="Choose the tables you want to replicate"
+          status="active"
+        >
+          <Text>Text Value 2</Text>
         </VerticalStepper.Step>
       </>
     ),
