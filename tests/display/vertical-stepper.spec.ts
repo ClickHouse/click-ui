@@ -8,21 +8,24 @@ const { describe } = it;
 
 const harness = '[data-testid="vertical-stepper-harness"]';
 
-const variants = [
+const variants: ReadonlyArray<{ story: string; name: string; maxDiffPixels?: number }> = [
   { story: 'numbered', name: 'numbered' },
   { story: 'bulleted', name: 'bulleted' },
   { story: 'numbered-expanded', name: 'numbered-expanded' },
   { story: 'bulleted-expanded', name: 'bulleted-expanded' },
   { story: 'non-interactive', name: 'non-interactive' },
   { story: 'wrapped-label', name: 'wrapped-label' },
-] as const;
+  // The sm connector width differs from md's by fewer than 100 pixels, so these allow none.
+  { story: 'numbered-small', name: 'numbered-small', maxDiffPixels: 0 },
+  { story: 'bulleted-small', name: 'bulleted-small', maxDiffPixels: 0 },
+];
 
 const themes = ['light', 'dark'] as const;
 
 describe('VerticalStepper Visual Regression', () => {
   for (const theme of themes) {
     describe(`${theme} theme`, () => {
-      for (const { story, name } of variants) {
+      for (const { story, name, maxDiffPixels = 100 } of variants) {
         it(`${name} matches snapshot`, async ({ page }) => {
           await page.goto(getStoryUrl(`display-verticalstepper--${story}`, theme), {
             waitUntil: 'networkidle',
@@ -30,7 +33,7 @@ describe('VerticalStepper Visual Regression', () => {
           const region = page.locator(harness);
           await expect(region).toBeVisible({ timeout: 10000 });
           await expect(region).toHaveScreenshot(`vertical-stepper-${name}-${theme}.png`, {
-            maxDiffPixels: 100,
+            maxDiffPixels,
           });
         });
       }
