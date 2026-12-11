@@ -50,6 +50,7 @@ env:
   HUSKY: 0
   PUBLISH_MODE: ${{ github.event_name == 'push' && 'canary' || inputs.channel == 'dev' && 'dev' || 'release' }}
   DRY_RUN: ${{ inputs.dry_run == true }}
+  RELEASERS: 'ariser DreaminDani hoorayimhelping mdevils stoler XOP'
 
 # One at a time: concurrent runs would both read the same `latest` and race on push.
 # Canaries, dev versions (one group per branch) and UI releases queue in groups of their own: GitHub keeps one pending
@@ -137,6 +138,10 @@ jobs:
             CAN_MAINTAIN=$(run_or_reject gh api "repos/$GITHUB_REPOSITORY/collaborators/$ACTOR/permission" --jq '.user.permissions.maintain')
             if [[ "$CAN_MAINTAIN" != "true" ]]; then
               reject "❌ Error: only maintainers can publish, and $ACTOR is not one. Ask a maintainer to start the run, or tick dry_run."
+            fi
+            # Logins are case-insensitive.
+            if [[ "$PUBLISH_MODE" == "release" ]] && ! grep -qixF "$ACTOR" <(tr ' ' '\n' <<< "$RELEASERS"); then
+              reject "❌ Error: only releasers can publish a release, and $ACTOR is not on the list (RELEASERS in publish.yml: $RELEASERS). Ask one of them to start the run, or tick dry_run."
             fi
           fi
 

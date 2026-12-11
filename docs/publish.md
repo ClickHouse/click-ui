@@ -88,9 +88,16 @@ npm i @clickhouse/click-ui@canary
 
 ## Who can publish
 
-Only maintainers can publish a release or a dev release. The workflow checks the person who
-started the run: they need the repository role `maintain` or `admin`. No approval is asked. A
-run with `dry_run` publishes nothing, so write access is enough.
+The workflow checks the person who started the run. No approval is asked.
+
+| Run                                 | Who can start it                                                       |
+| ----------------------------------- | ---------------------------------------------------------------------- |
+| Release (`latest`, `rc`, `alpha`)   | A maintainer who is on the `RELEASERS` list in `publish.yml`           |
+| Dev release                         | Any maintainer (repository role `maintain` or `admin`)                 |
+| Any run with `dry_run`              | Anyone with write access: it publishes nothing                         |
+
+To add or remove a releaser, change `RELEASERS` in `.github/workflows/publish.yml` in a pull
+request.
 
 External contributors cannot publish: **Run workflow** needs write access, the workflow has no
 pull request trigger, and npm trusts only this repository.
