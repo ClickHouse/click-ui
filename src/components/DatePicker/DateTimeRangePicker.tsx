@@ -23,7 +23,7 @@ import {
 } from './Common';
 import { Container } from '../Container/Container';
 import { Panel } from '../Panel/Panel';
-import { Icon } from '../Icon/Icon';
+import { IconLite } from '@/components/Icon/IconLite';
 import {
   DateRangeListItem,
   Meridiem,
@@ -484,7 +484,7 @@ const PredefinedTimes = ({
                 orientation="horizontal"
               >
                 {label}
-                {rangeIsSelected && <Icon name="check" />}
+                {rangeIsSelected && <IconLite name="check" />}
               </Container>
             </StyledDropdownItem>
           );
@@ -495,7 +495,7 @@ const PredefinedTimes = ({
           justifyContent="space-between"
           orientation="horizontal"
         >
-          Custom time period <Icon name="chevron-right" />
+          Custom time period <IconLite name="chevron-right" />
         </Container>
       </StyledDropdownItem>
     </PredefinedTimesContainer>

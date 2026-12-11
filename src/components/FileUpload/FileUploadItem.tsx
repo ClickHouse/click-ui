@@ -1,8 +1,8 @@
 import type { FC } from 'react';
 import { cn, cva } from '@/lib/cva';
 import { Text } from '@/components/Text';
-import { Icon } from '@/components/Icon';
-import { IconButton } from '@/components/IconButton';
+import { IconLite } from '@/components/Icon/IconLite';
+import { IconButtonLite } from '@/components/IconButton/IconButtonLite';
 import { ProgressBar } from '@/components/ProgressBar';
 import { MiddleTruncator } from '@/components/MiddleTruncator';
 import { formatFileSize } from '@/utils/file';
@@ -82,13 +82,13 @@ export const FileUploadItem: FC<FileUploadItemProps> = ({
       )}
     >
       {showSuccess ? (
-        <Icon
+        <IconLite
           size={'xs'}
           state={'success'}
           name={'check'}
         />
       ) : (
-        <Icon
+        <IconLite
           name={'document'}
           className={cn(documentIconVariants({ size }))}
         />
@@ -124,7 +124,7 @@ export const FileUploadItem: FC<FileUploadItemProps> = ({
 
       <div className={styles['file-actions']}>
         {isError && onRetry && (
-          <IconButton
+          <IconButtonLite
             size={'sm'}
             icon={'refresh'}
             type={'ghost'}
@@ -132,7 +132,7 @@ export const FileUploadItem: FC<FileUploadItemProps> = ({
           />
         )}
         {onRemove && (
-          <IconButton
+          <IconButtonLite
             size={'sm'}
             icon={'cross'}
             type={'ghost'}

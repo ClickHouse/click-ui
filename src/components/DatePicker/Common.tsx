@@ -11,10 +11,12 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Icon, IconName } from '@/components/Icon';
+import type { IconName } from '@/components/Icon';
+import { IconLite } from '@/components/Icon/IconLite';
 import { Container } from '@/components/Container';
 import { useCalendar, UseCalendarOptions } from '@h6s/calendar';
-import { IconButton, IconButtonSize } from '@/components/IconButton';
+import type { IconButtonSize } from '@/components/IconButton';
+import { IconButtonLite } from '@/components/IconButton/IconButtonLite';
 import { Text } from '@/components/Text';
 import { cn, cva } from '@/lib/cva';
 import styles from './Common.module.css';
@@ -162,7 +164,7 @@ export const DatePickerInput = ({
       id={id ?? defaultId}
     >
       <InputStartContent>
-        <Icon name="calendar" />
+        <IconLite name="calendar" />
       </InputStartContent>
       <InputElement
         $hasStartContent
@@ -235,7 +237,7 @@ export const DateRangePickerInput = ({
       id={id ?? defaultId}
     >
       <InputStartContent>
-        <Icon name="calendar" />
+        <IconLite name="calendar" />
       </InputStartContent>
       <InputElement
         $hasStartContent
@@ -344,7 +346,7 @@ export const DateTimeRangePickerInput = ({
       id={id ?? defaultId}
     >
       <InputStartContent>
-        <Icon name="calendar" />
+        <IconLite name="calendar" />
       </InputStartContent>
       <InputElement
         $hasStartContent
@@ -443,7 +445,7 @@ type DateViewOption = 'days' | 'months' | 'years';
 
 const PickerNavControl = forwardRef<
   HTMLButtonElement,
-  ComponentProps<typeof IconButton> & { 'data-testid'?: string }
+  ComponentProps<typeof IconButtonLite> & { 'data-testid'?: string }
 >(
   (
     {
@@ -458,7 +460,7 @@ const PickerNavControl = forwardRef<
     },
     ref
   ) => (
-    <IconButton
+    <IconButtonLite
       ref={ref}
       icon={icon}
       onClick={onClick}
@@ -475,7 +477,7 @@ PickerNavControl.displayName = 'PickerNavControl';
 
 const EmptyDateSelectNav = forwardRef<
   HTMLButtonElement,
-  ComponentProps<typeof IconButton> & { 'data-testid'?: string }
+  ComponentProps<typeof IconButtonLite> & { 'data-testid'?: string }
 >(
   (
     { className, icon, onKeyDown, size, type, tabIndex, 'data-testid': dataTestId },

@@ -1,5 +1,5 @@
 import { forwardRef, useCallback, useState } from 'react';
-import { Icon } from '@/components/Icon';
+import { IconLite } from '@/components/Icon/IconLite';
 import { cn, cva } from '@/lib/cva';
 import { ButtonGroupProps, SelectionValue } from './ButtonGroup.types';
 import styles from './ButtonGroup.module.css';
@@ -142,7 +142,7 @@ export const ButtonGroup = forwardRef<HTMLDivElement, ButtonGroupProps>(
                   type === 'borderless' && styles['button__icon_height_line']
                 )}
               >
-                <Icon
+                <IconLite
                   name={icon}
                   size="sm"
                   aria-hidden

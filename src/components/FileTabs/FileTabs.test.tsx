@@ -59,6 +59,25 @@ describe('FileTabs', () => {
     expect(tabElements).toHaveLength(3);
   });
 
+  it('draws a flag name given as the tab icon', () => {
+    const { getByTestId } = renderCUI(
+      <FileTabs
+        onReorderTab={onReorderTab}
+        onClose={onClose}
+        onSelect={onSelect}
+      >
+        <FileTabs.Tab
+          index={0}
+          icon="spain"
+          text="Tab"
+          testId="tab-element"
+        />
+      </FileTabs>
+    );
+    const content = getByTestId('tab-element-0').firstElementChild;
+    expect(content?.querySelector('svg')).not.toBeNull();
+  });
+
   it('renders close buttons with type="button" so they do not submit a form', () => {
     const { getByTestId } = renderTabs({});
     expect(getByTestId('tab-element-0-close')).toHaveAttribute('type', 'button');
