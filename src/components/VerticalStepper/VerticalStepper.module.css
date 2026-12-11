@@ -91,22 +91,22 @@
 
 .step__trigger {
   display: flex;
-  width: 100%;
   padding: 0;
   flex-direction: row;
   align-items: center;
+  align-self: flex-start;
   gap: inherit;
   border: none;
   background: transparent;
-  cursor: not-allowed;
+  text-align: start;
 }
 
-.step__trigger_status_active {
-  cursor: default;
-}
-
-.step__trigger_status_complete {
+.step__trigger:enabled {
   cursor: pointer;
+}
+
+.step__trigger:disabled {
+  cursor: not-allowed;
 }
 
 .step__bubble {
@@ -119,6 +119,7 @@
   box-sizing: content-box;
   width: var(--bubble-size);
   height: var(--bubble-size);
+  flex-shrink: 0;
   border: 2px solid var(--bubble-stroke);
   border-radius: var(--bubble-radii);
   background: var(--bubble-background);
