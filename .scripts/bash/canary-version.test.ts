@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { execFileSync, type SpawnSyncReturns } from 'node:child_process';
-import { mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,33 +22,25 @@ afterAll(() => {
   }
 });
 
-// A project dir whose own `yarn` (first on PATH) runs the given shell body.
-const project = (version: string, yarnBody: string): string => {
+// A project dir with this package.json version and one pending changeset per bump type.
+const withChangesets = (version: string, ...bumps: string[]): string => {
   const dir = mkdtempSync(join(tmpdir(), 'canary-version-'));
   projectDirs.push(dir);
   writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: PACKAGE, version }));
-  writeFileSync(join(dir, 'yarn'), `#!/bin/sh\n${yarnBody}\n`, { mode: 0o755 });
-  return dir;
-};
-
-// `yarn changeset status --output <file>` writes a release plan with these bump types,
-// with some stdout noise that must not end up in the version.
-const withChangesets = (version: string, ...bumps: string[]): string => {
-  const plan = JSON.stringify({
-    changesets: [],
-    releases: bumps.map(type => ({ name: PACKAGE, type })),
+  mkdirSync(join(dir, '.changeset'));
+  bumps.forEach((type, index) => {
+    writeFileSync(
+      join(dir, '.changeset', `change-${index}.md`),
+      `---\n'${PACKAGE}': ${type}\n---\n\nSome change.\n`
+    );
   });
-  return project(
-    version,
-    `[ "$1 $2 $3" = "changeset status --output" ] || exit 64\necho "yarn noise"\nprintf '%s' '${plan}' > "$4"`
-  );
+  return dir;
 };
 
 const run = (dir: string, ...args: string[]): string =>
   execFileSync(SCRIPT, args, {
     cwd: dir,
     encoding: 'utf8',
-    env: { ...process.env, PATH: `${dir}:${process.env.PATH}` },
     stdio: ['ignore', 'pipe', 'pipe'],
   }).trim();
 
@@ -128,21 +120,15 @@ describe('canary-version', () => {
     );
   });
 
-  it('fails when changeset status fails', () => {
-    expect(runExpectingFailure(project('0.12.0', 'exit 1'), SHA)).toContain(
-      'changeset status failed'
-    );
-  });
-
   it('fails on a package version that is not semver', () => {
     expect(runExpectingFailure(withChangesets('garbage', 'minor'), SHA)).toContain(
       'is not X.Y.Z'
     );
   });
 
-  it('fails on an unknown bump type', () => {
+  it('fails on a changeset it cannot read', () => {
     expect(runExpectingFailure(withChangesets('0.12.0', 'weird'), SHA)).toContain(
-      "'weird'"
+      'cannot read'
     );
   });
 });

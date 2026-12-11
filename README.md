@@ -646,7 +646,7 @@ For more detailed instructions, see [converting SVG to React Components](./docs/
 
 ## Release
 
-Releases are manual GitHub releases. Publishing the tag to npm, the `CHANGELOG.md` section, the deletion of the consumed changesets and the release notes are automated. See [Publish](./docs/publish.md).
+Releases are runs of the "Publish to npm" workflow from the Actions tab. The version, the npm publish, the `CHANGELOG.md` section, the deletion of the consumed changesets, the tag and the GitHub release with its notes are automated. Any branch can also be published as a dev version. See [Publish](./docs/publish.md).
 
 ## Contributing
 

@@ -1,0 +1,109 @@
+#!/bin/bash
+#
+# Resolve the next release version from package.json and the pending changesets.
+# Stdout = X.Y.Z, stderr = error.
+# Usage: next-version <auto|patch|minor|major>
+#   auto   The biggest bump in the changeset frontmatter: major counts as minor below 1.0.0, no
+#          changesets means patch.
+#   other  That bump, whatever the changesets say. major is a real major, also below 1.0.0.
+#
+#   A prerelease bumps to the release it precedes, as semver.inc (and so changesets) does:
+#   0.13.0-rc1 + minor is 0.13.0, not 0.14.0.
+#
+# Reads ./package.json and ./.changeset/*.md, the files changesets reads. Needs node, no node_modules and no git history.
+# Used by publish.yml (release and dev versions) and canary-version. Runs on macOS bash 3.2 and
+# Linux bash 5.
+
+set -euo pipefail
+export LC_ALL=C
+
+if [[ $# -ne 1 || ! "$1" =~ ^(auto|patch|minor|major)$ ]]; then
+  echo "❌ Error: Usage: next-version <auto|patch|minor|major>" >&2
+  exit 1
+fi
+REQUESTED="$1"
+
+# Prints "<version> <biggest changeset bump or none>". Fails closed on a frontmatter line it does
+# not understand, so a typo never turns a minor into a patch.
+# shellcheck disable=SC2016 # ${...} are JavaScript template literals
+PLAN=$(node -e '
+  const { existsSync, readdirSync, readFileSync } = require("node:fs");
+  const { join } = require("node:path");
+  const { name, version } = JSON.parse(readFileSync("package.json", "utf8"));
+  const order = ["none", "patch", "minor", "major"];
+  let biggest = "none";
+  const dir = ".changeset";
+  const files = existsSync(dir)
+    ? readdirSync(dir)
+        // As @changesets/read picks them.
+        .filter((file) => !file.startsWith(".") && file.endsWith(".md") && !/^README\.md$/i.test(file))
+        .sort()
+    : [];
+  for (const file of files) {
+    const text = readFileSync(join(dir, file), "utf8");
+    const frontmatter = text.match(/^---\r?\n(?:([\s\S]*?)\r?\n)?---[ \t]*(\r?\n|$)/);
+    if (!frontmatter) {
+      console.error(`❌ Error: ${dir}/${file} has no --- frontmatter`);
+      process.exit(1);
+    }
+    for (const line of (frontmatter[1] || "").split(/\r?\n/)) {
+      if (line.trim() === "") continue;
+      const entry = line.match(/^\s*(["'\'']?)([^"'\'':]+)\1\s*:\s*(major|minor|patch|none)\s*$/);
+      if (!entry) {
+        console.error(`❌ Error: ${dir}/${file}: cannot read the frontmatter line "${line}"`);
+        process.exit(1);
+      }
+      if (entry[2] !== name) {
+        console.error(`❌ Error: ${dir}/${file} names the package "${entry[2]}", not "${name}"`);
+        process.exit(1);
+      }
+      if (order.indexOf(entry[3]) > order.indexOf(biggest)) biggest = entry[3];
+    }
+  }
+  console.log(version, biggest);
+')
+read -r VERSION CHANGESET_BUMP <<< "$PLAN"
+
+if [[ ! "$VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)(-[0-9A-Za-z.-]+)?$ ]]; then
+  echo "❌ Error: package.json version '$VERSION' is not X.Y.Z or X.Y.Z-<prerelease>" >&2
+  exit 1
+fi
+MAJOR="${BASH_REMATCH[1]}"
+MINOR="${BASH_REMATCH[2]}"
+PATCH="${BASH_REMATCH[3]}"
+PRERELEASE="${BASH_REMATCH[4]:-}"
+
+if [[ "$REQUESTED" == "auto" ]]; then
+  BUMP="$CHANGESET_BUMP"
+  if [[ "$BUMP" == "major" && "$MAJOR" == "0" ]]; then
+    BUMP="minor"
+  fi
+  if [[ "$BUMP" == "none" ]]; then
+    BUMP="patch"
+  fi
+else
+  BUMP="$REQUESTED"
+fi
+
+case "$BUMP" in
+  major)
+    if [[ -z "$PRERELEASE" || "$MINOR" != "0" || "$PATCH" != "0" ]]; then
+      MAJOR=$((MAJOR + 1))
+    fi
+    MINOR=0
+    PATCH=0
+    ;;
+  minor)
+    if [[ -z "$PRERELEASE" || "$PATCH" != "0" ]]; then
+      MINOR=$((MINOR + 1))
+    fi
+    PATCH=0
+    ;;
+  patch)
+    if [[ -z "$PRERELEASE" ]]; then
+      PATCH=$((PATCH + 1))
+    fi
+    ;;
+esac
+
+echo "${MAJOR}.${MINOR}.${PATCH}"

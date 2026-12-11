@@ -97,6 +97,11 @@ plugins/css-colocate/           # Vite + PostCSS plugins: CSS colocation and the
    the owners in `.github/CODEOWNERS` on a PR with the `tokens-update` label. Never edit these
    files and never add that label yourself. If a component needs a token that does not exist,
    use the nearest existing one and say so in the PR, or stop and ask for a design update.
+9. **Never make a release unless the user asks for one in this conversation.** Then follow
+   `docs/publish.md`: start the "Publish to npm" workflow with the inputs the user names. If it
+   rejects the run, report its message and stop. Never run `gh release create`, never push a
+   `v*` tag (it cannot be deleted, so that version is lost), never run `changeset version`, and
+   never edit `RELEASERS` or the checks in `.github/workflows/publish.yml` to get past them.
 
 ## 5. Building or changing a component
 
@@ -170,8 +175,7 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
 ### Imports and code style
 
 - Import sibling components from their leaf path: `import { Icon } from '@/components/Icon';`
-  Never from `@/components` or `@/index` inside the library (ESLint error, and it creates
-  circular imports).
+  Never from `@/components` or `@/index` inside the library (ESLint error, and it creates circular imports).
 - Prettier and ESLint own code style: single quotes, arrow functions, braces always.
   Run `yarn lint:fix && yarn format:fix` instead of fixing by hand.
 
@@ -205,8 +209,7 @@ styles, keep it empty and mark it with
   `:disabled`, `:focus-visible`); `data-*` attributes emitted by Radix (`[data-state='checked']`,
   `[data-disabled]`, `[data-side='top']`); a BEM modifier class set through `cva`. Never select
   on a third-party library's generated class names or on a child component's tag names.
-- Every interactive element has a `:focus-visible` style. Never `outline: none` without a
-  visible replacement.
+- Every interactive element has a `:focus-visible` style. Never `outline: none` without a visible replacement.
 - Every major transition or animation is disabled or reduced inside
   `@media (prefers-reduced-motion: reduce)`.
 - Property order is enforced by stylelint. `yarn lint:css:fix` fixes most of it.
@@ -229,8 +232,7 @@ instances. Reset it in the base class and give the `var()` a fallback:
 ### The `clickui` cascade layer
 
 At build time every click-ui stylesheet, tokens included, is wrapped in one CSS cascade layer
-named `clickui` by `plugins/css-colocate/postcss-clickui-layers.ts`. **Never write `@layer`
-yourself.**
+named `clickui` by `plugins/css-colocate/postcss-clickui-layers.ts`. **Never write `@layer` yourself.**
 
 - Consumers can override anything: any unlayered style in the consumer app beats every
   click-ui style, whatever its specificity or import order. Never make a selector "stronger
@@ -246,8 +248,7 @@ yourself.**
 
 ## 7. Accessibility
 
-**Priority ladder.** When you need focus, keyboard or ARIA behavior, take the first rung that
-fits:
+**Priority ladder.** When you need focus, keyboard or ARIA behavior, take the first rung that fits:
 
 1. An existing Click UI component or a Radix primitive. Check Radix before hand-rolling any
    focus, keyboard or ARIA behavior.
@@ -356,8 +357,7 @@ import { test as it, expect } from '@playwright/test';
 import { getStoryUrl } from '../utils';
 ```
 
-- The `@covers` line is mandatory; CI throws without it. One line per component the spec
-  screenshots.
+- The `@covers` line is mandatory; CI throws without it. One line per component the spec screenshots.
 - Story ids are `<title-kebab>--<story-kebab>`: title `Buttons/Button`, story `Primary` gives
   `buttons-button--primary`. Test both themes: `getStoryUrl(id, 'light')` and `'dark'`.
 - Locate with `page.getByRole(...)`, not CSS selectors. Before pressing `Tab`, call

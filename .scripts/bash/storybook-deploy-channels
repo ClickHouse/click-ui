@@ -83,7 +83,7 @@ case "$SITUATION" in
 
   prerelease-published)
     CHANNELS=""
-    DESCRIPTION="A GitHub Release was published but is marked as a prerelease (an rc). rc content must not overwrite the stable Storybook, so nothing is deployed. The rc still publishes to npm."
+    DESCRIPTION="A GitHub Release was published but is marked as a prerelease (an rc). rc content must not overwrite the stable Storybook, so nothing is deployed. publish.yml published the rc to npm before it created the release."
     ;;
 
   merge-to-main)
