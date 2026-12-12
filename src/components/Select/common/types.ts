@@ -118,6 +118,11 @@ interface InternalSelectProps
   placeholder?: string;
   selectLabel?: string;
   showSearch?: boolean;
+  /**
+   * Called with the search text whenever it changes, including when it's cleared or reset on close.
+   * Use it to load more options as the user types. Options added during a search show up when they match.
+   */
+  onSearchChange?: (search: string) => void;
   sortable?: boolean;
   triggerProps?: HTMLAttributes<HTMLButtonElement>;
   useFullWidthItems?: boolean;
