@@ -1,6 +1,7 @@
 import { DateDetails } from '@/components/DateDetails';
 import { renderCUI } from '@/utils/test-utils';
 import { fireEvent, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 describe('DateDetails', () => {
   const actualTZ = process.env.TZ;
@@ -129,6 +130,50 @@ describe('DateDetails', () => {
     expect(getByText(/Jul 4, 8:40 a\.m\..*(PDT|GMT-7)/)).toBeInTheDocument();
     expect(getByText('Jul 4, 3:40 p.m.')).toBeInTheDocument();
     expect(getByText(String(fiveMinutesAgo.getTime() / 1000))).toBeInTheDocument();
+  });
+
+  describe('keyboard access', () => {
+    const renderTrigger = () => {
+      vi.setSystemTime(new Date('2024-12-24T11:45:00'));
+      return renderCUI(<DateDetails date={new Date('2024-12-24T11:40:00')} />);
+    };
+
+    it('puts the trigger role and popup attributes on a focusable button', () => {
+      const { getByRole } = renderTrigger();
+
+      const trigger = getByRole('button', { name: '5 minutes ago' });
+      expect(trigger.tagName).toBe('BUTTON');
+      expect(trigger).toHaveAttribute('type', 'button');
+      expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
+      expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('reaches the trigger with Tab and opens it with Enter', async () => {
+      const user = userEvent.setup();
+      const { getByRole, getByText } = renderTrigger();
+
+      await user.tab();
+      const trigger = getByRole('button', { name: '5 minutes ago' });
+      expect(trigger).toHaveFocus();
+
+      await user.keyboard('{Enter}');
+      expect(trigger).toHaveAttribute('aria-expanded', 'true');
+      expect(getByText('Unix')).toBeInTheDocument();
+    });
+
+    it('opens with Space and returns focus to the trigger on Escape', async () => {
+      const user = userEvent.setup();
+      const { getByRole, queryByText } = renderTrigger();
+
+      await user.tab();
+      await user.keyboard(' ');
+      const trigger = getByRole('button', { name: '5 minutes ago' });
+      expect(trigger).toHaveAttribute('aria-expanded', 'true');
+
+      await user.keyboard('{Escape}');
+      expect(queryByText('Unix')).not.toBeInTheDocument();
+      expect(trigger).toHaveFocus();
+    });
   });
 
   it('truncates the Unix timestamp to whole seconds', () => {
