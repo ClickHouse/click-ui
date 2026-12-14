@@ -145,54 +145,47 @@ const SidebarNavigationLink = forwardRef<
 );
 SidebarNavigationLink.displayName = 'SidebarNavigationLink';
 
-const SidebarNavigationItem = forwardRef<HTMLDivElement, SidebarNavigationItemProps>(
+const SidebarNavigationItemDefault = forwardRef<
+  HTMLDivElement,
+  Omit<SidebarNavigationItemProps, 'asChild'>
+>(
   (
-    {
-      asChild,
-      label,
-      level = 0,
-      icon,
-      selected,
-      iconDir,
-      disabled,
-      type = 'main',
-      ...props
-    },
+    { label, level = 0, icon, selected, iconDir, disabled, type = 'main', ...props },
     ref
-  ) => {
-    if (asChild) {
-      return (
-        <SidebarNavigationLink
-          ref={ref}
-          level={level}
-          icon={icon}
-          selected={selected}
-          iconDir={iconDir}
-          disabled={disabled}
-          type={type}
-          {...props}
-        />
-      );
-    }
-
-    return (
-      <SidebarItemWrapper
-        $level={level}
-        data-selected={selected}
-        $type={type}
-        ref={ref}
-        aria-disabled={disabled}
-        {...props}
+  ) => (
+    <SidebarItemWrapper
+      $level={level}
+      data-selected={selected}
+      $type={type}
+      ref={ref}
+      aria-disabled={disabled}
+      {...props}
+    >
+      <IconWrapper
+        icon={icon}
+        iconDir={iconDir}
       >
-        <IconWrapper
-          icon={icon}
-          iconDir={iconDir}
-        >
-          {label}
-        </IconWrapper>
-      </SidebarItemWrapper>
-    );
-  }
+        {label}
+      </IconWrapper>
+    </SidebarItemWrapper>
+  )
+);
+SidebarNavigationItemDefault.displayName = 'SidebarNavigationItemDefault';
+
+const SidebarNavigationItem = forwardRef<HTMLDivElement, SidebarNavigationItemProps>(
+  ({ asChild, label, ...props }, ref) =>
+    asChild ? (
+      <SidebarNavigationLink
+        ref={ref}
+        {...props}
+      />
+    ) : (
+      <SidebarNavigationItemDefault
+        ref={ref}
+        label={label}
+        {...props}
+      />
+    )
 );
 
 export { SidebarNavigationItem };
