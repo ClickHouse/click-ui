@@ -1,4 +1,5 @@
-import { Icon, type IconName } from '@/components/Icon';
+import type { IconName } from '@/components/Icon';
+import { IconLite } from '@/components/Icon/IconLite';
 import { useState, useCallback } from 'react';
 import { cn, cva } from '@/lib/cva';
 import type { AssetSize } from '@/types';
@@ -148,7 +149,7 @@ export const Alert = ({
       )}
       {showIcon && (
         <div className={cn(iconWrapperVariants({ state, size, type }))}>
-          <Icon
+          <IconLite
             size={sizeIconMap[size]}
             aria-hidden
             name={customIcon || stateIconMap[state]}
@@ -176,7 +177,7 @@ export const Alert = ({
           onClick={handleDismiss}
           className={styles.alert__dismiss}
         >
-          <Icon
+          <IconLite
             name="cross"
             aria-label="close"
           />

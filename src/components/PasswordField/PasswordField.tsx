@@ -1,5 +1,5 @@
 import { ChangeEvent, InputHTMLAttributes, forwardRef, useId, useState } from 'react';
-import { Icon } from '@/components/Icon';
+import { IconLite } from '@/components/Icon/IconLite';
 import {
   IconButton,
   InputElement,
@@ -75,7 +75,7 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(
               onClick={togglePasswordViewer}
               aria-label={viewPassword ? 'Hide password' : 'Show password'}
             >
-              <Icon
+              <IconLite
                 name={viewPassword ? 'eye-closed' : 'eye'}
                 size="md"
               />
