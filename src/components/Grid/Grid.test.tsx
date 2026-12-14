@@ -189,4 +189,30 @@ describe('Grid', () => {
       expect.objectContaining({ focus: { row: 2, column: 1 } })
     );
   });
+
+  it('keeps a selected range when the context menu event reports no buttons', async () => {
+    vi.mocked(copyGridElements).mockClear();
+    const { getByTestId, findByRole } = renderCUI(
+      <Grid
+        rowCount={3}
+        columnCount={3}
+        columnWidth={columnWidthTestFn}
+        cell={Cell}
+      />
+    );
+
+    fireEvent.mouseDown(getByTestId('row-cell-0-0'), { buttons: 1 });
+    fireEvent.mouseDown(getByTestId('row-cell-1-1'), { buttons: 1, shiftKey: true });
+    fireEvent.contextMenu(getByTestId('row-cell-0-1'), { buttons: 0 });
+    fireEvent.click(await findByRole('menuitem', { name: 'Copy' }));
+
+    expect(copyGridElements).toHaveBeenCalledWith(
+      expect.objectContaining({
+        selection: expect.objectContaining({
+          type: 'rectangle',
+          bounds: { top: 0, left: 0, bottom: 1, right: 1 },
+        }),
+      })
+    );
+  });
 });

@@ -515,7 +515,10 @@ export const Grid = forwardRef<HTMLDivElement, GridProps>(
           return;
         }
 
-        if (e.buttons === RIGHT_BUTTON_PRESSED && target.dataset.selected === 'true') {
+        // Some browsers fire `contextmenu` on mouseup, when `buttons` is already 0.
+        const isRightClick =
+          e.buttons === RIGHT_BUTTON_PRESSED || e.type === 'contextmenu';
+        if (isRightClick && target.dataset.selected === 'true') {
           return;
         }
 
