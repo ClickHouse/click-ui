@@ -6,7 +6,7 @@ import {
   useId,
   useRef,
 } from 'react';
-import { Icon } from '@/components/Icon';
+import { IconLite } from '@/components/Icon/IconLite';
 import {
   IconButton,
   InputElement,
@@ -123,14 +123,14 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
                 aria-label="clear input"
                 data-testid="textfield-clear"
               >
-                <Icon
+                <IconLite
                   name="cross"
                   size="sm"
                 />
               </IconButton>
             )}
             {loading && (
-              <Icon
+              <IconLite
                 name="loading-animated"
                 size="sm"
               />
