@@ -110,16 +110,13 @@ describe('CardPrimary Component', () => {
       );
     });
 
-    it('should have data-selected=false on the card when not selected', () => {
-      renderCard({
+    it('should not have data-selected on the card when not selected', () => {
+      const { container } = renderCard({
         title: 'Test Card',
         isSelected: false,
       });
 
-      expect(screen.getByText('Test Card').closest('[data-selected]')).toHaveAttribute(
-        'data-selected',
-        'false'
-      );
+      expect(container.querySelector('[data-selected]')).toBeNull();
     });
 
     it('should render an image when iconUrl is provided', () => {

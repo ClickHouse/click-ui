@@ -148,13 +148,13 @@ describe('CardHorizontal Component', () => {
     expect(container.firstChild).toHaveAttribute('data-selected', 'true');
   });
 
-  it('should have data-selected=false when not selected', () => {
+  it('should not have data-selected when not selected', () => {
     const { container } = renderCard({
       title: 'Test Card',
       isSelected: false,
     });
 
-    expect(container.firstChild).toHaveAttribute('data-selected', 'false');
+    expect(container.firstChild).not.toHaveAttribute('data-selected');
   });
 
   it('should not call onClick when disabled', () => {

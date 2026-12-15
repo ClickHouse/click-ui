@@ -111,7 +111,7 @@ const Card = ({
   return (
     <div
       aria-disabled={disabled}
-      data-selected={Boolean(isSelected)} 
+      data-selected={isSelected || undefined}
       tabIndex={0}
       {...props}
       className={cn(
