@@ -36,7 +36,9 @@ const config: StorybookConfig = {
     config.plugins = (config.plugins || []).filter(plugin => {
       const pluginName =
         plugin && typeof plugin === 'object' && 'name' in plugin ? plugin.name : null;
-      return pluginName !== 'css-external';
+      return (
+        pluginName !== 'css-external' && pluginName !== 'vite-plugin-externalize-deps'
+      );
     });
     config.plugins.push({
       name: 'fix-storybook-mdx-shim',
