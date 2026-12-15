@@ -23,7 +23,7 @@ import {
 } from './Common';
 import { Container } from '../Container/Container';
 import { Panel } from '../Panel/Panel';
-import { Icon } from '../Icon/Icon';
+import { IconLite } from '@/components/Icon/IconLite';
 import {
   DateRangeListItem,
   Meridiem,
@@ -484,7 +484,7 @@ const PredefinedTimes = ({
                 orientation="horizontal"
               >
                 {label}
-                {rangeIsSelected && <Icon name="check" />}
+                {rangeIsSelected && <IconLite name="check" />}
               </Container>
             </StyledDropdownItem>
           );
@@ -495,7 +495,7 @@ const PredefinedTimes = ({
           justifyContent="space-between"
           orientation="horizontal"
         >
-          Custom time period <Icon name="chevron-right" />
+          Custom time period <IconLite name="chevron-right" />
         </Container>
       </StyledDropdownItem>
     </PredefinedTimesContainer>
@@ -567,25 +567,36 @@ interface TimeInputProps {
 }
 
 const TimeInput = ({ date, setDate, shouldShowSeconds, timezone }: TimeInputProps) => {
-  let dayjsDate = timezone === 'UTC' ? dayjs.utc(date) : dayjs(date);
+  const isUtc = timezone === 'UTC';
+  let dayjsDate = isUtc ? dayjs.utc(date) : dayjs(date);
 
   if (!date) {
     dayjsDate = dayjsDate.hour(12).minute(0);
   }
 
-  const formattedDate = shouldShowSeconds
-    ? dayjsDate.format('hh:mm:ss')
-    : dayjsDate.format('hh:mm');
+  let timeFormat = 'hh:mm';
+
+  if (isUtc) {
+    timeFormat = 'HH:mm';
+
+    if (shouldShowSeconds) {
+      timeFormat = 'HH:mm:ss';
+    }
+  } else if (shouldShowSeconds) {
+    timeFormat = 'hh:mm:ss';
+  }
+
+  const formattedDate = dayjsDate.format(timeFormat);
   const [timeString, setTimeString] = useState<string>(formattedDate);
   const [dateIsValid, setDateIsValid] = useState<boolean>(true);
   const [meridiem, setMeridiem] = useState<Meridiem>();
   const isEnabled = Boolean(date);
 
   useEffect(() => {
-    if (date) {
+    if (date && !isUtc) {
       setMeridiem(dayjsDate.format('a') as Meridiem);
     }
-  }, [date, dayjsDate]);
+  }, [date, dayjsDate, isUtc]);
 
   const handleTimeChange = useCallback(
     (newTimeString: string) => {
@@ -616,16 +627,20 @@ const TimeInput = ({ date, setDate, shouldShowSeconds, timezone }: TimeInputProp
 
       let hour = parsedDate.hour();
 
-      // If the meridiem is set to am and the user enters a time greater than 12,
-      // e.g. 18:00, it's a pretty clear indication they mean afternoon, so set the
-      // meridiem to pm
-      if (meridiem === 'am' && hour >= 12) {
-        setMeridiem('pm');
-      }
-      // It's not as easy to infer that a user intended 8:00 to mean 08:00 when the meridiem
-      // is set to pm, so don't change the meridiem in that case
-      if (meridiem === 'pm' && hour < 12) {
-        hour = parsedDate.hour() + 12;
+      // UTC is a 24-hour clock, so the typed hour is the hour. Local time still
+      // uses the am/pm control to place hours 1–11 in the afternoon.
+      if (!isUtc) {
+        // If the meridiem is set to am and the user enters a time greater than 12,
+        // e.g. 18:00, it's a pretty clear indication they mean afternoon, so set the
+        // meridiem to pm
+        if (meridiem === 'am' && hour >= 12) {
+          setMeridiem('pm');
+        }
+        // It's not as easy to infer that a user intended 8:00 to mean 08:00 when the meridiem
+        // is set to pm, so don't change the meridiem in that case
+        if (meridiem === 'pm' && hour < 12) {
+          hour = parsedDate.hour() + 12;
+        }
       }
 
       const newDate = shouldShowSeconds
@@ -638,7 +653,7 @@ const TimeInput = ({ date, setDate, shouldShowSeconds, timezone }: TimeInputProp
 
       setDate(newDate);
     },
-    [date, dayjsDate, meridiem, setDate, shouldShowSeconds]
+    [date, dayjsDate, isUtc, meridiem, setDate, shouldShowSeconds]
   );
 
   const handleMeridiemChange = useCallback(
@@ -703,22 +718,35 @@ const TimeInput = ({ date, setDate, shouldShowSeconds, timezone }: TimeInputProp
             value={timeString}
           />
         </Container>
-        <Container maxWidth="45%">
-          <ButtonGroup
-            onClick={handleMeridiemChange}
-            options={[
-              {
-                label: 'am',
-                value: 'am',
-              },
-              {
-                label: 'pm',
-                value: 'pm',
-              },
-            ]}
-            selected={meridiem}
-            type="default"
-          />
+        <Container
+          alignItems="center"
+          maxWidth="45%"
+        >
+          {isUtc ? (
+            <Text
+              component="span"
+              data-testid="date-time-picker-utc"
+              size="sm"
+            >
+              UTC
+            </Text>
+          ) : (
+            <ButtonGroup
+              onClick={handleMeridiemChange}
+              options={[
+                {
+                  label: 'am',
+                  value: 'am',
+                },
+                {
+                  label: 'pm',
+                  value: 'pm',
+                },
+              ]}
+              selected={meridiem}
+              type="default"
+            />
+          )}
         </Container>
       </Container>
     </TimeInputContainer>

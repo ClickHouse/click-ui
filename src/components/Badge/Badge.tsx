@@ -1,4 +1,4 @@
-import { Icon } from '@/components/Icon';
+import { IconLite } from '@/components/Icon/IconLite';
 import { IconWrapper } from '@/components/IconWrapper';
 import { cn, cva } from '@/lib/cva';
 import { BadgeProps } from './Badge.types';
@@ -119,7 +119,7 @@ export const Badge = ({
           {text}
         </IconWrapper>
         {dismissible && (
-          <Icon
+          <IconLite
             name="cross"
             onClick={onClose}
             aria-label="close"
