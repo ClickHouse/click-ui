@@ -13,8 +13,6 @@ const variants: ReadonlyArray<{ story: string; name: string; maxDiffPixels?: num
   { story: 'bulleted', name: 'bulleted' },
   { story: 'numbered-expanded', name: 'numbered-expanded' },
   { story: 'bulleted-expanded', name: 'bulleted-expanded' },
-  { story: 'non-interactive', name: 'non-interactive' },
-  { story: 'wrapped-label', name: 'wrapped-label' },
   // The sm connector width differs from md's by fewer than 100 pixels, so these allow none.
   { story: 'numbered-small', name: 'numbered-small', maxDiffPixels: 0 },
   { story: 'bulleted-small', name: 'bulleted-small', maxDiffPixels: 0 },
@@ -109,6 +107,45 @@ describe('VerticalStepper Visual Regression', () => {
         waitUntil: 'networkidle',
       });
       await expect(page.getByText('Label 1')).toHaveCSS('cursor', 'auto');
+    });
+
+    it('a step without onClick shows its label in line with its content', async ({
+      page,
+    }) => {
+      await page.goto(getStoryUrl('display-verticalstepper--non-interactive', 'light'), {
+        waitUntil: 'networkidle',
+      });
+      const label = await page.getByText('Label 2').boundingBox();
+      const content = await page
+        .getByText('Steps without onClick render as plain text.')
+        .boundingBox();
+      expect(label).not.toBeNull();
+      expect(content).not.toBeNull();
+      expect(label!.x).toBeCloseTo(content!.x, 0);
+    });
+
+    it('a wrapped label stays in line with its content', async ({ page }) => {
+      await page.goto(getStoryUrl('display-verticalstepper--wrapped-label', 'light'), {
+        waitUntil: 'networkidle',
+      });
+      const label = await page
+        .getByText('Choose the tables you want to replicate')
+        .boundingBox();
+      const content = await page.getByText('Text Value 2').boundingBox();
+      expect(label).not.toBeNull();
+      expect(content).not.toBeNull();
+      expect(label!.height).toBeGreaterThan(content!.height * 1.5);
+      expect(label!.x).toBeCloseTo(content!.x, 0);
+    });
+
+    it('a wrapped label is start-aligned', async ({ page }) => {
+      await page.goto(getStoryUrl('display-verticalstepper--wrapped-label', 'light'), {
+        waitUntil: 'networkidle',
+      });
+      await expect(page.getByText('Choose the tables you want to replicate')).toHaveCSS(
+        'text-align',
+        'start'
+      );
     });
 
     it('a step button ends where its label ends', async ({ page }) => {
