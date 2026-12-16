@@ -6,4 +6,4 @@
 
 Visual: the cursor shows whether a step can be clicked: pointer when enabled, not-allowed when disabled, default without `onClick`. The clickable area and the focus ring cover the dot and the label instead of the full row. The dot keeps its size when a long label wraps.
 
-Migration: a step that must stay focusable, keep its button role or keep a name set with `aria-label` or `aria-labelledby` needs `onClick`; `<VerticalStepper.Step label="Review" status="complete" />` becomes `<VerticalStepper.Step label="Review" status="complete" onClick={goToReview} />`.
+Migration: no code change is needed for steps that only show progress. Tests that find a step without `onClick` by role `button`, or check that it is disabled, find it by its label text instead, e.g. `getByRole('button', { name: 'Clean up' })` becomes `getByText('Clean up')`.
