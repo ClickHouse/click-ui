@@ -1,29 +1,26 @@
 // Affected-spec coverage for scoped visual-regression runs in CI.
 // See .scripts/js/affected-visual-specs
 // @covers src/components/VerticalStepper
-import { test as it, expect } from '@playwright/test';
+import { test as it, expect, type Locator, type Page } from '@playwright/test';
 import { getStoryUrl } from '../utils';
 
 const { describe } = it;
 
 const harness = '[data-testid="vertical-stepper-harness"]';
 
-const variants: ReadonlyArray<{ story: string; name: string; maxDiffPixels?: number }> = [
+const variants = [
   { story: 'numbered', name: 'numbered' },
   { story: 'bulleted', name: 'bulleted' },
   { story: 'numbered-expanded', name: 'numbered-expanded' },
   { story: 'bulleted-expanded', name: 'bulleted-expanded' },
-  // The sm connector width differs from md's by fewer than 100 pixels, so these allow none.
-  { story: 'numbered-small', name: 'numbered-small', maxDiffPixels: 0 },
-  { story: 'bulleted-small', name: 'bulleted-small', maxDiffPixels: 0 },
-];
+] as const;
 
 const themes = ['light', 'dark'] as const;
 
 describe('VerticalStepper Visual Regression', () => {
   for (const theme of themes) {
     describe(`${theme} theme`, () => {
-      for (const { story, name, maxDiffPixels = 100 } of variants) {
+      for (const { story, name } of variants) {
         it(`${name} matches snapshot`, async ({ page }) => {
           await page.goto(getStoryUrl(`display-verticalstepper--${story}`, theme), {
             waitUntil: 'networkidle',
@@ -31,7 +28,7 @@ describe('VerticalStepper Visual Regression', () => {
           const region = page.locator(harness);
           await expect(region).toBeVisible({ timeout: 10000 });
           await expect(region).toHaveScreenshot(`vertical-stepper-${name}-${theme}.png`, {
-            maxDiffPixels,
+            maxDiffPixels: 100,
           });
         });
       }
@@ -157,6 +154,90 @@ describe('VerticalStepper Visual Regression', () => {
       expect(button).not.toBeNull();
       expect(label).not.toBeNull();
       expect(button!.x + button!.width).toBeCloseTo(label!.x + label!.width, 0);
+    });
+  });
+
+  describe('Small size', () => {
+    const smallStories = ['numbered-small', 'bulleted-small'] as const;
+
+    const openStory = async (page: Page, story: string) => {
+      await page.goto(getStoryUrl(`display-verticalstepper--${story}`, 'light'), {
+        waitUntil: 'networkidle',
+      });
+    };
+
+    const box = async (locator: Locator) => {
+      const result = await locator.boundingBox();
+      expect(result).not.toBeNull();
+      return result!;
+    };
+
+    // The connector is a ::before pseudo-element, which has no box of its own to measure.
+    const connectorOf = (page: Page, stepLabel: string) =>
+      page.getByRole('button', { name: new RegExp(`${stepLabel}$`) }).evaluate(header => {
+        const style = getComputedStyle(header.parentElement!, '::before');
+        return { left: parseFloat(style.left), width: parseFloat(style.width) };
+      });
+
+    for (const story of smallStories) {
+      it(`${story}: step titles are 14px`, async ({ page }) => {
+        await openStory(page, story);
+        await expect(page.getByText('Label 2', { exact: true })).toHaveCSS(
+          'font-size',
+          '14px'
+        );
+      });
+
+      it(`${story}: steps are 12px apart`, async ({ page }) => {
+        await openStory(page, story);
+        const first = await box(page.getByRole('button', { name: /Label 1$/ }));
+        const second = await box(page.getByRole('button', { name: /Label 2$/ }));
+        const secondContent = await box(page.getByText(/^Text Value 2/));
+        const third = await box(page.getByRole('button', { name: /Label 3$/ }));
+        expect(second.y).toBeCloseTo(first.y + first.height + 12, 0);
+        expect(third.y).toBeCloseTo(secondContent.y + secondContent.height + 12, 0);
+      });
+
+      it(`${story}: content starts 4px below its title`, async ({ page }) => {
+        await openStory(page, story);
+        const header = await box(page.getByRole('button', { name: /Label 2$/ }));
+        const content = await box(page.getByText(/^Text Value 2/));
+        expect(content.y).toBeCloseTo(header.y + header.height + 4, 0);
+      });
+
+      it(`${story}: content lines up with its title`, async ({ page }) => {
+        await openStory(page, story);
+        const label = await box(page.getByText('Label 2', { exact: true }));
+        const content = await box(page.getByText(/^Text Value 2/));
+        expect(content.x).toBeCloseTo(label.x, 0);
+      });
+    }
+
+    it('bulleted-small: the title starts after a 16px dot and a 16px gap', async ({
+      page,
+    }) => {
+      await openStory(page, 'bulleted-small');
+      const header = await box(page.getByRole('button', { name: /Label 2$/ }));
+      const label = await box(page.getByText('Label 2', { exact: true }));
+      expect(label.x - header.x).toBeCloseTo(32, 0);
+    });
+
+    it('numbered-small: the connector is 2px wide and centred under the 28px dot', async ({
+      page,
+    }) => {
+      await openStory(page, 'numbered-small');
+      const connector = await connectorOf(page, 'Label 2');
+      expect(connector.width).toBeCloseTo(2, 1);
+      expect(connector.left + connector.width / 2).toBeCloseTo(14, 1);
+    });
+
+    it('bulleted-small: the connector is 2px wide and centred under the 16px dot', async ({
+      page,
+    }) => {
+      await openStory(page, 'bulleted-small');
+      const connector = await connectorOf(page, 'Label 2');
+      expect(connector.width).toBeCloseTo(2, 1);
+      expect(connector.left + connector.width / 2).toBeCloseTo(8, 1);
     });
   });
 
