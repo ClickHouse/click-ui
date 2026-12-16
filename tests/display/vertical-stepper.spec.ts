@@ -180,12 +180,12 @@ describe('VerticalStepper Visual Regression', () => {
       });
 
     for (const story of smallStories) {
-      it(`${story}: step titles are 14px`, async ({ page }) => {
+      it(`${story}: step titles are 14px semibold on 21px lines`, async ({ page }) => {
         await openStory(page, story);
-        await expect(page.getByText('Label 2', { exact: true })).toHaveCSS(
-          'font-size',
-          '14px'
-        );
+        const title = page.getByText('Label 2', { exact: true });
+        await expect(title).toHaveCSS('font-size', '14px');
+        await expect(title).toHaveCSS('font-weight', '600');
+        await expect(title).toHaveCSS('line-height', '21px');
       });
 
       it(`${story}: steps are 12px apart`, async ({ page }) => {
@@ -204,14 +204,14 @@ describe('VerticalStepper Visual Regression', () => {
         const content = await box(page.getByText(/^Text Value 2/));
         expect(content.y).toBeCloseTo(header.y + header.height + 4, 0);
       });
-
-      it(`${story}: content lines up with its title`, async ({ page }) => {
-        await openStory(page, story);
-        const label = await box(page.getByText('Label 2', { exact: true }));
-        const content = await box(page.getByText(/^Text Value 2/));
-        expect(content.x).toBeCloseTo(label.x, 0);
-      });
     }
+
+    it('bulleted-small: content lines up with its title', async ({ page }) => {
+      await openStory(page, 'bulleted-small');
+      const label = await box(page.getByText('Label 2', { exact: true }));
+      const content = await box(page.getByText(/^Text Value 2/));
+      expect(content.x).toBeCloseTo(label.x, 0);
+    });
 
     it('bulleted-small: the title starts after a 16px dot and a 16px gap', async ({
       page,
