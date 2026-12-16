@@ -21,17 +21,8 @@
 }
 
 .step_type_numbered {
-  --step-gap-y: var(--click-stepper-vertical-numbered-content-space-gap-y);
   --step-gap-x: var(--click-stepper-vertical-numbered-content-space-gap-x);
-  --step-padding-bottom-default: var(
-    --click-stepper-vertical-numbered-content-space-bottom-default
-  );
-  --step-padding-bottom-active: var(
-    --click-stepper-vertical-numbered-content-space-bottom-active
-  );
   --step-connector-top: var(--click-stepper-vertical-numbered-step-size-height);
-  --step-connector-left: calc(var(--click-stepper-vertical-numbered-step-size-width) / 2);
-  --step-connector-width: var(--click-stepper-vertical-numbered-connector-size-width);
   --step-connector-stroke-incomplete: var(
     --click-stepper-vertical-numbered-connector-color-stroke-incomplete
   );
@@ -44,17 +35,7 @@
 }
 
 .step_type_bulleted {
-  --step-gap-y: var(--click-stepper-vertical-bulleted-content-space-gap-y);
   --step-gap-x: var(--click-stepper-vertical-bulleted-content-space-gap-x);
-  --step-padding-bottom-default: var(
-    --click-stepper-vertical-bulleted-content-space-bottom-default
-  );
-  --step-padding-bottom-active: var(
-    --click-stepper-vertical-bulleted-content-space-bottom-active
-  );
-  --step-connector-top: var(--click-stepper-vertical-bulleted-step-size-height);
-  --step-connector-left: calc(var(--click-stepper-vertical-bulleted-step-size-width) / 2);
-  --step-connector-width: var(--click-stepper-vertical-bulleted-connector-size-width);
   --step-connector-stroke-incomplete: var(
     --click-stepper-vertical-bulleted-connector-color-stroke-incomplete
   );
@@ -64,6 +45,31 @@
   --step-connector-stroke-active: var(
     --click-stepper-vertical-bulleted-connector-color-stroke-active
   );
+}
+
+.step_type_numbered.step_size_md {
+  --step-gap-y: var(--click-stepper-vertical-numbered-content-space-gap-y);
+  --step-padding-bottom-default: var(
+    --click-stepper-vertical-numbered-content-space-bottom-default
+  );
+  --step-padding-bottom-active: var(
+    --click-stepper-vertical-numbered-content-space-bottom-active
+  );
+  --step-connector-left: calc(var(--click-stepper-vertical-numbered-step-size-width) / 2);
+  --step-connector-width: var(--click-stepper-vertical-numbered-connector-size-width);
+}
+
+.step_type_bulleted.step_size_md {
+  --step-gap-y: var(--click-stepper-vertical-bulleted-content-space-gap-y);
+  --step-padding-bottom-default: var(
+    --click-stepper-vertical-bulleted-content-space-bottom-default
+  );
+  --step-padding-bottom-active: var(
+    --click-stepper-vertical-bulleted-content-space-bottom-active
+  );
+  --step-connector-top: var(--click-stepper-vertical-bulleted-step-size-height);
+  --step-connector-left: calc(var(--click-stepper-vertical-bulleted-step-size-width) / 2);
+  --step-connector-width: var(--click-stepper-vertical-bulleted-connector-size-width);
 }
 
 .step_size_sm {
@@ -180,7 +186,6 @@
 }
 
 .step__bubble_type_bulleted {
-  --bubble-size: var(--click-stepper-vertical-bulleted-step-size-width);
   --bubble-stroke-width: var(--click-stepper-vertical-bulleted-step-stroke-default);
   --bubble-radii: var(--click-stepper-vertical-bulleted-step-radii-default);
   --bubble-background-incomplete: var(
@@ -204,6 +209,10 @@
   );
   --bubble-icon-complete: var(--click-stepper-vertical-bulleted-step-color-icon-complete);
   --bubble-icon-active: var(--click-stepper-vertical-bulleted-step-color-icon-active);
+}
+
+.step__bubble_type_bulleted.step__bubble_size_md {
+  --bubble-size: var(--click-stepper-vertical-bulleted-step-size-width);
 }
 
 .step__bubble_type_bulleted.step__bubble_size_sm {
@@ -259,17 +268,23 @@
 }
 
 .step__label_type_numbered {
-  --label-font: var(--click-stepper-vertical-numbered-typography-title-default);
   --label-color-incomplete: var(--click-stepper-vertical-numbered-color-title-incomplete);
   --label-color-complete: var(--click-stepper-vertical-numbered-color-title-complete);
   --label-color-active: var(--click-stepper-vertical-numbered-color-title-active);
 }
 
 .step__label_type_bulleted {
-  --label-font: var(--click-stepper-vertical-bulleted-typography-title-default);
   --label-color-incomplete: var(--click-stepper-vertical-bulleted-color-title-incomplete);
   --label-color-complete: var(--click-stepper-vertical-bulleted-color-title-complete);
   --label-color-active: var(--click-stepper-vertical-bulleted-color-title-active);
+}
+
+.step__label_type_numbered.step__label_size_md {
+  --label-font: var(--click-stepper-vertical-numbered-typography-title-default);
+}
+
+.step__label_type_bulleted.step__label_size_md {
+  --label-font: var(--click-stepper-vertical-bulleted-typography-title-default);
 }
 
 .step__label_size_sm {
@@ -295,7 +310,7 @@
   --content-padding-left: var(--click-stepper-vertical-numbered-content-space-left);
 }
 
-.step__content_type_bulleted {
+.step__content_type_bulleted.step__content_size_md {
   --content-padding-left: var(--click-stepper-vertical-bulleted-content-space-left);
 }
 

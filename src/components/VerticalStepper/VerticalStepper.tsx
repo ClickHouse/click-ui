@@ -57,7 +57,7 @@ const stepVariants = cva(styles.step, {
     },
     size: {
       sm: styles.step_size_sm,
-      md: '',
+      md: styles.step_size_md,
     },
   },
 });
@@ -75,7 +75,7 @@ const bubbleVariants = cva(styles.step__bubble, {
     },
     size: {
       sm: styles.step__bubble_size_sm,
-      md: '',
+      md: styles.step__bubble_size_md,
     },
   },
 });
@@ -93,7 +93,7 @@ const labelVariants = cva(styles.step__label, {
     },
     size: {
       sm: styles.step__label_size_sm,
-      md: '',
+      md: styles.step__label_size_md,
     },
   },
 });
@@ -106,7 +106,7 @@ const contentVariants = cva(styles.step__content, {
     },
     size: {
       sm: styles.step__content_size_sm,
-      md: '',
+      md: styles.step__content_size_md,
     },
   },
 });
