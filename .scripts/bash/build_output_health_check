@@ -61,5 +61,20 @@ if [[ -n "$cjs_files_requiring_esm" ]]; then
   exit 1;
 fi
 
+cjs_files_with_node_mode_interop=$(grep -rlE "__toESM\([^()]*, *1\)" "$DIST_DIR/cjs" --include='*.cjs')
+
+if [[ -n "$cjs_files_with_node_mode_interop" ]]; then
+  echo "❌ Error: The CommonJS build wraps dependencies in node-mode interop, which gives CommonJS consumers such as Jest the wrong default export:"
+  echo "$cjs_files_with_node_mode_interop"
+
+  exit 1;
+fi
+
+if ! node -e "require.extensions['.css'] = () => {}; require('./$DIST_DIR/cjs/index.cjs')"; then
+  echo "❌ Error: The CommonJS build fails to load, which breaks CommonJS consumers such as Jest"
+
+  exit 1;
+fi
+
 echo "✅ Done! Build $DIST_DIR output health check completed."
 exit 0
