@@ -91,10 +91,6 @@ const labelVariants = cva(styles.step__label, {
       complete: styles.step__label_status_complete,
       incomplete: '',
     },
-    size: {
-      sm: styles.step__label_size_sm,
-      md: styles.step__label_size_md,
-    },
   },
 });
 
@@ -134,7 +130,7 @@ const VerticalStep = ({
           />
         ) : null}
       </div>
-      {label && <div className={cn(labelVariants({ type, status, size }))}>{label}</div>}
+      {label && <div className={cn(labelVariants({ type, status }))}>{label}</div>}
     </>
   );
   return (
