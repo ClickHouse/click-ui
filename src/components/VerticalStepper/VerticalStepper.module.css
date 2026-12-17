@@ -21,12 +21,7 @@
 }
 
 .step_type_numbered {
-  --step-dot-outer: calc(
-    var(--click-stepper-vertical-numbered-step-size-width) + 2 *
-      var(--click-stepper-vertical-numbered-step-stroke-default)
-  );
   --step-gap-x: var(--click-stepper-vertical-numbered-content-space-gap-x);
-  --step-connector-top: var(--click-stepper-vertical-numbered-step-size-height);
   --step-connector-stroke-incomplete: var(
     --click-stepper-vertical-numbered-connector-color-stroke-incomplete
   );
@@ -53,6 +48,11 @@
 
 .step_type_numbered.step_size_md {
   --label-font: var(--click-stepper-vertical-numbered-typography-title-default);
+  --step-dot-outer: calc(
+    var(--click-stepper-vertical-numbered-step-size-width) + 2 *
+      var(--click-stepper-vertical-numbered-step-stroke-default)
+  );
+  --step-connector-top: var(--click-stepper-vertical-numbered-step-size-height);
   --step-gap-y: var(--click-stepper-vertical-numbered-content-space-gap-y);
   --step-padding-bottom-default: var(
     --click-stepper-vertical-numbered-content-space-bottom-default
@@ -82,29 +82,25 @@
   --step-connector-width: var(--click-stepper-vertical-bulleted-connector-size-width);
 }
 
+/* The sm dot fits its border inside --step-dot-size; the bubble, connector and content read it. */
 .step_size_sm {
   --label-font: var(--typography-styles-product-text-semibold-md);
+  --step-dot-outer: var(--step-dot-size);
   --step-gap-y: var(--spaces-1);
   --step-padding-bottom-default: var(--spaces-3);
   --step-padding-bottom-active: var(--spaces-3);
+  --step-connector-top: var(--step-dot-size);
+  --step-connector-left: calc(var(--step-dot-size) / 2 - var(--step-connector-width) / 2);
 }
 
 .step_type_numbered.step_size_sm {
+  --step-dot-size: var(--click-stepper-vertical-numbered-step-size-width);
   --step-connector-width: var(--click-stepper-vertical-numbered-connector-stroke-default);
-  --step-connector-left: calc(
-    var(--click-stepper-vertical-numbered-step-size-width) / 2 +
-      var(--click-stepper-vertical-numbered-step-stroke-default) -
-      var(--step-connector-width) / 2
-  );
 }
 
-/* The sm bulleted dot fits its border inside --step-dot-size; the bubble, connector and content read it. */
 .step_type_bulleted.step_size_sm {
   --step-dot-size: var(--click-stepper-vertical-bulleted-step-size-width);
-  --step-dot-outer: var(--step-dot-size);
-  --step-connector-top: var(--step-dot-size);
   --step-connector-width: var(--click-stepper-vertical-bulleted-connector-stroke-default);
-  --step-connector-left: calc(var(--step-dot-size) / 2 - var(--step-connector-width) / 2);
 }
 
 .step_open {
@@ -173,7 +169,6 @@
 }
 
 .step__bubble_type_numbered {
-  --bubble-size: var(--click-stepper-vertical-numbered-step-size-width);
   --bubble-stroke-width: var(--click-stepper-vertical-numbered-step-stroke-default);
   --bubble-radii: var(--click-stepper-vertical-numbered-step-radii-default);
   --bubble-background-incomplete: var(
@@ -225,11 +220,15 @@
   --bubble-icon-active: var(--click-stepper-vertical-bulleted-step-color-icon-active);
 }
 
+.step__bubble_type_numbered.step__bubble_size_md {
+  --bubble-size: var(--click-stepper-vertical-numbered-step-size-width);
+}
+
 .step__bubble_type_bulleted.step__bubble_size_md {
   --bubble-size: var(--click-stepper-vertical-bulleted-step-size-width);
 }
 
-.step__bubble_type_bulleted.step__bubble_size_sm {
+.step__bubble_size_sm {
   --bubble-size: calc(var(--step-dot-size) - 2 * var(--bubble-stroke-width));
 }
 
@@ -309,7 +308,7 @@
   flex-direction: column;
 }
 
-.step__content_type_numbered {
+.step__content_type_numbered.step__content_size_md {
   --content-padding-left: var(--click-stepper-vertical-numbered-content-space-left);
 }
 
@@ -317,8 +316,6 @@
   --content-padding-left: var(--click-stepper-vertical-bulleted-content-space-left);
 }
 
-.step__content_type_bulleted.step__content_size_sm {
-  --content-padding-left: calc(
-    var(--step-dot-size) + var(--click-stepper-vertical-bulleted-content-space-gap-x)
-  );
+.step__content_size_sm {
+  --content-padding-left: calc(var(--step-dot-size) + var(--step-gap-x));
 }
