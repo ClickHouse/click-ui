@@ -6,24 +6,29 @@ import {
   VerticalStepperProps,
   VerticalStepProps,
   StepperType,
+  VerticalStepperSize,
 } from './VerticalStepper.types';
 
 type ContextProps = {
   type: StepperType;
+  size: VerticalStepperSize;
 };
 
 const StepperContext = createContext<ContextProps>({
   type: 'numbered',
+  size: 'md',
 });
 
 export const VerticalStepper = ({
   children,
   type = 'numbered',
+  size = 'md',
   className,
   ...props
 }: VerticalStepperProps) => {
   const value = {
     type,
+    size,
   };
   return (
     <div
@@ -50,6 +55,10 @@ const stepVariants = cva(styles.step, {
       true: styles.step_open,
       false: '',
     },
+    size: {
+      sm: styles.step_size_sm,
+      md: styles.step_size_md,
+    },
   },
 });
 
@@ -63,6 +72,10 @@ const bubbleVariants = cva(styles.step__bubble, {
       active: styles.step__bubble_status_active,
       complete: styles.step__bubble_status_complete,
       incomplete: styles.step__bubble_status_incomplete,
+    },
+    size: {
+      sm: styles.step__bubble_size_sm,
+      md: styles.step__bubble_size_md,
     },
   },
 });
@@ -87,6 +100,10 @@ const contentVariants = cva(styles.step__content, {
       numbered: styles.step__content_type_numbered,
       bulleted: styles.step__content_type_bulleted,
     },
+    size: {
+      sm: styles.step__content_size_sm,
+      md: styles.step__content_size_md,
+    },
   },
 });
 
@@ -100,11 +117,11 @@ const VerticalStep = ({
   onClick,
   ...props
 }: VerticalStepProps) => {
-  const { type } = useContext(StepperContext);
+  const { type, size } = useContext(StepperContext);
   const isOpen = !collapsed || status === 'active';
   const headerContent = (
     <>
-      <div className={cn(bubbleVariants({ type, status }))}>
+      <div className={cn(bubbleVariants({ type, status, size }))}>
         {type === 'numbered' && status === 'complete' ? (
           <IconLite
             name="check"
@@ -117,7 +134,7 @@ const VerticalStep = ({
     </>
   );
   return (
-    <div className={cn(stepVariants({ type, status, isOpen }))}>
+    <div className={cn(stepVariants({ type, status, isOpen, size }))}>
       {onClick ? (
         <button
           type="button"
@@ -136,7 +153,7 @@ const VerticalStep = ({
           {headerContent}
         </div>
       )}
-      {isOpen && <div className={cn(contentVariants({ type }))}>{children}</div>}
+      {isOpen && <div className={cn(contentVariants({ type, size }))}>{children}</div>}
     </div>
   );
 };
