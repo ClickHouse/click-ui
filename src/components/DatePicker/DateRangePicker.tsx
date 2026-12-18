@@ -24,7 +24,7 @@ import {
 } from './Common';
 import { Container } from '@/components/Container';
 import { Panel } from '@/components/Panel';
-import { Icon } from '@/components/Icon';
+import { IconLite } from '@/components/Icon/IconLite';
 import { cn, cva } from '@/lib/cva';
 import styles from './DateRangePicker.module.css';
 import {
@@ -369,7 +369,7 @@ const PredefinedDates = ({
                 orientation="horizontal"
               >
                 {formattedText}
-                {rangeIsSelected && <Icon name="check" />}
+                {rangeIsSelected && <IconLite name="check" />}
               </Container>
             </StyledDropdownItem>
           );
@@ -380,7 +380,7 @@ const PredefinedDates = ({
           justifyContent="space-between"
           orientation="horizontal"
         >
-          Custom time period <Icon name="chevron-right" />
+          Custom time period <IconLite name="chevron-right" />
         </Container>
       </StyledDropdownItem>
     </PredefinedDatesContainer>

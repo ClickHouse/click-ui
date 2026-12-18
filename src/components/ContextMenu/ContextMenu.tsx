@@ -7,7 +7,7 @@ import {
   forwardRef,
 } from 'react';
 import type { HorizontalDirection } from '@/types';
-import { Icon } from '@/components/Icon';
+import { IconLite } from '@/components/Icon/IconLite';
 import type { IconName } from '@/components/Icon';
 import { Arrow, GenericMenuItem, GenericMenuPanel } from '@/components/GenericMenu';
 import { cn, cva } from '@/lib/cva';
@@ -64,7 +64,7 @@ const ContextMenuSubTrigger = ({
         {children}
       </IconWrapper>
       <div className="dropdown-arrow">
-        <Icon name="chevron-right" />
+        <IconLite name="chevron-right" />
       </div>
     </GenericMenuItem>
   );

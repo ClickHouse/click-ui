@@ -211,15 +211,17 @@ export const Grid = forwardRef<HTMLDivElement, GridProps>(
     const onCopy: () => Promise<void> =
       typeof onCopyProp === 'function' ? customOnCopy : defaultOnCopy;
 
-    const defaultMenuOptions = [
+    const [extraMenuOptions, setExtraMenuOptions] = useState<GridContextMenuItemProps[]>(
+      []
+    );
+    // Built on every render so that Copy always sees the current selection and focus.
+    const menuOptions: GridContextMenuItemProps[] = [
       {
         label: 'Copy',
         onSelect: onCopy,
       },
+      ...extraMenuOptions,
     ];
-
-    const [menuOptions, setMenuOptions] =
-      useState<GridContextMenuItemProps[]>(defaultMenuOptions);
     const [contextMenuOpen, setContextMenuOpen] = useState(false);
     const [scrolledVertical, setScrolledVertical] = useState(false);
     const [scrolledHorizontal, setScrolledHorizontal] = useState(false);
@@ -513,7 +515,10 @@ export const Grid = forwardRef<HTMLDivElement, GridProps>(
           return;
         }
 
-        if (e.buttons === RIGHT_BUTTON_PRESSED && target.dataset.selected === 'true') {
+        // Some browsers fire `contextmenu` on mouseup, when `buttons` is already 0.
+        const isRightClick =
+          e.buttons === RIGHT_BUTTON_PRESSED || e.type === 'contextmenu';
+        if (isRightClick && target.dataset.selected === 'true') {
           return;
         }
 
@@ -772,8 +777,7 @@ export const Grid = forwardRef<HTMLDivElement, GridProps>(
         onContextMenuProp(e);
       }
       if (typeof getMenuOptions === 'function') {
-        const newOptions = getMenuOptions(selection, focusProp ?? focus);
-        setMenuOptions([...defaultMenuOptions, ...newOptions]);
+        setExtraMenuOptions(getMenuOptions(selection, focusProp ?? focus));
       }
     };
 

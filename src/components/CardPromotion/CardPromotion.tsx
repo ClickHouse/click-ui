@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Icon } from '@/components/Icon';
+import { IconLite } from '@/components/Icon/IconLite';
 import { Text } from '@/components/Text';
 import { cn } from '@/lib/cva';
 import { CardPromotionProps } from './CardPromotion.types';
@@ -20,7 +20,7 @@ export const CardPromotion = ({
         {...props}
         className={cn(styles.wrapper, className)}
       >
-        <Icon
+        <IconLite
           name={icon}
           aria-hidden
           className={styles.cardicon}
@@ -35,7 +35,7 @@ export const CardPromotion = ({
             onClick={() => setIsVisible(false)}
             className={styles.dismisswrapper}
           >
-            <Icon
+            <IconLite
               name="cross"
               aria-label="close"
             />

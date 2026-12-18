@@ -25,7 +25,7 @@ You can find the official docs for the Click UI design system and component libr
   - [Local development](#local-development)
   - [Circular dependency check](#circular-dependency-check)
   - [CSS Modules](#css-modules)
-* [Tests](#Tests)
+* [Tests](#tests)
   - [Functional tests](#functional-tests)
   - [Visual regression tests](#visual-regression-tests)
 * [Storybook](#storybook)
@@ -642,11 +642,11 @@ yarn convert:logo ~/Downloads/click-ui.svg Click_UI
 
 Alternatively, you can replace `logo` in the command by the remaining assets types, e.g. `convert:flag` or `convert:icon`.
 
-For more detailed instructions, see [converting SVG to React Components](./docs/converting-svg-to-react-components).
+For more detailed instructions, see [converting SVG to React Components](./docs/converting-svg-to-react-components.md).
 
 ## Release
 
-Releases are manual GitHub releases. Publishing the tag to npm, the `CHANGELOG.md` section, the deletion of the consumed changesets and the release notes are automated. See [Publish](./docs/publish.md).
+Releases are runs of the "Publish to npm" workflow from the Actions tab. The version, the npm publish, the `CHANGELOG.md` section, the deletion of the consumed changesets, the tag and the GitHub release with its notes are automated. Any branch can also be published as a dev version. See [Publish](./docs/publish.md).
 
 ## Contributing
 
