@@ -43,6 +43,29 @@ interface CustomRendererProps {
   useInlineStyles: boolean;
 }
 
+// Safari ignores the unprefixed `user-select: none` that react-syntax-highlighter gives line
+// numbers, so they were copied along with the code.
+const lineNumberStyle: React.CSSProperties = { WebkitUserSelect: 'none' };
+
+/**
+ * Drops the `\n` at the end of a line. Wrapped lines with line numbers are flex rows, which
+ * already start on a new line, so the `\n` doubled every line break when the code was pasted
+ * into a rich-text editor.
+ */
+const removeTrailingNewline = (nodes: RendererNodeType[] | undefined): void => {
+  const last = nodes?.[nodes.length - 1];
+  if (!last) {
+    return;
+  }
+  if (last.type === 'element') {
+    removeTrailingNewline(last.children);
+    return;
+  }
+  if (typeof last.value === 'string' && last.value.endsWith('\n')) {
+    last.value = last.value.slice(0, -1);
+  }
+};
+
 export const CodeBlock = ({
   children,
   language,
@@ -85,6 +108,7 @@ export const CodeBlock = ({
     }
   };
 
+  const isWrapped = wrap || wrapLines;
   const codeRegionLabel =
     ariaLabel ?? (language ? `${language} code block` : 'Code block');
 
@@ -121,6 +145,10 @@ export const CodeBlock = ({
              * We will take current structure of the rows and rebuild it
              * according to the suggestion here https://github.com/react-syntax-highlighter/react-syntax-highlighter/issues/376#issuecomment-1246115899
              */
+            if (isWrapped && showLineNumbers) {
+              removeTrailingNewline(children);
+            }
+
             if (lineNumberElement) {
               row.children = [
                 lineNumberElement,
@@ -144,8 +172,9 @@ export const CodeBlock = ({
           });
         }}
         showLineNumbers={showLineNumbers}
-        wrapLines={wrap || wrapLines}
-        wrapLongLines={wrap || wrapLines}
+        lineNumberStyle={lineNumberStyle}
+        wrapLines={isWrapped}
+        wrapLongLines={isWrapped}
       >
         {children}
       </SyntaxHighlighter>
