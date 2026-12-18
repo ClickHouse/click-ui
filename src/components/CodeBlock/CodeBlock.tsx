@@ -47,6 +47,13 @@ interface CustomRendererProps {
 // numbers, so they were copied along with the code.
 const lineNumberStyle: React.CSSProperties = { WebkitUserSelect: 'none' };
 
+const textOf = (nodes: RendererNodeType[] | undefined): string =>
+  (nodes ?? [])
+    .map(node =>
+      node.type === 'element' ? textOf(node.children) : String(node.value ?? '')
+    )
+    .join('');
+
 /**
  * Drops the `\n` at the end of a line. Wrapped lines with line numbers are flex rows, which
  * already start on a new line, so the `\n` doubled every line break when the code was pasted
@@ -145,7 +152,9 @@ export const CodeBlock = ({
              * We will take current structure of the rows and rebuild it
              * according to the suggestion here https://github.com/react-syntax-highlighter/react-syntax-highlighter/issues/376#issuecomment-1246115899
              */
-            if (isWrapped && showLineNumbers) {
+            // A blank line keeps its `\n`: the line number can't be selected, so without it the
+            // row has no text and the blank line is lost when the code is copied.
+            if (isWrapped && showLineNumbers && textOf(children) !== '\n') {
               removeTrailingNewline(children);
             }
 

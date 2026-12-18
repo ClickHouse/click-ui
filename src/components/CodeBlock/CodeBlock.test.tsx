@@ -7,7 +7,7 @@ const linesOf = (container: HTMLElement) =>
   Array.from(container.querySelectorAll('code > span'));
 
 describe('CodeBlock', () => {
-  it('does not end wrapped, numbered lines with a newline', () => {
+  it('ends only blank wrapped, numbered lines with a newline', () => {
     const { container } = renderCUI(
       <CodeBlock
         language="sql"
@@ -21,10 +21,10 @@ describe('CodeBlock', () => {
 
     // Each line is already its own row, so a trailing "\n" doubled the line breaks on paste.
     expect(lines).toHaveLength(3);
-    lines.forEach(line => expect(line.textContent).not.toMatch(/\n$/));
+    // A blank line keeps its "\n", or copying would drop it.
     expect(lines.map(line => line.lastElementChild?.textContent)).toEqual([
       'SELECT 1',
-      '',
+      '\n',
       'FROM t',
     ]);
   });
