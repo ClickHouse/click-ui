@@ -22,16 +22,26 @@ export interface DateRangeListItem {
   label: string;
 }
 
-const createFormatter = (options: Intl.DateTimeFormatOptions) => {
+const createFormatter = (
+  options: Intl.DateTimeFormatOptions,
+  utcOptions?: Intl.DateTimeFormatOptions
+) => {
   const timezoneFormatters: Partial<Record<Timezone, Intl.DateTimeFormat>> = {};
 
   return (timezone: Timezone, date: Date): string => {
     if (!timezoneFormatters[timezone]) {
-      const opts = timezone === 'UTC' ? { ...options, timeZone: 'UTC' } : options;
+      const opts =
+        timezone === 'UTC' ? { ...options, ...utcOptions, timeZone: 'UTC' } : options;
       timezoneFormatters[timezone] = new Intl.DateTimeFormat(locale, opts);
     }
     return timezoneFormatters[timezone].format(date);
   };
+};
+
+// 24-hour clock plus a "UTC" suffix. en-US otherwise prints a meridiem ("01:15 PM").
+const utcTimeOptions: Intl.DateTimeFormatOptions = {
+  hourCycle: 'h23',
+  timeZoneName: 'short',
 };
 
 export const formatSelectedDate = createFormatter({
@@ -42,20 +52,26 @@ export const formatSelectedDate = createFormatter({
 
 export const formatWeekday = createFormatter({ weekday: 'short' });
 
-export const formatSelectedDateTime = createFormatter({
-  day: '2-digit',
-  month: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-});
+export const formatSelectedDateTime = createFormatter(
+  {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  },
+  utcTimeOptions
+);
 
-export const formatSelectedDateTimeWithSeconds = createFormatter({
-  day: '2-digit',
-  month: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-});
+export const formatSelectedDateTimeWithSeconds = createFormatter(
+  {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  },
+  utcTimeOptions
+);
 
 export const formatDateHeader = createFormatter({
   month: 'short',

@@ -2,9 +2,11 @@ import {
   ComponentProps,
   ComponentPropsWithRef,
   ElementType,
+  MouseEvent,
   ReactNode,
   forwardRef,
 } from 'react';
+import { Slot, Slottable } from '@radix-ui/react-slot';
 import { cn, cva } from '@/lib/cva';
 import { IconWrapper } from '@/components/Collapsible/IconWrapper';
 import { SidebarNavigationItemProps } from './SidebarNavigationItem.types';
@@ -52,7 +54,7 @@ type SidebarItemWrapperComponent = <T extends ElementType = 'div'>(
     SidebarItemWrapperProps<T>
 ) => ReactNode;
 
-const _SidebarItemWrapper = <T extends ElementType = 'div'>(
+const SidebarItemWrapperRender = <T extends ElementType = 'div'>(
   {
     as,
     $collapsible = false,
@@ -81,32 +83,109 @@ const _SidebarItemWrapper = <T extends ElementType = 'div'>(
   );
 };
 
-export const SidebarItemWrapper: SidebarItemWrapperComponent =
-  forwardRef(_SidebarItemWrapper);
+export const SidebarItemWrapper: SidebarItemWrapperComponent = forwardRef(
+  SidebarItemWrapperRender
+);
 
-const SidebarNavigationItem = forwardRef<HTMLDivElement, SidebarNavigationItemProps>(
+const SidebarNavigationLink = forwardRef<
+  HTMLDivElement,
+  Omit<SidebarNavigationItemProps, 'asChild' | 'label'>
+>(
   (
-    { label, level = 0, icon, selected, iconDir, disabled, type = 'main', ...props },
+    {
+      level = 0,
+      icon,
+      selected,
+      iconDir,
+      disabled,
+      type = 'main',
+      children,
+      onClick,
+      ...props
+    },
     ref
   ) => {
+    // Enter on a link fires click, so this blocks keyboard navigation too.
+    const handleClick = (event: MouseEvent<HTMLDivElement>) => {
+      if (disabled) {
+        event.preventDefault();
+        return;
+      }
+      onClick?.(event);
+    };
+
     return (
       <SidebarItemWrapper
+        as={Slot}
         $level={level}
-        data-selected={selected}
         $type={type}
         ref={ref}
+        data-selected={selected}
+        aria-current={selected ? 'page' : undefined}
         aria-disabled={disabled}
+        tabIndex={disabled ? -1 : undefined}
         {...props}
+        onClick={handleClick}
       >
-        <IconWrapper
-          icon={icon}
-          iconDir={iconDir}
-        >
-          {label}
-        </IconWrapper>
+        <Slottable child={children}>
+          {linkContent => (
+            <IconWrapper
+              icon={icon}
+              iconDir={iconDir}
+              iconHidden
+            >
+              {/* The ellipsis rule only targets element children, not bare text. */}
+              <span>{linkContent}</span>
+            </IconWrapper>
+          )}
+        </Slottable>
       </SidebarItemWrapper>
     );
   }
+);
+SidebarNavigationLink.displayName = 'SidebarNavigationLink';
+
+const SidebarNavigationItemDefault = forwardRef<
+  HTMLDivElement,
+  Omit<SidebarNavigationItemProps, 'asChild'>
+>(
+  (
+    { label, level = 0, icon, selected, iconDir, disabled, type = 'main', ...props },
+    ref
+  ) => (
+    <SidebarItemWrapper
+      $level={level}
+      data-selected={selected}
+      $type={type}
+      ref={ref}
+      aria-disabled={disabled}
+      {...props}
+    >
+      <IconWrapper
+        icon={icon}
+        iconDir={iconDir}
+      >
+        {label}
+      </IconWrapper>
+    </SidebarItemWrapper>
+  )
+);
+SidebarNavigationItemDefault.displayName = 'SidebarNavigationItemDefault';
+
+const SidebarNavigationItem = forwardRef<HTMLDivElement, SidebarNavigationItemProps>(
+  ({ asChild, label, ...props }, ref) =>
+    asChild ? (
+      <SidebarNavigationLink
+        ref={ref}
+        {...props}
+      />
+    ) : (
+      <SidebarNavigationItemDefault
+        ref={ref}
+        label={label}
+        {...props}
+      />
+    )
 );
 
 export { SidebarNavigationItem };

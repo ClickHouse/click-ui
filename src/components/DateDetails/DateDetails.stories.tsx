@@ -1,4 +1,5 @@
 import { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { DateDetails } from '@/components/DateDetails';
 
 const meta: Meta<typeof DateDetails> = {
@@ -53,5 +54,44 @@ export const Open: Story = {
     side: 'bottom',
     size: 'sm',
     weight: 'normal',
+  },
+};
+
+// Focus-visible story: tabbing onto the trigger shows the keyboard focus ring.
+export const FocusVisible: Story = {
+  args: {
+    date: new Date(Date.now() - 5 * 60 * 1000),
+    size: 'sm',
+    weight: 'normal',
+  },
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole('button');
+
+    await userEvent.tab();
+    await expect(trigger).toHaveFocus();
+  },
+};
+
+// Keyboard story: Tab reaches the trigger, Enter opens the popover and Escape
+// closes it again.
+export const Keyboard: Story = {
+  args: {
+    date: new Date('2024-12-24T11:40:00Z'),
+    systemTimeZone: 'America/Los_Angeles',
+    size: 'sm',
+    weight: 'normal',
+  },
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole('button');
+
+    await userEvent.tab();
+    await expect(trigger).toHaveFocus();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'true'));
+
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
   },
 };

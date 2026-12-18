@@ -1,5 +1,5 @@
 import { GenericLabel } from '@/components/GenericLabel';
-import { Icon } from '@/components/Icon';
+import { IconLite } from '@/components/Icon/IconLite';
 
 import * as RadixCheckbox from '@radix-ui/react-checkbox';
 import { useId } from 'react';
@@ -53,7 +53,7 @@ export const Checkbox = ({
         className={cn(checkInputVariants({ variant }), className)}
       >
         <RadixCheckbox.Indicator className={styles.checkicon}>
-          <Icon
+          <IconLite
             name={checked === 'indeterminate' ? 'minus' : 'check'}
             size="sm"
             aria-hidden

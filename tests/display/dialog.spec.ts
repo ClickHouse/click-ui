@@ -208,5 +208,20 @@ describe('Dialog Visual Regression', () => {
       await expect(dialog).toBeVisible({ timeout: 10000 });
       await expect(dialog.getByRole('button').first()).toBeVisible();
     });
+
+    // An element screenshot crops an outline drawn outside the button, so the
+    // ring is asserted through its computed style.
+    it('shows a focus ring on the close button on keyboard focus', async ({ page }) => {
+      await page.goto(getStoryUrl('display-dialog--only-close', 'light'), {
+        waitUntil: 'networkidle',
+      });
+      const dialog = page.getByRole('dialog').first();
+      await expect(dialog).toBeVisible({ timeout: 10000 });
+      const close = dialog.getByRole('button').first();
+      // The close button is the only Tab stop, so the focus trap keeps it there.
+      await page.keyboard.press('Tab');
+      await expect(close).toBeFocused();
+      await expect(close).toHaveCSS('outline-style', 'solid');
+    });
   });
 });

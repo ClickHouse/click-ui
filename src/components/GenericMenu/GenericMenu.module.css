@@ -110,7 +110,9 @@
   --gmi-text-hover: var(--click-genericMenu-item-color-default-text-hover);
   --gmi-text-active: var(--click-genericMenu-item-color-default-text-active);
   --gmi-text-disabled: var(--click-genericMenu-item-color-default-text-disabled);
-  --gmi-background-default: var(--click-genericMenu-item-color-default-background-default);
+  --gmi-background-default: var(
+    --click-genericMenu-item-color-default-background-default
+  );
   --gmi-background-hover: var(--click-genericMenu-item-color-default-background-hover);
   --gmi-background-active: var(--click-genericMenu-item-color-default-background-active);
 }
@@ -137,8 +139,9 @@
 }
 
 [data-input-modality='keyboard'] .generic-menu-item[data-highlighted] {
-  outline: 2px solid var(--click-global-color-accent-default);
-  outline-offset: -2px;
+  outline: var(--click-local-focus-outline-width) solid
+    var(--click-global-color-accent-default);
+  outline-offset: var(--click-local-focus-inset-outline-offset);
 }
 
 .generic-menu-item[data-state='open'] {

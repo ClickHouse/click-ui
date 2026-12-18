@@ -18,6 +18,24 @@ describe('DateTimeRangePicker', () => {
     expect(queryByTestId('datepicker-calendar-container')).toBeVisible();
   });
 
+  it('puts the data-testid on the trigger that opens the calendar', async () => {
+    const { getByTestId, queryByTestId } = renderCUI(
+      <DateTimeRangePicker
+        data-testid="start-date-picker"
+        onSelectDateRange={vi.fn()}
+      />
+    );
+
+    const trigger = getByTestId('start-date-picker');
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+    await userEvent.click(trigger);
+
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+
+    expect(queryByTestId('datepicker-calendar-container')).toBeVisible();
+  });
+
   it('sets the value of the DatePicker input start date to the start date passed in', () => {
     const handleSelectDate = vi.fn();
     const startDate = new Date('07-04-2020');
@@ -1148,6 +1166,29 @@ describe('DateTimeRangePicker', () => {
       expect(queryByTestId('predefined-times-list')).not.toBeInTheDocument();
     });
 
+    it('accepts a readonly predefinedTimesList', async () => {
+      const predefinedTimesList = [
+        {
+          dateRange: {
+            startDate: new Date('06-27-2020 11:30 AM'),
+            endDate: new Date('07-04-2020 11:30 AM'),
+          },
+          label: 'Past week',
+        },
+      ] as const;
+
+      const { getByTestId, getByText } = renderCUI(
+        <DateTimeRangePicker
+          onSelectDateRange={vi.fn()}
+          predefinedTimesList={predefinedTimesList}
+        />
+      );
+
+      await userEvent.click(getByTestId('datetimepicker-input'));
+
+      expect(getByText('Past week')).toBeInTheDocument();
+    });
+
     it('allows showing the full calendar', async () => {
       const handleSelectDate = vi.fn();
 
@@ -1384,7 +1425,7 @@ describe('DateTimeRangePicker', () => {
       );
 
       expect(getByTestId('datetimepicker-input').textContent).toBe(
-        'Apr 30, 08:00 am – Apr 30, 02:30 pm'
+        'Apr 30, 08:00 UTC – Apr 30, 14:30 UTC'
       );
     });
 
@@ -1392,7 +1433,7 @@ describe('DateTimeRangePicker', () => {
       const startDate = new Date('2026-04-30T08:00:00Z');
       const endDate = new Date('2026-04-30T14:30:00Z');
 
-      const { getAllByTestId, getByTestId } = renderCUI(
+      const { getAllByTestId, getByTestId, queryByRole } = renderCUI(
         <DateTimeRangePicker
           endDate={endDate}
           onSelectDateRange={vi.fn()}
@@ -1405,6 +1446,36 @@ describe('DateTimeRangePicker', () => {
 
       const timeInputs = getAllByTestId('date-time-picker-time-input');
       expect((timeInputs[0] as HTMLInputElement).value).toBe('08:00');
+      expect(getByTestId('date-time-picker-utc')).toHaveTextContent('UTC');
+      expect(queryByRole('button', { name: 'am' })).not.toBeInTheDocument();
+      expect(queryByRole('button', { name: 'pm' })).not.toBeInTheDocument();
+    });
+
+    it('keeps an afternoon hour typed as 24-hour time', async () => {
+      const { getByTestId, queryByRole } = renderCUI(
+        <DateTimeRangePicker
+          endDate={new Date('2026-04-30T14:30:00Z')}
+          onSelectDateRange={vi.fn()}
+          startDate={new Date('2026-04-30T08:00:00Z')}
+          timezone="UTC"
+        />
+      );
+
+      await userEvent.click(getByTestId('datetimepicker-input'));
+      await userEvent.click(getByTestId('tabbed-calendar-trigger-end'));
+
+      const timeInput = getByTestId('date-time-picker-time-input');
+      expect(timeInput).toHaveValue('14:30');
+      expect(queryByRole('button', { name: 'pm' })).not.toBeInTheDocument();
+
+      await userEvent.click(timeInput);
+      await userEvent.keyboard(
+        '{backspace}{backspace}{backspace}{backspace}{backspace}8:15'
+      );
+
+      expect(getByTestId('datetimepicker-input').textContent).toBe(
+        'Apr 30, 08:00 UTC – Apr 30, 08:15 UTC'
+      );
     });
   });
 });

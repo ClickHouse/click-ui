@@ -5,7 +5,7 @@ import {
   ReactNode,
   forwardRef,
 } from 'react';
-import { Icon } from '@/components/Icon';
+import { IconLite } from '@/components/Icon/IconLite';
 import { cn, cva } from '@/lib/cva';
 
 import type { LinkProps } from './Link.types';
@@ -52,7 +52,7 @@ type LinkPolymorphicComponent = <T extends ElementType = 'a'>(
   props: Omit<ComponentProps<T>, keyof LinkProps<T>> & LinkProps<T>
 ) => ReactNode;
 
-const _Link = <T extends ElementType = 'a'>(
+const LinkRender = <T extends ElementType = 'a'>(
   {
     size = 'md',
     weight = 'normal',
@@ -76,7 +76,7 @@ const _Link = <T extends ElementType = 'a'>(
       {children}
       {icon && (
         <span>
-          <Icon
+          <IconLite
             name={icon}
             className={cn(iconVariants({ size }))}
             data-testid={icon}
@@ -86,4 +86,4 @@ const _Link = <T extends ElementType = 'a'>(
     </Component>
   );
 };
-export const Link: LinkPolymorphicComponent = forwardRef(_Link);
+export const Link: LinkPolymorphicComponent = forwardRef(LinkRender);

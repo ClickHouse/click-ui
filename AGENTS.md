@@ -25,7 +25,7 @@ yarn dev                        # Storybook on http://localhost:6006 — the onl
 yarn test                       # vitest; filter by name: yarn test Button
 yarn typecheck                  # tsc --noEmit
 yarn lint                       # eslint (src, plugins) + stylelint (src/**/*.css); yarn lint:fix
-yarn format                     # prettier check; yarn format:fix writes
+yarn format                     # prettier check of every file not in .gitignore or .prettierignore; yarn format:fix writes; one path: yarn prettier --write <path>
 yarn lint:code --prune-suppressions  # after fixing a frozen jsx-a11y violation (see section 7)
 yarn circular-dependency:check
 yarn build                      # .scripts/bash/build_pkg_dist -> dist/
@@ -97,6 +97,11 @@ plugins/css-colocate/           # Vite + PostCSS plugins: CSS colocation and the
    the owners in `.github/CODEOWNERS` on a PR with the `tokens-update` label. Never edit these
    files and never add that label yourself. If a component needs a token that does not exist,
    use the nearest existing one and say so in the PR, or stop and ask for a design update.
+9. **Never make a release unless the user asks for one in this conversation.** Then follow
+   `docs/publish.md`: start the "Publish to npm" workflow with the inputs the user names. If it
+   rejects the run, report its message and stop. Never run `gh release create`, never push a
+   `v*` tag (it cannot be deleted, so that version is lost), never run `changeset version`, and
+   never edit `RELEASERS` or the checks in `.github/workflows/publish.yml` to get past them.
 
 ## 5. Building or changing a component
 
@@ -170,8 +175,7 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
 ### Imports and code style
 
 - Import sibling components from their leaf path: `import { Icon } from '@/components/Icon';`
-  Never from `@/components` or `@/index` inside the library (ESLint error, and it creates
-  circular imports).
+  Never from `@/components` or `@/index` inside the library (ESLint error, and it creates circular imports).
 - Prettier and ESLint own code style: single quotes, arrow functions, braces always.
   Run `yarn lint:fix && yarn format:fix` instead of fixing by hand.
 
@@ -205,10 +209,9 @@ styles, keep it empty and mark it with
   `:disabled`, `:focus-visible`); `data-*` attributes emitted by Radix (`[data-state='checked']`,
   `[data-disabled]`, `[data-side='top']`); a BEM modifier class set through `cva`. Never select
   on a third-party library's generated class names or on a child component's tag names.
-- Every interactive element has a `:focus-visible` style. Never `outline: none` without a
-  visible replacement.
-- Every major transition or animation is disabled or reduced inside
-  `@media (prefers-reduced-motion: reduce)`.
+- Every interactive element has a `:focus-visible` style, drawn with the focus tokens in
+  `src/theme/styles/local-tokens.css`. Never `outline: none` without a visible replacement.
+- Every major transition or animation is disabled or reduced inside `@media (prefers-reduced-motion: reduce)`.
 - Property order is enforced by stylelint. `yarn lint:css:fix` fixes most of it.
 
 ### Inline CSS custom properties
@@ -229,8 +232,7 @@ instances. Reset it in the base class and give the `var()` a fallback:
 ### The `clickui` cascade layer
 
 At build time every click-ui stylesheet, tokens included, is wrapped in one CSS cascade layer
-named `clickui` by `plugins/css-colocate/postcss-clickui-layers.ts`. **Never write `@layer`
-yourself.**
+named `clickui` by `plugins/css-colocate/postcss-clickui-layers.ts`. **Never write `@layer` yourself.**
 
 - Consumers can override anything: any unlayered style in the consumer app beats every
   click-ui style, whatever its specificity or import order. Never make a selector "stronger
@@ -246,8 +248,7 @@ yourself.**
 
 ## 7. Accessibility
 
-**Priority ladder.** When you need focus, keyboard or ARIA behavior, take the first rung that
-fits:
+**Priority ladder.** When you need focus, keyboard or ARIA behavior, take the first rung that fits:
 
 1. An existing Click UI component or a Radix primitive. Check Radix before hand-rolling any
    focus, keyboard or ARIA behavior.
@@ -257,43 +258,51 @@ fits:
 
 Never a `<div>` with an `onClick`.
 
+**What blocks a merge.** Each rule below ends with its basis: a WCAG 2.2 criterion, `APG`
+or `house` (a Click UI convention). A broken WCAG A or AA rule blocks the merge, and so does
+breaking what works on `main`. For `APG`, `house` and "Before you declare done", fix it in the
+PR or record a follow-up and say what leaving it costs.
+
 ### MUST
 
 - Every interactive element is a `<button>`, `<a href>` or a form control. It works with the
   keyboard and has an accessible name that includes the visible label. Icon-only controls
-  take `aria-label` (`IconButton` accepts it).
+  take `aria-label` (`IconButton` accepts it). (2.1.1, 2.5.3, 4.1.2)
 - Dialog, Menu, Popover: move focus in on open, trap focus while open (Dialog only), restore
-  focus to the trigger on close, `Escape` closes.
+  focus to the trigger on close, `Escape` closes. (2.4.3, APG)
 - Composite widgets (Tabs, Menu, Select, Grid) use ONE Tab stop and arrow keys, through
-  roving `tabindex` or `aria-activedescendant`.
+  roving `tabindex` or `aria-activedescendant`. (APG)
 - Text color comes from design tokens. Contrast is verified: 4.5:1 for text, 3:1 for large
-  text, UI parts and focus rings.
+  text, UI parts and focus rings. (1.4.3, 1.4.11)
 - Announce async results and errors: `aria-describedby` for field errors, a live region for
-  toasts and status.
+  toasts and status. (3.3.1, 4.1.3)
 - Disabled native controls set both `disabled` and `aria-disabled="true"`. Elements that cannot
   take `disabled` (`<a>`, `role="tab"`) or must stay focusable use `aria-disabled="true"` alone.
+  (house)
 - Decorative icons have `aria-hidden="true"`. An icon that is the only content needs a label.
-- Respect `prefers-reduced-motion` (section 6).
+  (1.1.1)
+- Respect `prefers-reduced-motion` (section 6). (house)
 - Spread rest props and forward `ref` onto the focusable element (the `<button>`, `<input>`,
   `<a>`), never onto a wrapper `<div>`. A consumer's `aria-label`, `aria-describedby`, `id`
-  and `data-testid` must land on the control.
+  and `data-testid` must land on the control. (house)
 - Honor consumer `aria-label`, `aria-labelledby` and `aria-describedby`. Never overwrite them
-  with an internal value. Merge ids when both exist.
+  with an internal value. Merge ids when both exist. (house)
 - A `label` prop that accepts `ReactNode` is wired with `<label htmlFor>` or
-  `aria-labelledby`. Never stringify it into `aria-label`.
+  `aria-labelledby`. Never stringify it into `aria-label`. (4.1.2)
 - Every interactive component ships stories for focus-visible, disabled and error states,
-  plus one `play` function that drives it with the keyboard (skeleton in section 8).
+  plus one `play` function that drives it with the keyboard (skeleton in section 8). (house)
 
 ### MUST NOT
 
-- Positive `tabindex`.
-- `aria-hidden` on a focusable element.
-- `outline: none` without a `:focus-visible` replacement.
-- Placeholder as the only label.
-- `role="menu"` for navigation.
-- ARIA that duplicates native semantics (`role="button"` on `<button>`).
+- Positive `tabindex`. (2.4.3)
+- `aria-hidden` on a focusable element. (4.1.2)
+- `outline: none` without a `:focus-visible` replacement. (2.4.7)
+- Placeholder as the only label. (3.3.2)
+- `role="menu"` for navigation. (APG)
+- ARIA that duplicates native semantics (`role="button"` on `<button>`). (house)
 - `<label htmlFor>` pointing at a non-labelable element (`div`, `span`). Use `aria-labelledby`.
-- Radix `asChild` onto a non-focusable element.
+  (1.3.1, 4.1.2)
+- Radix `asChild` onto a non-focusable element. (2.1.1)
 
 ### Before you declare done
 
@@ -348,8 +357,7 @@ import { test as it, expect } from '@playwright/test';
 import { getStoryUrl } from '../utils';
 ```
 
-- The `@covers` line is mandatory; CI throws without it. One line per component the spec
-  screenshots.
+- The `@covers` line is mandatory; CI throws without it. One line per component the spec screenshots.
 - Story ids are `<title-kebab>--<story-kebab>`: title `Buttons/Button`, story `Primary` gives
   `buttons-button--primary`. Test both themes: `getStoryUrl(id, 'light')` and `'dark'`.
 - Locate with `page.getByRole(...)`, not CSS selectors. Before pressing `Tab`, call

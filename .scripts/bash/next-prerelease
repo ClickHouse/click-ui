@@ -1,0 +1,30 @@
+#!/bin/bash
+#
+# Pick the next free release-candidate or alpha version. Stdout = version, stderr = error.
+# Usage: next-prerelease <X.Y.Z> <rc|alpha>  < published-versions
+#   stdin  The versions already on npm, one per line (`npm view <package> versions --json | jq -r`).
+#
+#   Prints X.Y.Z-<channel><N>, e.g. 0.16.0-rc1: N is one more than the highest N already published
+#   for X.Y.Z as -<channel>N or -<channel>.N, and 1 when there is none.
+#
+# Used by publish.yml. Runs on macOS bash 3.2 and Linux bash 5.
+
+set -euo pipefail
+export LC_ALL=C
+
+if [[ $# -ne 2 || ! "$1" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ || ! "$2" =~ ^(rc|alpha)$ ]]; then
+  echo "❌ Error: Usage: next-prerelease <X.Y.Z> <rc|alpha>, published versions on stdin" >&2
+  exit 1
+fi
+VERSION="$1"
+CHANNEL="$2"
+
+PATTERN="^${VERSION//./\\.}-${CHANNEL}\.?(0|[1-9][0-9]*)$"
+HIGHEST=0
+while IFS= read -r PUBLISHED || [[ -n "$PUBLISHED" ]]; do
+  if [[ "$PUBLISHED" =~ $PATTERN ]] && (( BASH_REMATCH[1] > HIGHEST )); then
+    HIGHEST="${BASH_REMATCH[1]}"
+  fi
+done
+
+echo "${VERSION}-${CHANNEL}$((HIGHEST + 1))"
