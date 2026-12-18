@@ -93,6 +93,7 @@ When you run the conversion command:
 - It uses [React SVGR](https://react-svgr.com) to transform your target SVG file to React
 - Assigns a custom prop type, e.g. `LogoThemeProps`
 - Sets default dimensions, e.g. for logos that'll be `64w x 64h` in pixels
+- Makes ids unique per instance with `useId()` when the SVG references them (gradients, clip paths, masks), so the same asset can render twice on a page
 - Updates the exportables, e.g. for logos LogosLight and LogosDark
 - Updates the typescript types with the aditional component name
 - Lints and formats the component automatically
@@ -117,39 +118,42 @@ You can create theme based component by providing a base component, customise th
 
 Here's an example for a logo but the process is similar for Flags and Icons.
 
-Let's call it `XYZ.tsx`:
+Let's call it `XYZ.tsx`. Ids inside an inline SVG are global to the page, so build them from `useId()` instead of hardcoding them; otherwise two copies of the asset, or two assets with the same id, break each other's gradients and clip paths:
 
 ```tsx
 import type { SVGAssetProps } from '@/types';
-import { SVGAttributes } from 'react';
+import { SVGAttributes, useId } from 'react';
 
-const XYZBase = ({ theme, ...props }: SVGAssetProps) => (
-  <svg
-    width="64"
-    height="64"
-    viewBox="0 0 64 64"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    {...props}
-  >
-    <g clipPath="url(#a)">
-      <path
-        fill={theme === 'dark' ? '#FFFFFF' : '#000E9C'}
-        fillRule="evenodd"
-        d="M57.854 16.272a30.784 30.784 0 0 1-2.868 34.145H38.528l5.065-8.957h-6.7l7.898-13.915h6.738l6.325-11.258v-.015ZM25.358 50.417H8.58A30.399 30.399 0 0 1 1.72 31.183a30.4 30.4 0 0 1 3.954-14.986l10.882 18.901L28.55 14.207h17.652L25.366 50.402l-.008.015Z"
-        clipRule="evenodd"
-      />
-    </g>
-    <defs>
-      <clipPath id="a">
+const XYZBase = ({ theme, ...props }: SVGAssetProps) => {
+  const uid = useId();
+  return (
+    <svg
+      width="64"
+      height="64"
+      viewBox="0 0 64 64"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      {...props}
+    >
+      <g clipPath={`url(#${uid}-a)`}>
         <path
-          fill="#fff"
-          d="M1.719 14.207h60v36.21h-60z"
+          fill={theme === 'dark' ? '#FFFFFF' : '#000E9C'}
+          fillRule="evenodd"
+          d="M57.854 16.272a30.784 30.784 0 0 1-2.868 34.145H38.528l5.065-8.957h-6.7l7.898-13.915h6.738l6.325-11.258v-.015ZM25.358 50.417H8.58A30.399 30.399 0 0 1 1.72 31.183a30.4 30.4 0 0 1 3.954-14.986l10.882 18.901L28.55 14.207h17.652L25.366 50.402l-.008.015Z"
+          clipRule="evenodd"
         />
-      </clipPath>
-    </defs>
-  </svg>
-);
+      </g>
+      <defs>
+        <clipPath id={`${uid}-a`}>
+          <path
+            fill="#fff"
+            d="M1.719 14.207h60v36.21h-60z"
+          />
+        </clipPath>
+      </defs>
+    </svg>
+  );
+};
 
 const XYZDark = (props: SVGAttributes<SVGElement>) => (
   <XYZBase
