@@ -74,6 +74,50 @@ describe('VerticalStepper Visual Regression', () => {
     }
   });
 
+  describe('Pointer affordance', () => {
+    it('an enabled step shows a pointer cursor', async ({ page }) => {
+      await page.goto(getStoryUrl('display-verticalstepper--numbered', 'light'), {
+        waitUntil: 'networkidle',
+      });
+      await expect(page.getByRole('button', { name: 'Label 2' })).toHaveCSS(
+        'cursor',
+        'pointer'
+      );
+      await expect(page.getByRole('button', { name: 'Label 3' })).toHaveCSS(
+        'cursor',
+        'pointer'
+      );
+    });
+
+    it('a disabled step shows a not-allowed cursor', async ({ page }) => {
+      await page.goto(getStoryUrl('display-verticalstepper--numbered', 'light'), {
+        waitUntil: 'networkidle',
+      });
+      await expect(page.getByRole('button', { name: 'Label 4' })).toHaveCSS(
+        'cursor',
+        'not-allowed'
+      );
+    });
+
+    it('a step without onClick keeps the default cursor', async ({ page }) => {
+      await page.goto(getStoryUrl('display-verticalstepper--non-interactive', 'light'), {
+        waitUntil: 'networkidle',
+      });
+      await expect(page.getByText('Label 1')).toHaveCSS('cursor', 'auto');
+    });
+
+    it('a step button ends where its label ends', async ({ page }) => {
+      await page.goto(getStoryUrl('display-verticalstepper--numbered', 'light'), {
+        waitUntil: 'networkidle',
+      });
+      const button = await page.getByRole('button', { name: 'Label 1' }).boundingBox();
+      const label = await page.getByText('Label 1').boundingBox();
+      expect(button).not.toBeNull();
+      expect(label).not.toBeNull();
+      expect(button!.x + button!.width).toBeCloseTo(label!.x + label!.width, 0);
+    });
+  });
+
   describe('Accessibility', () => {
     it('disables incomplete steps and keeps complete steps clickable', async ({
       page,

@@ -53,16 +53,6 @@ const stepVariants = cva(styles.step, {
   },
 });
 
-const triggerVariants = cva(styles.step__trigger, {
-  variants: {
-    status: {
-      active: styles.step__trigger_status_active,
-      complete: styles.step__trigger_status_complete,
-      incomplete: '',
-    },
-  },
-});
-
 const bubbleVariants = cva(styles.step__bubble, {
   variants: {
     type: {
@@ -107,29 +97,45 @@ const VerticalStep = ({
   collapsed = true,
   disabled,
   className,
+  onClick,
   ...props
 }: VerticalStepProps) => {
   const { type } = useContext(StepperContext);
   const isOpen = !collapsed || status === 'active';
+  const headerContent = (
+    <>
+      <div className={cn(bubbleVariants({ type, status }))}>
+        {type === 'numbered' && status === 'complete' ? (
+          <IconLite
+            name="check"
+            size="xs"
+            className={styles.step__check}
+          />
+        ) : null}
+      </div>
+      {label && <div className={cn(labelVariants({ type, status }))}>{label}</div>}
+    </>
+  );
   return (
     <div className={cn(stepVariants({ type, status, isOpen }))}>
-      <button
-        type="button"
-        disabled={status === 'incomplete' || disabled}
-        {...props}
-        className={cn(triggerVariants({ status }), className)}
-      >
-        <div className={cn(bubbleVariants({ type, status }))}>
-          {type === 'numbered' && status === 'complete' ? (
-            <IconLite
-              name="check"
-              size="xs"
-              className={styles.step__check}
-            />
-          ) : null}
+      {onClick ? (
+        <button
+          type="button"
+          disabled={status === 'incomplete' || disabled}
+          onClick={onClick}
+          {...props}
+          className={cn(styles.step__trigger, className)}
+        >
+          {headerContent}
+        </button>
+      ) : (
+        <div
+          {...props}
+          className={cn(styles.step__trigger, className)}
+        >
+          {headerContent}
         </div>
-        {label && <div className={cn(labelVariants({ type, status }))}>{label}</div>}
-      </button>
+      )}
       {isOpen && <div className={cn(contentVariants({ type }))}>{children}</div>}
     </div>
   );
