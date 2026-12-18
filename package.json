@@ -486,7 +486,7 @@
     "stylelint-order": "^8.1.1",
     "stylis": "^4.3.0",
     "ts-node": "^10.9.1",
-    "typescript": "^5.5.3",
+    "typescript": "^6.0.3",
     "typescript-eslint": "^8",
     "vite": "^8.4.2",
     "vite-plugin-dts": "^4.3.0",
