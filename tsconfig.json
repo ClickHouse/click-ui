@@ -12,6 +12,7 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "noEmit": true,
+    "rootDir": "./src",
     "jsx": "react-jsx",
 
     /* Linting */
