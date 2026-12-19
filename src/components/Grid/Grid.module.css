@@ -22,6 +22,8 @@
   flex-direction: column-reverse;
   /* stylelint-disable-next-line plugin/no-unsupported-browser-features -- the original styled rule used overflow-anchor */
   overflow-anchor: none;
+  /* stylelint-disable-next-line property-no-vendor-prefix -- Safari still needs the prefix and the build has no autoprefixer */
+  -webkit-user-select: none;
   user-select: none;
 }
 
