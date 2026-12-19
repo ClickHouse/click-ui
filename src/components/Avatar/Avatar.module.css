@@ -8,6 +8,8 @@
   border-radius: var(--click-avatar-radii-all);
   background-color: var(--click-avatar-color-background-default);
   color: var(--click-avatar-color-text-default);
+  /* stylelint-disable-next-line property-no-vendor-prefix -- Safari still needs the prefix and the build has no autoprefixer */
+  -webkit-user-select: none;
   user-select: none;
   vertical-align: middle;
 }
