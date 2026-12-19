@@ -9,6 +9,7 @@ import {
   isValidElement,
   useCallback,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -197,6 +198,7 @@ export const InternalSelect = ({
   checkbox,
   selectLabel,
   showSearch = false,
+  onSearchChange,
   container,
   useFullWidthItems = false,
   itemCharacterLimit = '64ch',
@@ -254,13 +256,25 @@ export const InternalSelect = ({
     setSearchSource(next);
   }, []);
 
-  const onSearchChange = (next: string) => {
-    if (search === '' && next !== '') {
-      // recapture searchable text from DOM when a new search begins
-      // to make sure it's not stale (e.g. an item changed its contents for any reason)
+  const isSearching = search !== '';
+
+  // Recapture the searchable text from the DOM when a search begins, so it's not stale
+  // (e.g. an item changed its contents), and when options change during a search, so
+  // options loaded while the user types can match. It runs before paint, so no flicker.
+  useLayoutEffect(() => {
+    if (isSearching) {
       captureSearchSource();
     }
+  }, [isSearching, normalizedOptions, captureSearchSource]);
+
+  const updateSearch = (next: string) => {
+    if (next === search) {
+      return;
+    }
     setSearch(next);
+    if (onSearchChange) {
+      onSearchChange(next);
+    }
   };
 
   const matchedOptions = useMemo(() => {
@@ -297,7 +311,7 @@ export const InternalSelect = ({
   };
 
   const clearSearch = () => {
-    setSearch('');
+    updateSearch('');
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
@@ -436,7 +450,7 @@ export const InternalSelect = ({
               sideOffset={5}
               onFocus={onFocus}
               onCloseAutoFocus={() => {
-                setSearch('');
+                updateSearch('');
               }}
               align="start"
               $useFullWidthItems={useFullWidthItems}
@@ -447,7 +461,7 @@ export const InternalSelect = ({
                   <SearchBar
                     ref={inputRef}
                     value={search}
-                    onChange={e => onSearchChange(e.target.value)}
+                    onChange={e => updateSearch(e.target.value)}
                     data-testid="select-search-input"
                     onKeyDown={onKeyDown}
                     $showSearch={showSearch}

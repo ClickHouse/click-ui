@@ -6,7 +6,7 @@ import { Text } from '@/components/Text';
 import { Title } from '@/components/Title';
 import { Panel } from '@/components/Panel';
 import { Button } from '@/components/Button';
-import { ReactElement } from 'react';
+import { ReactElement, useState } from 'react';
 
 const meta: Meta<typeof Select> = {
   component: Select,
@@ -119,6 +119,44 @@ export const OptionsAsProp: StoryObj<typeof Select> = {
       {...props}
     />
   ),
+};
+
+const remoteFruits = ['Blackberry', 'Blueberry', 'Cranberry', 'Raspberry', 'Strawberry'];
+
+/**
+ * `onSearchChange` reports the search text as the user types, so options can be loaded from a
+ * backend. Here, typing "berry" adds matching fruits after a short delay. Options added during a
+ * search show up as soon as they match.
+ */
+export const SearchWithRemoteOptions: StoryObj<typeof Select> = {
+  args: {
+    label: 'Fruit',
+    showSearch: true,
+  },
+  render: props => {
+    const [loaded, setLoaded] = useState<string[]>([]);
+    const options = [...['Apple', 'Banana', 'Cherry'], ...loaded].map(fruit => ({
+      value: fruit.toLowerCase(),
+      label: fruit,
+    }));
+
+    return (
+      <Select
+        {...props}
+        options={options}
+        onSearchChange={search => {
+          const term = search.trim().toLowerCase();
+          setTimeout(() => {
+            setLoaded(
+              term.length < 2
+                ? []
+                : remoteFruits.filter(fruit => fruit.toLowerCase().includes(term))
+            );
+          }, 400);
+        }}
+      />
+    );
+  },
 };
 
 export const UseFullWidth = {
