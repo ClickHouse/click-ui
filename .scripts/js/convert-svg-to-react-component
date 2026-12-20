@@ -148,7 +148,10 @@ const normalizeSvg = (svgPath, tempPath, idPrefix) => {
           params: {
             overrides: {
               removeViewBox: false,
-              convertPathData: false,
+              // Round coordinates to 0.01 user units; far below one device pixel
+              // at the sizes assets render, and it keeps large emblem flags (Spain,
+              // Mexico) from carrying full-precision path data into consumer bundles.
+              convertPathData: { floatPrecision: 2, transformPrecision: 2 },
             },
           },
         },
