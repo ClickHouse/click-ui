@@ -7,7 +7,7 @@
 }
 
 .step {
-  --step-padding-bottom: var(--step-padding-bottom-default);
+  --step-padding-bottom: var(--step-padding-bottom-collapsed);
   --step-connector-stroke: var(--step-connector-stroke-incomplete);
 
   display: flex;
@@ -28,7 +28,7 @@
   );
   --step-gap-y: var(--click-stepper-vertical-numbered-content-space-gap-y);
   --step-gap-x: var(--click-stepper-vertical-numbered-content-space-gap-x);
-  --step-padding-bottom-default: var(
+  --step-padding-bottom-collapsed: var(
     --click-stepper-vertical-numbered-content-space-bottom-default
   );
   --step-padding-bottom-open: var(
@@ -36,7 +36,9 @@
   );
   --step-connector-top: var(--click-stepper-vertical-numbered-step-size-height);
   --step-connector-left: calc(var(--click-stepper-vertical-numbered-step-size-width) / 2);
-  --step-connector-width: var(--click-stepper-vertical-numbered-connector-size-width);
+  --step-connector-stroke-width: var(
+    --click-stepper-vertical-numbered-connector-size-width
+  );
   --step-connector-stroke-incomplete: var(
     --click-stepper-vertical-numbered-connector-color-stroke-incomplete
   );
@@ -56,7 +58,7 @@
   );
   --step-gap-y: var(--click-stepper-vertical-bulleted-content-space-gap-y);
   --step-gap-x: var(--click-stepper-vertical-bulleted-content-space-gap-x);
-  --step-padding-bottom-default: var(
+  --step-padding-bottom-collapsed: var(
     --click-stepper-vertical-bulleted-content-space-bottom-default
   );
   --step-padding-bottom-open: var(
@@ -64,7 +66,9 @@
   );
   --step-connector-top: var(--click-stepper-vertical-bulleted-step-size-height);
   --step-connector-left: calc(var(--click-stepper-vertical-bulleted-step-size-width) / 2);
-  --step-connector-width: var(--click-stepper-vertical-bulleted-connector-size-width);
+  --step-connector-stroke-width: var(
+    --click-stepper-vertical-bulleted-connector-size-width
+  );
   --step-connector-stroke-incomplete: var(
     --click-stepper-vertical-bulleted-connector-color-stroke-incomplete
   );
@@ -94,12 +98,12 @@
   top: var(--step-connector-top);
   left: var(--step-connector-left);
   box-sizing: content-box;
-  width: var(--step-connector-width);
+  width: var(--step-connector-stroke-width);
   height: 100%;
   background: var(--step-connector-stroke);
 }
 
-.step__trigger {
+.step__header {
   display: flex;
   padding: 0;
   flex-direction: row;
@@ -111,11 +115,11 @@
   text-align: start;
 }
 
-.step__trigger:enabled {
+.step__header:enabled {
   cursor: pointer;
 }
 
-.step__trigger:disabled {
+.step__header:disabled {
   cursor: not-allowed;
 }
 
@@ -135,7 +139,7 @@
   border-radius: var(--bubble-radii);
   background: var(--bubble-background);
   color: var(--bubble-icon);
-  /* The label font makes 1lh the label's line height, so the dot centres on the first line. */
+  /* The label font makes 1lh the label's line height, so the bubble centres on the first line. */
   font: var(--step-label-font);
   counter-increment: vertical-stepper;
   place-items: center;
