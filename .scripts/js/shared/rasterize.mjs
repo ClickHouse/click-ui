@@ -11,15 +11,9 @@ const sizeSvgTo = (svg, width, height) =>
     return `<svg${cleaned} width="${width}" height="${height}">`;
   });
 
-// Aspect ratio from the SVG's own viewBox so non-3:2 artwork is not distorted; falls back to 3:2.
-const aspectRatio = svg => {
-  const match = svg.match(/viewBox=["']\s*[\d.]+ [\d.]+ ([\d.]+) ([\d.]+)/);
-  return match ? Number(match[1]) / Number(match[2]) : 3 / 2;
-};
-
-/** Rasterize an SVG to a `data:image/webp` URI at `width` across; 128px covers the 64px (xxl) display cap at 2x and rounded corners survive as WebP alpha. */
+/** Rasterize an SVG to a `data:image/webp` URI at `width` across; every flag renders in the library's fixed 30x20 (3:2) box, so the raster matches it at 2x of the 64px (xxl) cap and rounded corners survive as WebP alpha. */
 export const svgToWebpDataUri = async (svg, { width = 128, quality = 0.9 } = {}) => {
-  const height = Math.round(width / aspectRatio(svg));
+  const height = Math.round((width * 2) / 3);
   const sized = sizeSvgTo(svg, width, height);
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined;
   const browser = await chromium.launch({ executablePath });
