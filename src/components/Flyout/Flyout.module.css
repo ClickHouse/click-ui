@@ -86,14 +86,16 @@
   }
 
   .content_align_start:hover,
-  .content_align_start.active,
+  /* stylelint-disable-next-line selector-pseudo-class-no-unknown -- consumers pass a plain `active` class */
+  .content_align_start:global(.active),
   .content_align_start:focus-within {
     right: auto;
     transform: translateX(0);
   }
 
   .content_align_end:hover,
-  .content_align_end.active,
+  /* stylelint-disable-next-line selector-pseudo-class-no-unknown -- consumers pass a plain `active` class */
+  .content_align_end:global(.active),
   .content_align_end:focus-within {
     left: auto;
     transform: translateX(0);

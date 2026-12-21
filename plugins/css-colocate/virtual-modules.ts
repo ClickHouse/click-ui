@@ -1,4 +1,4 @@
-import type { PluginContext } from 'rollup';
+import type { Rolldown } from 'vite';
 import fs from 'fs-extra';
 import path from 'path';
 import { getTempDir } from './utils';
@@ -30,7 +30,7 @@ export const resolveCssModule = async (
 
 export const loadCssModule = async (
   id: string,
-  ctx: PluginContext,
+  ctx: Rolldown.PluginContext,
   rootDir: string
 ): Promise<string | null> => {
   if (!id.startsWith(VIRTUAL_PREFIX)) {

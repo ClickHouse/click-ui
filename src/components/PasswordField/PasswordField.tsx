@@ -73,6 +73,7 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(
             <IconButton
               disabled={disabled}
               onClick={togglePasswordViewer}
+              aria-label={viewPassword ? 'Hide password' : 'Show password'}
             >
               <IconLite
                 name={viewPassword ? 'eye-closed' : 'eye'}

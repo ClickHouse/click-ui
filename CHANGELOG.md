@@ -1,5 +1,101 @@
 # @clickhouse/click-ui
 
+## 0.17.0
+
+### Minor Changes
+
+- d2398c9: Add a `data-testid` prop to `DatePicker`, `DateRangePicker` and `DateTimeRangePicker`. It is set on the trigger that opens the picker, so tests can target one picker when a page has several. Before, the attribute was accepted but never rendered, so any `data-testid` you already pass will now appear on the trigger.
+- 2d1d105: Add a `pageNumberMode` prop to `Pagination`, `'input'` by default. With `'text'`, the page number shows as text instead of an input, and the page changes only through the previous and next buttons. Screen readers announce it as "Page 3".
+
+  Visual: unchanged unless `pageNumberMode` is `'text'`. Then the page number input is replaced by plain text, for example "3 of 10".
+
+- 8dadb8e: `Popover.Trigger` now supports `asChild`. The single child becomes the popover button: it gets the `aria-haspopup`, `aria-expanded` and `aria-controls` attributes, opens the popover from the keyboard, and gets focus back when the popover closes.
+
+  **Breaking:** before, `asChild` was accepted but did nothing, and your child was still wrapped in a `div` that acted as the trigger. If you already pass `asChild`, that wrapper is gone and your child is the trigger, so it must be focusable and forward its props and `ref`.
+
+  Visual: unchanged without `asChild`. With `asChild`, the wrapper `div` is no longer rendered around your child.
+
+  Migration: use a focusable child that forwards its props and `ref`, such as `Button` or a native `<button>`, or remove `asChild` to keep the wrapper.
+
+  ```tsx
+  // Before
+  <Popover.Trigger asChild>
+    <span>Details</span>
+  </Popover.Trigger>
+
+  // After
+  <Popover.Trigger asChild>
+    <Button label="Details" />
+  </Popover.Trigger>
+
+  // Or keep today's output
+  <Popover.Trigger>
+    <span>Details</span>
+  </Popover.Trigger>
+  ```
+
+- 01f9346: Add `asChild` to `SidebarNavigationItem`. The child link (for example a router `Link`) becomes the item, so `selected` sets `aria-current="page"` on it and `disabled` sets `aria-disabled="true"`, takes it out of the Tab order and blocks navigation. The link also gets a visible focus ring. Without `asChild` nothing changes.
+- 2165934: **Breaking:** Array props now accept readonly arrays and `as const` data. Code that mutates an array typed with a click-ui prop type, such as `ButtonGroupProps['options']`, no longer compiles.
+
+  Sortable `MultiSelect` no longer reorders the `value` array you pass in.
+
+  Visual: unchanged.
+
+  Migration: `const options: ButtonGroupProps['options'] = []` becomes `const options: ButtonGroupProps['options'][number][] = []`.
+
+- 85aa466: `Alert` neutral and info states now show the `info-in-circle` icon instead of `information`, and the icon follows the alert `size`.
+
+  Visual: neutral and info alerts show a circled "i". Medium alerts draw the state icon, including `customIcon`, at 20px instead of 16px. Small alerts keep 16px icons. To keep the previous glyph, pass `customIcon="information"`.
+
+- fbcc91a: Make the menu half of `SplitButton` a keyboard-accessible menu button: Tab reaches it after the main button, Enter, Space or ArrowDown opens the menu, and it is announced as a menu button named "More options". The new `menuLabel` prop sets a different name. When the split button is `disabled`, the menu half is disabled and out of the tab order.
+
+  Visual: unchanged, apart from a focus ring on the menu half when it has keyboard focus.
+
+### Patch Changes
+
+- 5615df2: Show a focus ring on the close button of `Dialog`, `ConfirmationDialog` and `Flyout` when it gets keyboard focus. Their shared base button removed the outline and put nothing in its place. The ring now matches `IconButton`. What to check: screenshot tests taken right after a Dialog or Flyout opens can now show the ring on the close button, because the dialog moves focus there.
+- d889822: Keyboard focus rings now share one style definition across components. No visual change.
+- 697f3cc: Add `git-branch` and `git-branch-plus` icons to the icon asset set.
+- 0c1413f: `CardPrimary` and `CardHorizontal` now set `data-selected="true"` on their root element when `isSelected` is true, so tests and styles can target the selected state without relying on generated class names. The attribute is absent when the card is not selected.
+- c97a057: Fix the Azure logo losing its gradient parts in Safari when it shows more than once on a page, for example as the selected value of a `Select`.
+- 3617703: Show a visible focus ring on the `secondary`, `empty` and `danger` variants of `Button` when they're focused with the keyboard. Their ring came from the variant's stroke token, which was transparent or well under 3:1 contrast, so it was hard or impossible to see. They now use the same ring as `IconButton`, `Checkbox` and the other form controls. The `primary` variant is unchanged.
+- c6113fb: Stop `Button` from looking pressed after a mouse click. The pressed colors stayed until focus moved somewhere else; they now show only while the button is held down. Keyboard focus is unchanged.
+- 19ed9b3: Fix `TypeError: _interopRequireDefault is not a function` when a Vite dev server runs `@clickhouse/click-ui` on the server eg. waku. Importing any component from the package root loaded `CodeBlock` and its ESM build pulled its highlighting languages from the `react-syntax-highlighter` cjs build. Now it uses the ESM build there and the cjs build in the cjs output. Highlighting is unchanged.
+- a80cca5: `DateDetails` can now be opened with the keyboard. The trigger is a `button` that takes focus with Tab, opens with Enter or Space, and carries `aria-haspopup` and `aria-expanded`. Before, those attributes sat on a `div` that could not be focused.
+
+  Visual: the trigger shows a focus ring on keyboard focus. The text looks the same.
+
+- 34b8cab: Show the correct Unix timestamp in `DateDetails` for dates with 500 ms or more, which were rounded up to the next second.
+- d889822: Show a visible keyboard focus ring on calendar days and on the month and year cells of the date pickers. Focus on the selected day could not be seen before, and the calendar opens with focus there.
+
+  Visual: a focused cell shows a ring just inside its edge, with a thin band in the page background color between the ring and the cell fill.
+
+- b96211a: Published type declarations now use full relative import paths (`./Button.js`, `./components/Accordion/index.js`), so component, hook and prop types resolve under TypeScript `moduleResolution: "node16"` / `"nodenext"` instead of silently becoming `any`. No change for `"bundler"` resolution.
+
+  Visual: unchanged.
+
+- 9a69818: Keep `Flyout.Content` expanded on screens under 1024px when it has the `active` class, as before 0.7.0.
+- d86b2df: Show a visible focus ring on `Checkbox`, `Switch` and `RadioGroup` items when they're focused with the keyboard. They had none, because `FormRoot` removes the outline from everything inside it. They now use the same ring as `Button` and `IconButton`.
+- d889822: Show the keyboard focus ring on the main half of `SplitButton`, which was clipped before.
+
+  Visual: both halves now draw the focus ring outside the button, like `Button`, with a thin edge in the page background color so the ring stays visible where the two halves meet. With `type="primary"` the ring uses the primary button's ring color.
+
+- 7230c60: Format UTC times in `DateTimeRangePicker` as 24-hour clock with a UTC suffix. `01:15 pm` now reads `13:15 UTC`.
+- d30c621: Render the `Icon` wrapper as a `span` instead of a `div` so icons used inline (for example inside `Text` or a `Link`) no longer produce invalid DOM nesting. Layout is unchanged.
+
+  Note: the rendered element of the icon wrapper changes from `div` to `span`. If your app targets that element by tag name (CSS such as `div { ... }` or DOM/snapshot assertions) rather than by class, you may need to update those selectors.
+
+- c39edcf: Show a visible focus ring on the expand trigger of `Collapsible` and `SidebarCollapsibleItem` when it receives keyboard focus, and reveal its chevron while focused.
+- 4cdd7bf: Components that draw only icons, such as `Button`, `Toast`, `Dialog`, `Alert`, `TextField` and `Table`, and `ClickUIProvider` no longer import the flag, logo and payment images. An app that uses `ClickUIProvider` and `Button` now bundles about 230 KB less gzipped JavaScript. `Icon`, `IconButton` and the components whose `icon` prop accepts any image name still draw every image set.
+
+  A prop typed `IconName`, for example `iconLeft` on `Button`, now draws only icons. A flag, logo or payment name there, which TypeScript already refuses, renders nothing.
+
+  Visual: unchanged.
+
+- 563e417: Stop `InputWrapper` and `Select` from styling the first `span` inside them. The date range value in `DateRangePicker` and `DateTimeRangePicker` keeps its own styles.
+
+  Visual: unchanged for Click UI components. A `span` you pass as `startContent` or `endContent` to a field is no longer truncated automatically, so use `TextTruncate` if you need that.
+
 ## 0.16.0
 
 ### Minor Changes
