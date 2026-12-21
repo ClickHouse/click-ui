@@ -9,6 +9,7 @@ interface Measurement {
   measured: boolean;
   overflows: boolean;
   atEnd: boolean;
+  expanded: boolean;
 }
 
 interface UseAlertOverflowOptions {
@@ -24,10 +25,12 @@ export const useAlertOverflow = ({ enabled, expanded }: UseAlertOverflowOptions)
   const rootRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const expandedRef = useRef(expanded);
   const [measurement, setMeasurement] = useState<Measurement>({
     measured: false,
     overflows: false,
     atEnd: false,
+    expanded: false,
   });
 
   const measure = useCallback(() => {
@@ -35,21 +38,29 @@ export const useAlertOverflow = ({ enabled, expanded }: UseAlertOverflowOptions)
     if (!text) {
       return;
     }
+    const isExpanded = expandedRef.current;
     const toggle = toggleRef.current;
-    // The text is measured against the space it would have without the toggle and its gap,
-    // otherwise showing the toggle would shrink the text and keep the toggle stuck at the boundary.
-    const reserved = toggle
-      ? toggle.getBoundingClientRect().bottom - text.getBoundingClientRect().bottom
-      : 0;
+    // While collapsed, measure against the space available without the toggle and its gap so
+    // showing the toggle does not shrink the text and keep itself stuck at the boundary.
+    // While expanded, the toggle stays mounted so its space is never reclaimed.
+    const reserved =
+      !isExpanded && toggle
+        ? Math.max(
+            0,
+            toggle.getBoundingClientRect().bottom - text.getBoundingClientRect().bottom
+          )
+        : 0;
     const next: Measurement = {
       measured: true,
       overflows: text.scrollHeight > text.clientHeight + reserved + TOLERANCE_PX,
       atEnd: text.scrollTop + text.clientHeight >= text.scrollHeight - TOLERANCE_PX,
+      expanded: isExpanded,
     };
     setMeasurement(previous =>
       previous.measured === next.measured &&
       previous.overflows === next.overflows &&
-      previous.atEnd === next.atEnd
+      previous.atEnd === next.atEnd &&
+      previous.expanded === next.expanded
         ? previous
         : next
     );
@@ -99,15 +110,21 @@ export const useAlertOverflow = ({ enabled, expanded }: UseAlertOverflowOptions)
   }, [enabled, measure]);
 
   useIsomorphicLayoutEffect(() => {
+    expandedRef.current = expanded;
     if (enabled) {
       measure();
     }
   }, [enabled, expanded, measure]);
 
   const isOverflowing = enabled && measurement.measured && measurement.overflows;
+  // Keep the toggle mounted for the single render between collapsing and measuring the
+  // collapsed height, so collapsing from an expanded state that fit does not unmount the
+  // button and drop keyboard focus.
+  const isCollapsing =
+    enabled && !expanded && measurement.measured && measurement.expanded;
   // Until measured the fade stays on (CSS default), so the first paint of long text is already clipped.
   const isFadeVisible =
     !measurement.measured || (measurement.overflows && !(expanded && measurement.atEnd));
 
-  return { rootRef, textRef, toggleRef, isOverflowing, isFadeVisible };
+  return { rootRef, textRef, toggleRef, isOverflowing, isCollapsing, isFadeVisible };
 };

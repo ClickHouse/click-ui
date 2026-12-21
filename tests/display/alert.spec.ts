@@ -142,6 +142,99 @@ describe('Alert Visual Regression', () => {
       expect(collapsedAgain).toBeLessThan(expandedHeight);
     });
 
+    it('keeps Show less mounted with focus when expanded text fits an unbounded parent', async ({
+      page,
+    }) => {
+      await goto(page, 'display-alert--max-height-overflow', 'light');
+      const node = alert(page);
+      await expect(node).toBeVisible({ timeout: 10000 });
+      const collapsedHeight = (await node.boundingBox())?.height ?? 0;
+
+      await page.locator('body').click();
+      await page.keyboard.press('Tab');
+      const toggle = page.getByRole('button', { name: 'Show more' });
+      await expect(toggle).toBeFocused();
+
+      await page.keyboard.press('Enter');
+      const collapseButton = page.getByRole('button', { name: 'Show less' });
+      await expect(collapseButton).toBeVisible();
+      await expect(collapseButton).toHaveAttribute('aria-expanded', 'true');
+      await expect(collapseButton).toBeFocused();
+
+      const expandedHeight = (await node.boundingBox())?.height ?? 0;
+      expect(expandedHeight).toBeGreaterThan(collapsedHeight);
+
+      await page.keyboard.press('Space');
+      const expandButton = page.getByRole('button', { name: 'Show more' });
+      await expect(expandButton).toBeVisible();
+      await expect(expandButton).toHaveAttribute('aria-expanded', 'false');
+      await expect(expandButton).toBeFocused();
+
+      const collapsedAgain = (await node.boundingBox())?.height ?? 0;
+      expect(collapsedAgain).toBeCloseTo(collapsedHeight, 0);
+    });
+
+    it('removes the fade mask and shows a focus outline on the focused scroll region', async ({
+      page,
+    }) => {
+      await goto(page, 'display-alert--max-height-bounded', 'light');
+      await expect(alert(page)).toBeVisible({ timeout: 10000 });
+
+      await page.locator('body').click();
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Shift+Tab');
+
+      const region = page.getByRole('region', { name: 'Query failed' });
+      await expect(region).toBeFocused();
+
+      const focusStyles = await region.evaluate(element => {
+        const computed = getComputedStyle(element);
+        return {
+          maskImage: computed.maskImage,
+          outlineStyle: computed.outlineStyle,
+          outlineWidth: computed.outlineWidth,
+        };
+      });
+      expect(focusStyles.maskImage).toBe('none');
+      expect(focusStyles.outlineStyle).toBe('solid');
+      expect(focusStyles.outlineWidth).toBe('2px');
+    });
+
+    it('enforces a usable lower bound on collapsed maxHeight', async ({ page }) => {
+      await page.goto(
+        `${getStoryUrl('display-alert--max-height-overflow', 'light')}&args=maxHeight:20px`,
+        { waitUntil: 'networkidle' }
+      );
+      const smallAlert = alert(page);
+      await expect(smallAlert).toBeVisible({ timeout: 10000 });
+      const smallToggle = page.getByRole('button', { name: 'Show more' });
+      await expect(smallToggle).toBeVisible();
+
+      const smallBox = await smallAlert.boundingBox();
+      const smallToggleBox = await smallToggle.boundingBox();
+      expect(smallBox?.height ?? 0).toBeCloseTo(96, 0);
+      expect(
+        (smallToggleBox?.y ?? 0) + (smallToggleBox?.height ?? 0)
+      ).toBeLessThanOrEqual((smallBox?.y ?? 0) + (smallBox?.height ?? 0));
+
+      await page.goto(
+        `${getStoryUrl('display-alert--max-height-overflow', 'light')}&args=maxHeight:20px;size:medium`,
+        { waitUntil: 'networkidle' }
+      );
+      const mediumAlert = alert(page);
+      await expect(mediumAlert).toBeVisible({ timeout: 10000 });
+      const mediumToggle = page.getByRole('button', { name: 'Show more' });
+      await expect(mediumToggle).toBeVisible();
+
+      const mediumBox = await mediumAlert.boundingBox();
+      const mediumToggleBox = await mediumToggle.boundingBox();
+      expect(mediumBox?.height ?? 0).toBeCloseTo(112, 0);
+      expect(
+        (mediumToggleBox?.y ?? 0) + (mediumToggleBox?.height ?? 0)
+      ).toBeLessThanOrEqual((mediumBox?.y ?? 0) + (mediumBox?.height ?? 0));
+    });
+
     describe('Dismissible behavior', () => {
       it('dismiss button exposes aria-label', async ({ page }) => {
         await goto(page, 'display-alert--dismissible', 'light');

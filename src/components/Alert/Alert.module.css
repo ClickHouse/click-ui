@@ -12,16 +12,26 @@
   color: var(--click-alert-color-text-neutral);
 }
 
+/* Floor keeps padding, optional title, ~2 lines of text above the fade, and the toggle usable. */
 .alert_max-height {
-  max-height: var(--alert-max-height, none);
+  --alert-max-height-floor: calc(
+    var(--click-container-space-xxl) + var(--click-container-space-xl)
+  );
+
+  max-height: max(var(--alert-max-height), var(--alert-max-height-floor));
 }
 
-/* Expanded lifts the collapsed cap and fills the parent. The text then scrolls. */
+.alert_max-height.alert_size_medium {
+  --alert-max-height-floor: calc(
+    var(--click-container-space-xxl) + var(--click-container-space-xl) +
+      var(--click-container-space-md)
+  );
+}
+
+/* Expanded caps at the container height instead of forcing height: 100%. The text scrolls if it still overflows. */
 .alert_max-height.alert_expanded {
-  height: 100%;
   min-height: 0;
-  max-height: none;
-  flex: 1 1 auto;
+  max-height: 100%;
 }
 
 .alert_type_default {
@@ -180,6 +190,11 @@
   font: var(--click-alert-medium-typography-text-default);
 }
 
+.alert__text[tabindex]:focus-visible {
+  outline: var(--click-local-focus-outline);
+  outline-offset: var(--click-local-focus-inset-outline-offset);
+}
+
 .alert__dismiss {
   display: flex;
   margin-left: auto;
@@ -203,8 +218,8 @@
 }
 
 .alert__toggle:focus-visible {
-  outline: 2px solid var(--click-global-color-outline-default);
-  outline-offset: 1px;
+  outline: var(--click-local-focus-outline);
+  outline-offset: var(--click-local-focus-outline-offset);
 }
 
 .alert__toggle_size_small {
@@ -257,15 +272,17 @@
   align-self: stretch;
 }
 
-.alert_max-height .alert__text_no-fade {
-  -webkit-mask-image: none;
-  mask-image: none;
-}
-
 @media (forced-colors: active) {
   .alert_max-height .alert__text {
     -webkit-mask-image: none;
     mask-image: none;
   }
+}
+
+.alert_max-height .alert__text_no-fade,
+.alert_max-height .alert__text:focus-within,
+.alert_max-height .alert__text[tabindex]:focus-visible {
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 /* stylelint-enable plugin/no-unsupported-browser-features, property-no-vendor-prefix */

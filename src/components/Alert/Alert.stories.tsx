@@ -14,7 +14,7 @@ const meta: Meta<typeof Alert> = {
   argTypes: {
     customIcon: { type: { name: 'enum', value: [...ICON_NAMES] } },
     preserveLineBreaks: { control: 'boolean' },
-    maxHeight: { control: 'number' },
+    maxHeight: { control: 'text' },
     expandLabel: { control: 'text' },
     collapseLabel: { control: 'text' },
   },
@@ -292,7 +292,7 @@ export const MaxHeightFits: Story = {
     state: 'warning',
     size: 'small',
     type: 'default',
-    maxHeight: 200,
+    maxHeight: '200px',
   },
 };
 
@@ -304,7 +304,7 @@ export const MaxHeightOverflow: Story = {
     size: 'small',
     type: 'default',
     preserveLineBreaks: true,
-    maxHeight: 140,
+    maxHeight: '140px',
   },
 };
 
@@ -342,7 +342,7 @@ export const MaxHeightWithLink: Story = {
     state: 'info',
     size: 'medium',
     type: 'default',
-    maxHeight: 140,
+    maxHeight: '140px',
   },
 };
 

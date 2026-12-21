@@ -149,18 +149,18 @@ export const Alert = ({
   const [isExpanded, setIsExpanded] = useState(false);
   const textId = useId();
   const titleId = useId();
-  const hasMaxHeight = maxHeight !== undefined;
-  const { rootRef, textRef, toggleRef, isOverflowing, isFadeVisible } = useAlertOverflow({
-    enabled: hasMaxHeight && isVisible,
-    expanded: isExpanded,
-  });
+  const hasMaxHeight = Boolean(maxHeight?.trim());
+  const { rootRef, textRef, toggleRef, isOverflowing, isCollapsing, isFadeVisible } =
+    useAlertOverflow({
+      enabled: hasMaxHeight && isVisible,
+      expanded: isExpanded,
+    });
 
   const rootStyle = useMemo(
     () =>
       hasMaxHeight
         ? ({
-            '--alert-max-height':
-              typeof maxHeight === 'number' ? `${maxHeight}px` : maxHeight,
+            '--alert-max-height': maxHeight,
           } as CSSProperties)
         : undefined,
     [hasMaxHeight, maxHeight]
@@ -194,6 +194,7 @@ export const Alert = ({
 
   const isScrollable = isExpanded && isOverflowing;
   const hasTitle = Boolean(title);
+  const showToggle = hasMaxHeight && (isOverflowing || isExpanded || isCollapsing);
 
   return isVisible ? (
     <div
@@ -204,6 +205,7 @@ export const Alert = ({
       className={cn(
         wrapperVariants({ state, type }),
         hasMaxHeight && styles['alert_max-height'],
+        hasMaxHeight && size === 'medium' && styles.alert_size_medium,
         hasMaxHeight && isExpanded && styles.alert_expanded,
         className
       )}
@@ -237,8 +239,9 @@ export const Alert = ({
           ref={textRef}
           id={hasMaxHeight ? textId : undefined}
           tabIndex={isScrollable ? 0 : undefined}
-          role={isScrollable && hasTitle ? 'region' : undefined}
+          role={isScrollable ? 'region' : undefined}
           aria-labelledby={isScrollable && hasTitle ? titleId : undefined}
+          aria-label={isScrollable && !hasTitle ? 'Alert message' : undefined}
           onFocus={hasMaxHeight ? handleTextFocus : undefined}
           className={cn(
             textVariants({ size }),
@@ -251,7 +254,7 @@ export const Alert = ({
         >
           {text}
         </div>
-        {isOverflowing && (
+        {showToggle && (
           <button
             ref={toggleRef}
             type="button"
