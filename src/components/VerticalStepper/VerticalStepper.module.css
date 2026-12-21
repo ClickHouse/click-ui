@@ -82,24 +82,25 @@
   --step-connector-width: var(--click-stepper-vertical-bulleted-connector-size-width);
 }
 
-/* The sm dot fits its border inside --step-dot-size; the bubble, connector and content read it. */
 .step_size_sm {
   --step-label-font: var(--typography-styles-product-text-semibold-md);
-  --step-bubble-outer-size: var(--step-dot-size);
   --step-gap-y: var(--spaces-1);
   --step-padding-bottom-default: var(--spaces-3);
   --step-padding-bottom-open: var(--spaces-3);
-  --step-connector-top: var(--step-dot-size);
-  --step-connector-left: calc(var(--step-dot-size) / 2 - var(--step-connector-width) / 2);
+  --step-connector-top: var(--step-bubble-outer-size);
+  --step-connector-left: calc(
+    var(--step-bubble-outer-size) / 2 - var(--step-connector-width) / 2
+  );
 }
 
+/* At sm the step size token is the bubble's outer size, so the border fits inside it. */
 .step_type_numbered.step_size_sm {
-  --step-dot-size: var(--click-stepper-vertical-numbered-step-size-width);
+  --step-bubble-outer-size: var(--click-stepper-vertical-numbered-step-size-width);
   --step-connector-width: var(--click-stepper-vertical-numbered-connector-stroke-default);
 }
 
 .step_type_bulleted.step_size_sm {
-  --step-dot-size: var(--click-stepper-vertical-bulleted-step-size-width);
+  --step-bubble-outer-size: var(--click-stepper-vertical-bulleted-step-size-width);
   --step-connector-width: var(--click-stepper-vertical-bulleted-connector-stroke-default);
 }
 
@@ -229,7 +230,9 @@
 }
 
 .step__bubble_size_sm {
-  --bubble-inner-size: calc(var(--step-dot-size) - 2 * var(--bubble-stroke-width));
+  --bubble-inner-size: calc(
+    var(--step-bubble-outer-size) - 2 * var(--bubble-stroke-width)
+  );
 }
 
 .step__bubble_status_complete {
@@ -317,5 +320,5 @@
 }
 
 .step__content_size_sm {
-  --content-padding-left: calc(var(--step-dot-size) + var(--step-gap-x));
+  --content-padding-left: calc(var(--step-bubble-outer-size) + var(--step-gap-x));
 }
