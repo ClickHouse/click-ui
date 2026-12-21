@@ -9,8 +9,10 @@ import { visualizer } from 'rollup-plugin-visualizer';
 import { cssColocatePlugin } from './plugins/css-colocate';
 import { generateScopedName } from './plugins/css-colocate/utils';
 import { wrapInClickuiLayers } from './plugins/css-colocate/postcss-clickui-layers';
+import { addDtsImportExtensions } from './plugins/dts-import-extensions';
 
 const srcDir = path.resolve(__dirname, 'src').replace(/\\/g, '/');
+const typesDir = path.resolve(__dirname, 'dist/types');
 
 const createEntryFileNames = (ext: 'js' | 'cjs') => {
   return (chunkInfo: { name: string }) => {
@@ -29,6 +31,9 @@ const createEntryFileNames = (ext: 'js' | 'cjs') => {
     return `${chunkInfo.name}.${ext}`;
   };
 };
+
+const toCommonJsSyntaxHighlighterPath = (id: string) =>
+  id.replace('react-syntax-highlighter/dist/esm/', 'react-syntax-highlighter/dist/cjs/');
 
 const buildOptions: BuildOptions = {
   target: 'esnext',
@@ -56,7 +61,6 @@ const buildOptions: BuildOptions = {
         // NOTE: assetFileNames is set at build level (Vite requires same pattern for all outputs)
         banner: chunk =>
           chunk.name === 'index' || chunk.name === 'hooks/index' ? `'use client';` : '',
-        interop: 'auto',
       },
       {
         format: 'cjs',
@@ -68,8 +72,9 @@ const buildOptions: BuildOptions = {
         // NOTE: assetFileNames is set at build level (Vite requires same pattern for all outputs)
         banner: chunk =>
           chunk.name === 'index' || chunk.name === 'hooks/index' ? `'use client';` : '',
-        interop: 'auto',
         exports: 'named',
+        strict: true,
+        paths: toCommonJsSyntaxHighlighterPath,
       },
     ],
   },
@@ -78,6 +83,7 @@ const buildOptions: BuildOptions = {
 
 const viteConfig = defineConfig({
   publicDir: false,
+  legacy: { inconsistentCjsInterop: true },
   css: {
     modules: {
       // Generate predictable class names for debugging in dev
@@ -112,6 +118,13 @@ const viteConfig = defineConfig({
         'src/assets/**',
         'src/stories/**',
       ],
+      beforeWriteFile: (filePath, content) => ({
+        filePath,
+        content: addDtsImportExtensions(
+          content,
+          path.join(srcDir, path.relative(typesDir, path.dirname(filePath)))
+        ),
+      }),
     }),
     externalizeDeps({
       deps: true,

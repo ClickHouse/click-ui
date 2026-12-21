@@ -96,6 +96,13 @@
   background: var(--checkbox-bg-hover);
 }
 
+/* FormRoot resets `outline` on every descendant, so the control needs its own
+   ring. Same ring as BaseButton and IconButton. */
+.checkinput:focus-visible {
+  outline: var(--click-local-focus-outline);
+  outline-offset: var(--click-local-focus-outline-offset);
+}
+
 .checkinput[data-state='checked'],
 .checkinput[data-state='indeterminate'] {
   border-color: var(--checkbox-stroke-active);

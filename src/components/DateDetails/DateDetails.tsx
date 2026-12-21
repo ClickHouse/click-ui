@@ -1,3 +1,4 @@
+import { EmptyButton } from '@/components/EmptyButton';
 import { Popover } from '@/components/Popover';
 import { Text } from '@/components/Text';
 import { Link } from '@/components/Link';
@@ -59,20 +60,22 @@ export const DateDetails = ({
 
   return (
     <Popover>
-      <Popover.Trigger>
-        <Link
-          component="span"
-          size="sm"
-          weight="medium"
-        >
-          <Text
+      <Popover.Trigger asChild>
+        <EmptyButton type="button">
+          <Link
             component="span"
-            size={size}
-            weight={weight}
+            size="sm"
+            weight="medium"
           >
-            {dayjs.utc(date).fromNow()}
-          </Text>
-        </Link>
+            <Text
+              component="span"
+              size={size}
+              weight={weight}
+            >
+              {dayjs.utc(date).fromNow()}
+            </Text>
+          </Link>
+        </EmptyButton>
       </Popover.Trigger>
       <Popover.Content
         side={side}
@@ -139,7 +142,7 @@ export const DateDetails = ({
             Unix
           </Text>
           <Container justifyContent="end">
-            <Text size="sm">{Math.round(dayjsDate.valueOf() / 1000)}</Text>
+            <Text size="sm">{dayjsDate.unix()}</Text>
           </Container>
         </GridContainer>
       </Popover.Content>

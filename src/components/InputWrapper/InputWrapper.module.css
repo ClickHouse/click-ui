@@ -21,13 +21,6 @@
   font: var(--click-field-typography-fieldText-default);
 }
 
-.wrapper span:first-of-type {
-  max-width: 100%;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
 .wrapper *:autofill,
 .wrapper *:-webkit-autofill {
   -webkit-box-shadow: 0 0 0 50vh var(--click-field-color-background-default) inset;
@@ -187,6 +180,13 @@
   background: transparent;
   color: inherit;
   outline: none;
+}
+
+/* The button is taller than wide, so the ring goes on its icon to stay square. */
+.icon-button:focus-visible > * {
+  border-radius: var(--click-button-iconButton-radii-all);
+  outline: var(--click-local-focus-outline);
+  outline-offset: var(--click-local-focus-outline-offset);
 }
 
 .icon-button:not(:disabled) {

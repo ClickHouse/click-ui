@@ -1,6 +1,8 @@
-import { Icon, type IconName } from '@/components/Icon';
+import type { IconName } from '@/components/Icon';
+import { IconLite } from '@/components/Icon/IconLite';
 import { useState, useCallback, useId, useMemo, type CSSProperties } from 'react';
 import { cn, cva } from '@/lib/cva';
+import type { AssetSize } from '@/types';
 import { AlertProps } from './Alert.types';
 import styles from './Alert.module.css';
 import { useAlertOverflow } from './useAlertOverflow';
@@ -8,11 +10,16 @@ import { useAlertOverflow } from './useAlertOverflow';
 type AlertState = 'neutral' | 'success' | 'warning' | 'danger' | 'info';
 
 const stateIconMap: Record<AlertState, IconName> = {
-  neutral: 'information',
+  neutral: 'info-in-circle',
   success: 'check',
   warning: 'warning',
   danger: 'warning',
-  info: 'information',
+  info: 'info-in-circle',
+};
+
+const sizeIconMap: Record<NonNullable<AlertProps['size']>, AssetSize> = {
+  small: 'sm',
+  medium: 'md',
 };
 
 const wrapperVariants = cva(styles.alert, {
@@ -209,8 +216,8 @@ export const Alert = ({
       )}
       {showIcon && (
         <div className={cn(iconWrapperVariants({ state, size, type }))}>
-          <Icon
-            size="sm"
+          <IconLite
+            size={sizeIconMap[size]}
             aria-hidden
             name={customIcon || stateIconMap[state]}
             className={cn(iconVariants({ size }))}
@@ -265,7 +272,7 @@ export const Alert = ({
           onClick={handleDismiss}
           className={styles.alert__dismiss}
         >
-          <Icon
+          <IconLite
             name="cross"
             aria-label="close"
           />

@@ -1,8 +1,9 @@
 import { CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { Dropdown } from '@/components/Dropdown';
 import { BaseButton } from '@/components/Button/BaseButton';
 import { IconWrapper } from '@/components/IconWrapper';
-import { Icon } from '@/components/Icon';
+import { IconLite } from '@/components/Icon/IconLite';
 import { cn, cva } from '@/lib/cva';
 import { SplitButtonProps, Menu } from './SplitButton.types';
 import styles from './SplitButton.module.css';
@@ -48,6 +49,7 @@ export const SplitButton = ({
   children,
   icon,
   iconDir = 'start',
+  menuLabel = 'More options',
   className,
   ...props
 }: SplitButtonProps) => {
@@ -107,19 +109,26 @@ export const SplitButton = ({
             {children}
           </IconWrapper>
         </BaseButton>
-        <Dropdown.Trigger
+        {/* The menu half is a menu button (WAI-ARIA APG Menu Button pattern). `Dropdown.Trigger` wraps
+            its children in a `div`, which can't take focus, so use the Radix trigger on a button. */}
+        <DropdownMenu.Trigger
           disabled={disabled}
           asChild
-          data-testid="split-button-dropdown"
-          className={styles['split-button__secondary']}
         >
-          <span>
-            <Icon
+          <BaseButton
+            type="button"
+            aria-label={menuLabel}
+            aria-disabled={disabled || undefined}
+            data-testid="split-button-dropdown"
+            className={styles['split-button__secondary']}
+          >
+            <IconLite
               name="chevron-down"
               size="sm"
+              aria-hidden
             />
-          </span>
-        </Dropdown.Trigger>
+          </BaseButton>
+        </DropdownMenu.Trigger>
       </div>
       <Dropdown.Content
         side={side}
