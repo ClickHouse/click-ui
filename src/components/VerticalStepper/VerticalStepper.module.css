@@ -21,8 +21,8 @@
 }
 
 .step_type_numbered {
-  --label-font: var(--click-stepper-vertical-numbered-typography-title-default);
-  --step-dot-outer: calc(
+  --step-label-font: var(--click-stepper-vertical-numbered-typography-title-default);
+  --step-bubble-outer-size: calc(
     var(--click-stepper-vertical-numbered-step-size-width) + 2 *
       var(--click-stepper-vertical-numbered-step-stroke-default)
   );
@@ -31,7 +31,7 @@
   --step-padding-bottom-default: var(
     --click-stepper-vertical-numbered-content-space-bottom-default
   );
-  --step-padding-bottom-active: var(
+  --step-padding-bottom-open: var(
     --click-stepper-vertical-numbered-content-space-bottom-active
   );
   --step-connector-top: var(--click-stepper-vertical-numbered-step-size-height);
@@ -49,8 +49,8 @@
 }
 
 .step_type_bulleted {
-  --label-font: var(--click-stepper-vertical-bulleted-typography-title-default);
-  --step-dot-outer: calc(
+  --step-label-font: var(--click-stepper-vertical-bulleted-typography-title-default);
+  --step-bubble-outer-size: calc(
     var(--click-stepper-vertical-bulleted-step-size-width) + 2 *
       var(--click-stepper-vertical-bulleted-step-stroke-default)
   );
@@ -59,7 +59,7 @@
   --step-padding-bottom-default: var(
     --click-stepper-vertical-bulleted-content-space-bottom-default
   );
-  --step-padding-bottom-active: var(
+  --step-padding-bottom-open: var(
     --click-stepper-vertical-bulleted-content-space-bottom-active
   );
   --step-connector-top: var(--click-stepper-vertical-bulleted-step-size-height);
@@ -77,7 +77,7 @@
 }
 
 .step_open {
-  --step-padding-bottom: var(--step-padding-bottom-active);
+  --step-padding-bottom: var(--step-padding-bottom-open);
 }
 
 .step_status_complete {
@@ -127,22 +127,22 @@
   display: grid;
   position: relative;
   box-sizing: content-box;
-  width: var(--bubble-size);
-  height: var(--bubble-size);
-  margin-top: max(0px, (1lh - var(--step-dot-outer)) / 2);
+  width: var(--bubble-inner-size);
+  height: var(--bubble-inner-size);
+  margin-top: max(0px, (1lh - var(--step-bubble-outer-size)) / 2);
   flex-shrink: 0;
   border: 2px solid var(--bubble-stroke);
   border-radius: var(--bubble-radii);
   background: var(--bubble-background);
   color: var(--bubble-icon);
   /* The label font makes 1lh the label's line height, so the dot centres on the first line. */
-  font: var(--label-font);
+  font: var(--step-label-font);
   counter-increment: vertical-stepper;
   place-items: center;
 }
 
 .step__bubble_type_numbered {
-  --bubble-size: var(--click-stepper-vertical-numbered-step-size-width);
+  --bubble-inner-size: var(--click-stepper-vertical-numbered-step-size-width);
   --bubble-radii: var(--click-stepper-vertical-numbered-step-radii-default);
   --bubble-background-incomplete: var(
     --click-stepper-vertical-numbered-step-color-background-incomplete
@@ -168,7 +168,7 @@
 }
 
 .step__bubble_type_bulleted {
-  --bubble-size: var(--click-stepper-vertical-bulleted-step-size-width);
+  --bubble-inner-size: var(--click-stepper-vertical-bulleted-step-size-width);
   --bubble-radii: var(--click-stepper-vertical-bulleted-step-radii-default);
   --bubble-background-incomplete: var(
     --click-stepper-vertical-bulleted-step-color-background-incomplete
@@ -235,11 +235,11 @@
   --label-color: var(--label-color-incomplete);
 
   display: flex;
-  margin-top: max(0px, (var(--step-dot-outer) - 1lh) / 2);
+  margin-top: max(0px, (var(--step-bubble-outer-size) - 1lh) / 2);
   flex-direction: column;
   gap: inherit;
   color: var(--label-color);
-  font: var(--label-font);
+  font: var(--step-label-font);
 }
 
 .step__label_type_numbered {
