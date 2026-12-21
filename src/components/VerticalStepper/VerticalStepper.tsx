@@ -141,14 +141,14 @@ const VerticalStep = ({
           disabled={status === 'incomplete' || disabled}
           onClick={onClick}
           {...props}
-          className={cn(styles.step__trigger, className)}
+          className={cn(styles.step__header, className)}
         >
           {headerContent}
         </button>
       ) : (
         <div
           {...props}
-          className={cn(styles.step__trigger, className)}
+          className={cn(styles.step__header, className)}
         >
           {headerContent}
         </div>

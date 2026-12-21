@@ -7,7 +7,7 @@
 }
 
 .step {
-  --step-padding-bottom: var(--step-padding-bottom-default);
+  --step-padding-bottom: var(--step-padding-bottom-collapsed);
   --step-connector-stroke: var(--step-connector-stroke-incomplete);
 
   display: flex;
@@ -54,14 +54,16 @@
   );
   --step-connector-top: var(--click-stepper-vertical-numbered-step-size-height);
   --step-gap-y: var(--click-stepper-vertical-numbered-content-space-gap-y);
-  --step-padding-bottom-default: var(
+  --step-padding-bottom-collapsed: var(
     --click-stepper-vertical-numbered-content-space-bottom-default
   );
   --step-padding-bottom-open: var(
     --click-stepper-vertical-numbered-content-space-bottom-active
   );
   --step-connector-left: calc(var(--click-stepper-vertical-numbered-step-size-width) / 2);
-  --step-connector-width: var(--click-stepper-vertical-numbered-connector-size-width);
+  --step-connector-stroke-width: var(
+    --click-stepper-vertical-numbered-connector-size-width
+  );
 }
 
 .step_type_bulleted.step_size_md {
@@ -71,7 +73,7 @@
       var(--click-stepper-vertical-bulleted-step-stroke-default)
   );
   --step-gap-y: var(--click-stepper-vertical-bulleted-content-space-gap-y);
-  --step-padding-bottom-default: var(
+  --step-padding-bottom-collapsed: var(
     --click-stepper-vertical-bulleted-content-space-bottom-default
   );
   --step-padding-bottom-open: var(
@@ -79,29 +81,35 @@
   );
   --step-connector-top: var(--click-stepper-vertical-bulleted-step-size-height);
   --step-connector-left: calc(var(--click-stepper-vertical-bulleted-step-size-width) / 2);
-  --step-connector-width: var(--click-stepper-vertical-bulleted-connector-size-width);
+  --step-connector-stroke-width: var(
+    --click-stepper-vertical-bulleted-connector-size-width
+  );
 }
 
 .step_size_sm {
   --step-label-font: var(--typography-styles-product-text-semibold-md);
   --step-gap-y: var(--spaces-1);
-  --step-padding-bottom-default: var(--spaces-3);
+  --step-padding-bottom-collapsed: var(--spaces-3);
   --step-padding-bottom-open: var(--spaces-3);
   --step-connector-top: var(--step-bubble-outer-size);
   --step-connector-left: calc(
-    var(--step-bubble-outer-size) / 2 - var(--step-connector-width) / 2
+    var(--step-bubble-outer-size) / 2 - var(--step-connector-stroke-width) / 2
   );
 }
 
 /* At sm the step size token is the bubble's outer size, so the border fits inside it. */
 .step_type_numbered.step_size_sm {
   --step-bubble-outer-size: var(--click-stepper-vertical-numbered-step-size-width);
-  --step-connector-width: var(--click-stepper-vertical-numbered-connector-stroke-default);
+  --step-connector-stroke-width: var(
+    --click-stepper-vertical-numbered-connector-stroke-default
+  );
 }
 
 .step_type_bulleted.step_size_sm {
   --step-bubble-outer-size: var(--click-stepper-vertical-bulleted-step-size-width);
-  --step-connector-width: var(--click-stepper-vertical-bulleted-connector-stroke-default);
+  --step-connector-stroke-width: var(
+    --click-stepper-vertical-bulleted-connector-stroke-default
+  );
 }
 
 .step_open {
@@ -122,12 +130,12 @@
   top: var(--step-connector-top);
   left: var(--step-connector-left);
   box-sizing: content-box;
-  width: var(--step-connector-width);
+  width: var(--step-connector-stroke-width);
   height: 100%;
   background: var(--step-connector-stroke);
 }
 
-.step__trigger {
+.step__header {
   display: flex;
   padding: 0;
   flex-direction: row;
@@ -139,11 +147,11 @@
   text-align: start;
 }
 
-.step__trigger:enabled {
+.step__header:enabled {
   cursor: pointer;
 }
 
-.step__trigger:disabled {
+.step__header:disabled {
   cursor: not-allowed;
 }
 
@@ -163,7 +171,7 @@
   border-radius: var(--bubble-radii);
   background: var(--bubble-background);
   color: var(--bubble-icon);
-  /* The label font makes 1lh the label's line height, so the dot centres on the first line. */
+  /* The label font makes 1lh the label's line height, so the bubble centres on the first line. */
   font: var(--step-label-font);
   counter-increment: vertical-stepper;
   place-items: center;
