@@ -61,7 +61,6 @@ const buildOptions: BuildOptions = {
         // NOTE: assetFileNames is set at build level (Vite requires same pattern for all outputs)
         banner: chunk =>
           chunk.name === 'index' || chunk.name === 'hooks/index' ? `'use client';` : '',
-        interop: 'auto',
       },
       {
         format: 'cjs',
@@ -73,8 +72,8 @@ const buildOptions: BuildOptions = {
         // NOTE: assetFileNames is set at build level (Vite requires same pattern for all outputs)
         banner: chunk =>
           chunk.name === 'index' || chunk.name === 'hooks/index' ? `'use client';` : '',
-        interop: 'auto',
         exports: 'named',
+        strict: true,
         paths: toCommonJsSyntaxHighlighterPath,
       },
     ],
@@ -84,6 +83,7 @@ const buildOptions: BuildOptions = {
 
 const viteConfig = defineConfig({
   publicDir: false,
+  legacy: { inconsistentCjsInterop: true },
   css: {
     modules: {
       // Generate predictable class names for debugging in dev

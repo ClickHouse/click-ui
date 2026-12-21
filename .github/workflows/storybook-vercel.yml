@@ -109,6 +109,18 @@ jobs:
             echo ""
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Guard - deploy only a release made by the Publish workflow
+        # A release made in the GitHub UI publishes nothing to npm (publish.yml, job ui-release),
+        # so the stable Storybook must not show it. Same check as there: publish.yml tags its
+        # bump commit, so only its releases carry their version in package.json.
+        if: github.event_name == 'release' && steps.channels.outputs.deploy_release == 'true'
+        shell: bash
+        run: |
+          if [[ "v$(node -p "require('./package.json').version")" != "$GITHUB_REF_NAME" ]]; then
+            echo "❌ Error: release $GITHUB_REF_NAME was not made by the Publish workflow, so nothing is deployed" | tee -a "$GITHUB_STEP_SUMMARY" >&2
+            exit 1
+          fi
+
       # ======================================================================
       # BUILD - produce .vercel/output, identical for every channel
       # ======================================================================
@@ -129,9 +141,9 @@ jobs:
         run: npm install --global vercel@41.7.3
 
       - name: Align package version with the tag
-        # publish.yml cuts the tag on main before its "bump version" commit lands,
-        # so package.json on the tag is one version behind. Same one-liner
-        # publish.yml runs before npm publish; build-only.
+        # Releases from publish.yml tag the bump commit, so this changes nothing
+        # for them. Tags cut before that (an old tag run by hand) sit one commit
+        # before their bump, so package.json there is one version behind.
         if: github.ref_type == 'tag'
         run: npm pkg set version="${GITHUB_REF_NAME#v}"
 

@@ -25,8 +25,8 @@
 /* FormRoot resets `outline` on every descendant, so the control needs its own
    ring. Same ring as BaseButton and IconButton. */
 .switch:focus-visible {
-  outline: 2px solid var(--click-global-color-outline-default);
-  outline-offset: 2px;
+  outline: var(--click-local-focus-outline);
+  outline-offset: var(--click-local-focus-outline-offset);
 }
 
 .switch[data-state='checked'] {

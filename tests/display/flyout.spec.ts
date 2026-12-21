@@ -59,6 +59,25 @@ describe('Flyout Visual Regression', () => {
     }
   });
 
+  describe('Small screens', () => {
+    use({ viewport: { width: 1000, height: 800 } });
+
+    it('stays expanded while the content has the active class', async ({ page }) => {
+      await page.goto(getStoryUrl('display-flyout--align-start', 'light'), {
+        waitUntil: 'networkidle',
+      });
+      const dialog = page.getByRole('dialog').first();
+      await expect(dialog).toBeVisible({ timeout: 10000 });
+      // Without hover or focus inside, only a 50px strip of the content shows.
+      await page.mouse.move(990, 400);
+      await dialog.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      await expect.poll(async () => (await dialog.boundingBox())?.x).toBeLessThan(-100);
+
+      await dialog.evaluate(el => el.classList.add('active'));
+      await expect.poll(async () => (await dialog.boundingBox())?.x).toBe(0);
+    });
+  });
+
   describe('Accessibility', () => {
     it('exposes a dialog role with an accessible title', async ({ page }) => {
       await page.goto(getStoryUrl('display-flyout--open-default', 'light'), {
