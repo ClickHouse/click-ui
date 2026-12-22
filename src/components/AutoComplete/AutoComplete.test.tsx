@@ -206,6 +206,89 @@ describe('AutoComplete', () => {
     expect(queryByText('Content1 long text content')).not.toBeNull();
   });
 
+  describe('combobox accessibility', () => {
+    it('exposes the input as a combobox with a labelled listbox and options', () => {
+      const { getByRole } = renderAutocomplete({ value: 'content0' });
+      const input = getByRole('combobox', { name: 'Test Select Label' });
+
+      expect(input).toHaveAttribute('aria-haspopup', 'listbox');
+      expect(input).toHaveAttribute('aria-autocomplete', 'list');
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+
+      fireEvent.click(input);
+
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+      const listbox = getByRole('listbox', { name: 'Test Select Label' });
+      expect(input).toHaveAttribute('aria-controls', listbox.id);
+
+      const selectedOption = getByRole('option', { name: 'Content0' });
+      expect(selectedOption).toHaveAttribute('aria-selected', 'true');
+      expect(input).toHaveAttribute('aria-activedescendant', selectedOption.id);
+
+      const disabledOption = getByRole('option', { name: 'Content2' });
+      expect(disabledOption).toHaveAttribute('aria-disabled', 'true');
+      expect(disabledOption).toHaveAttribute('aria-selected', 'false');
+    });
+
+    it('opens the listbox when the user types and filters options', () => {
+      const { getByRole, queryByRole, queryByText } = renderAutocomplete({});
+      const input = getByRole('combobox');
+
+      fireEvent.change(input, { target: { value: 'content3' } });
+
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+      expect(getByRole('listbox')).toBeVisible();
+      expect(getByRole('option', { name: 'Content3' })).toBeVisible();
+      expect(queryByRole('option', { name: 'Content0' })).toBeNull();
+      expect(queryByText('Content1 long text content')).toBeNull();
+    });
+
+    it('opens on ArrowDown, moves the highlight and selects on Enter', () => {
+      const onSelect = vi.fn();
+      const { getByRole, queryByRole } = renderAutocomplete({
+        options: [
+          { value: 'disabled', label: 'Disabled', disabled: true },
+          { value: 'first', label: 'First' },
+          { value: 'second', label: 'Second' },
+        ],
+        onSelect,
+      });
+      const input = getByRole('combobox');
+
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+      expect(queryByRole('listbox')).toBeVisible();
+      const first = getByRole('option', { name: 'First' });
+      const second = getByRole('option', { name: 'Second' });
+      expect(input).toHaveAttribute('aria-activedescendant', first.id);
+
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+      expect(input).toHaveAttribute('aria-activedescendant', second.id);
+
+      fireEvent.keyDown(input, { key: 'Enter' });
+      expect(onSelect).toHaveBeenCalledWith('second');
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      expect(queryByRole('listbox')).toBeNull();
+    });
+
+    it('closes on Escape and keeps focus in the combobox', () => {
+      const { getByRole, queryByRole } = renderAutocomplete({});
+      const input = getByRole('combobox');
+      input.focus();
+
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+      expect(queryByRole('listbox')).toBeVisible();
+
+      fireEvent.keyDown(input, { key: 'Escape' });
+
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      expect(queryByRole('listbox')).toBeNull();
+      expect(input).toHaveFocus();
+    });
+  });
+
   describe('onSearch enabled', () => {
     it('on open show all options', () => {
       const { queryByText, getByPlaceholderText } = renderAutocomplete({});
@@ -232,7 +315,7 @@ describe('AutoComplete', () => {
       expect(queryByText('Content2')).not.toBeNull();
       expect(queryByText('Content3')).not.toBeNull();
       expect(queryByText('Content4')).not.toBeNull();
-      fireEvent.change(getByRole('textbox'), {
+      fireEvent.change(getByRole('combobox'), {
         target: { value: 'content3' },
       });
       expect(queryByText('Content3')).not.toBeNull();
@@ -254,7 +337,7 @@ describe('AutoComplete', () => {
       expect(queryByText('Content2')).not.toBeNull();
       expect(queryByText('Content3')).not.toBeNull();
       expect(queryByText('Content4')).not.toBeNull();
-      fireEvent.change(getByRole('textbox'), {
+      fireEvent.change(getByRole('combobox'), {
         target: { value: 'content3' },
       });
       expect(queryByText('Content3')).not.toBeNull();
@@ -290,7 +373,7 @@ describe('AutoComplete', () => {
       expect(trigger).not.toBeNull();
       trigger && fireEvent.click(trigger);
 
-      fireEvent.change(getByRole('textbox'), {
+      fireEvent.change(getByRole('combobox'), {
         target: { value: 'nodata' },
       });
       expect(queryByText('Content2')).toBeNull();

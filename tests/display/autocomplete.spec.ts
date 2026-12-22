@@ -24,7 +24,7 @@ const captureClosed = async (
   await expect(harness).toHaveScreenshot(snapshot, { maxDiffPixels: 100 });
 };
 
-// Open-state: click the trigger, then return the portalled popover dialog.
+// Open-state: click the trigger, then return the portalled listbox.
 const openPopover = async (
   page: import('@playwright/test').Page,
   storyId: string,
@@ -35,10 +35,10 @@ const openPopover = async (
   await expect(trigger).toBeVisible({ timeout: 10000 });
   await page.waitForTimeout(200);
   await trigger.click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toBeVisible({ timeout: 10000 });
+  const listbox = page.getByRole('listbox');
+  await expect(listbox).toBeVisible({ timeout: 10000 });
   await page.waitForTimeout(300);
-  return dialog;
+  return listbox;
 };
 
 describe('AutoComplete Visual Regression', () => {
@@ -72,37 +72,40 @@ describe('AutoComplete Visual Regression', () => {
       });
 
       it('open menu matches snapshot', async ({ page }) => {
-        const dialog = await openPopover(page, 'display-autocomplete--vr-open', theme);
-        await expect(dialog).toHaveScreenshot(`autocomplete-open-${theme}.png`, {
+        const listbox = await openPopover(page, 'display-autocomplete--vr-open', theme);
+        await expect(listbox).toHaveScreenshot(`autocomplete-open-${theme}.png`, {
           maxDiffPixels: 100,
         });
       });
 
       it('open menu with selected value matches snapshot', async ({ page }) => {
-        const dialog = await openPopover(
+        const listbox = await openPopover(
           page,
           'display-autocomplete--vr-open-selected',
           theme
         );
-        await expect(dialog).toHaveScreenshot(`autocomplete-open-selected-${theme}.png`, {
-          maxDiffPixels: 100,
-        });
+        await expect(listbox).toHaveScreenshot(
+          `autocomplete-open-selected-${theme}.png`,
+          {
+            maxDiffPixels: 100,
+          }
+        );
       });
 
       it('open menu filtered by search matches snapshot', async ({ page }) => {
-        const dialog = await openPopover(page, 'display-autocomplete--vr-open', theme);
-        await page.getByRole('textbox').fill('content3');
+        const listbox = await openPopover(page, 'display-autocomplete--vr-open', theme);
+        await page.getByRole('combobox').fill('content3');
         await page.waitForTimeout(300);
-        await expect(dialog).toHaveScreenshot(`autocomplete-open-search-${theme}.png`, {
+        await expect(listbox).toHaveScreenshot(`autocomplete-open-search-${theme}.png`, {
           maxDiffPixels: 100,
         });
       });
 
       it('open menu with no results matches snapshot', async ({ page }) => {
-        const dialog = await openPopover(page, 'display-autocomplete--vr-open', theme);
-        await page.getByRole('textbox').fill('zzzznomatch');
+        const listbox = await openPopover(page, 'display-autocomplete--vr-open', theme);
+        await page.getByRole('combobox').fill('zzzznomatch');
         await page.waitForTimeout(300);
-        await expect(dialog).toHaveScreenshot(`autocomplete-open-nodata-${theme}.png`, {
+        await expect(listbox).toHaveScreenshot(`autocomplete-open-nodata-${theme}.png`, {
           maxDiffPixels: 100,
         });
       });

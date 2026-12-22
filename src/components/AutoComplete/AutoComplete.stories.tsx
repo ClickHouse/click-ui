@@ -143,7 +143,7 @@ ${
  * Stories below are dedicated visual-regression fixtures for the CSS Modules
  * migration. The harness decorator carries the `data-testid="autocomplete-harness"`
  * region the closed-state Playwright snapshots capture; open-state snapshots
- * click the trigger and screenshot the portalled popover dialog.
+ * click the trigger and screenshot the portalled popover listbox.
  */
 const HarnessDecorator = (Story: () => ReactElement): ReactElement => (
   <div
