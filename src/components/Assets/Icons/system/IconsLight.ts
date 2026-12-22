@@ -179,6 +179,12 @@ import Unpin from '../Unpin';
 import Upgrade from '../Upgrade';
 import Upload from '../Upload';
 import Url from '../Url';
+import Use_Case_AI_Engineering from '../Use-Case-AI-Engineering';
+import Use_Case_Observability from '../Use-Case-Observability';
+import Use_Case_Realtime from '../Use-Case-Realtime';
+import Use_Case_Security from '../Use-Case-Security';
+import Use_Case_Transactional from '../Use-Case-Transactional';
+import Use_Case_Warehousing from '../Use-Case-Warehousing';
 import User from '../User';
 import Users from '../Users';
 import Warning from '../Warning';
@@ -362,6 +368,12 @@ const IconsLight: Record<IconName, ComponentType<SVGAssetProps>> = {
   upgrade: Upgrade,
   upload: Upload,
   url: Url,
+  'use-case-ai-engineering': Use_Case_AI_Engineering,
+  'use-case-observability': Use_Case_Observability,
+  'use-case-realtime': Use_Case_Realtime,
+  'use-case-security': Use_Case_Security,
+  'use-case-transactional': Use_Case_Transactional,
+  'use-case-warehousing': Use_Case_Warehousing,
   user: User,
   users: Users,
   warning: Warning,
