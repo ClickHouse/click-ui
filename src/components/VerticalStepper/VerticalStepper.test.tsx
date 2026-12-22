@@ -121,6 +121,68 @@ describe('VerticalStepper', () => {
     expect(label1Click).toHaveBeenCalled();
   });
 
+  test('a step without onClick renders its label but no button', () => {
+    const { getByText, queryByRole } = renderCUI(
+      <VerticalStepper>
+        <VerticalStepper.Step
+          label="Request enablement"
+          status="complete"
+        />
+      </VerticalStepper>
+    );
+
+    expect(getByText('Request enablement')).toBeInTheDocument();
+    expect(queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  test('a step with onClick renders a button named by its label', () => {
+    const { getByRole } = renderCUI(
+      <VerticalStepper>
+        <VerticalStepper.Step
+          label="Request enablement"
+          status="active"
+          onClick={() => {}}
+        />
+      </VerticalStepper>
+    );
+
+    expect(getByRole('button', { name: 'Request enablement' })).toBeInTheDocument();
+  });
+
+  test('a step without onClick passes its attributes to the header', () => {
+    const { getByTestId } = renderCUI(
+      <VerticalStepper>
+        <VerticalStepper.Step
+          label="Request enablement"
+          status="complete"
+          collapsed={false}
+          data-testid="timeline-step"
+          className="timeline-header"
+        >
+          Opened by support
+        </VerticalStepper.Step>
+      </VerticalStepper>
+    );
+
+    expect(getByTestId('timeline-step')).toHaveTextContent(/^Request enablement$/);
+    expect(getByTestId('timeline-step')).toHaveClass('timeline-header');
+  });
+
+  test('a disabled complete step with onClick renders a disabled button', () => {
+    const { getByRole } = renderCUI(
+      <VerticalStepper type="bulleted">
+        <VerticalStepper.Step
+          label="Request enablement"
+          status="complete"
+          disabled
+          onClick={() => {}}
+        />
+      </VerticalStepper>
+    );
+
+    expect(getByRole('button', { name: 'Request enablement' })).toBeDisabled();
+  });
+
   test('show items with collapsible false ', () => {
     const { queryAllByTestId } = renderVerticalStepper({
       activeIndex: 2,

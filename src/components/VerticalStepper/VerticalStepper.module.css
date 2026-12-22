@@ -7,7 +7,7 @@
 }
 
 .step {
-  --step-padding-bottom: var(--step-padding-bottom-default);
+  --step-padding-bottom: var(--step-padding-bottom-collapsed);
   --step-connector-stroke: var(--step-connector-stroke-incomplete);
 
   display: flex;
@@ -21,17 +21,24 @@
 }
 
 .step_type_numbered {
+  --step-label-font: var(--click-stepper-vertical-numbered-typography-title-default);
+  --step-bubble-outer-size: calc(
+    var(--click-stepper-vertical-numbered-step-size-width) + 2 *
+      var(--click-stepper-vertical-numbered-step-stroke-default)
+  );
   --step-gap-y: var(--click-stepper-vertical-numbered-content-space-gap-y);
   --step-gap-x: var(--click-stepper-vertical-numbered-content-space-gap-x);
-  --step-padding-bottom-default: var(
+  --step-padding-bottom-collapsed: var(
     --click-stepper-vertical-numbered-content-space-bottom-default
   );
-  --step-padding-bottom-active: var(
+  --step-padding-bottom-open: var(
     --click-stepper-vertical-numbered-content-space-bottom-active
   );
   --step-connector-top: var(--click-stepper-vertical-numbered-step-size-height);
   --step-connector-left: calc(var(--click-stepper-vertical-numbered-step-size-width) / 2);
-  --step-connector-width: var(--click-stepper-vertical-numbered-connector-size-width);
+  --step-connector-stroke-width: var(
+    --click-stepper-vertical-numbered-connector-size-width
+  );
   --step-connector-stroke-incomplete: var(
     --click-stepper-vertical-numbered-connector-color-stroke-incomplete
   );
@@ -44,17 +51,24 @@
 }
 
 .step_type_bulleted {
+  --step-label-font: var(--click-stepper-vertical-bulleted-typography-title-default);
+  --step-bubble-outer-size: calc(
+    var(--click-stepper-vertical-bulleted-step-size-width) + 2 *
+      var(--click-stepper-vertical-bulleted-step-stroke-default)
+  );
   --step-gap-y: var(--click-stepper-vertical-bulleted-content-space-gap-y);
   --step-gap-x: var(--click-stepper-vertical-bulleted-content-space-gap-x);
-  --step-padding-bottom-default: var(
+  --step-padding-bottom-collapsed: var(
     --click-stepper-vertical-bulleted-content-space-bottom-default
   );
-  --step-padding-bottom-active: var(
+  --step-padding-bottom-open: var(
     --click-stepper-vertical-bulleted-content-space-bottom-active
   );
   --step-connector-top: var(--click-stepper-vertical-bulleted-step-size-height);
   --step-connector-left: calc(var(--click-stepper-vertical-bulleted-step-size-width) / 2);
-  --step-connector-width: var(--click-stepper-vertical-bulleted-connector-size-width);
+  --step-connector-stroke-width: var(
+    --click-stepper-vertical-bulleted-connector-size-width
+  );
   --step-connector-stroke-incomplete: var(
     --click-stepper-vertical-bulleted-connector-color-stroke-incomplete
   );
@@ -67,7 +81,7 @@
 }
 
 .step_open {
-  --step-padding-bottom: var(--step-padding-bottom-active);
+  --step-padding-bottom: var(--step-padding-bottom-open);
 }
 
 .step_status_complete {
@@ -84,29 +98,29 @@
   top: var(--step-connector-top);
   left: var(--step-connector-left);
   box-sizing: content-box;
-  width: var(--step-connector-width);
+  width: var(--step-connector-stroke-width);
   height: 100%;
   background: var(--step-connector-stroke);
 }
 
-.step__trigger {
+.step__header {
   display: flex;
-  width: 100%;
   padding: 0;
   flex-direction: row;
-  align-items: center;
+  align-items: flex-start;
+  align-self: flex-start;
   gap: inherit;
   border: none;
   background: transparent;
-  cursor: not-allowed;
+  text-align: start;
 }
 
-.step__trigger_status_active {
-  cursor: default;
-}
-
-.step__trigger_status_complete {
+.step__header:enabled {
   cursor: pointer;
+}
+
+.step__header:disabled {
+  cursor: not-allowed;
 }
 
 .step__bubble {
@@ -117,19 +131,22 @@
   display: grid;
   position: relative;
   box-sizing: content-box;
-  width: var(--bubble-size);
-  height: var(--bubble-size);
+  width: var(--bubble-inner-size);
+  height: var(--bubble-inner-size);
+  margin-top: max(0px, (1lh - var(--step-bubble-outer-size)) / 2);
+  flex-shrink: 0;
   border: 2px solid var(--bubble-stroke);
   border-radius: var(--bubble-radii);
   background: var(--bubble-background);
   color: var(--bubble-icon);
-  font: var(--click-stepper-vertical-numbered-step-typography-number-default);
+  /* The label font makes 1lh the label's line height, so the bubble centres on the first line. */
+  font: var(--step-label-font);
   counter-increment: vertical-stepper;
   place-items: center;
 }
 
 .step__bubble_type_numbered {
-  --bubble-size: var(--click-stepper-vertical-numbered-step-size-width);
+  --bubble-inner-size: var(--click-stepper-vertical-numbered-step-size-width);
   --bubble-radii: var(--click-stepper-vertical-numbered-step-radii-default);
   --bubble-background-incomplete: var(
     --click-stepper-vertical-numbered-step-color-background-incomplete
@@ -155,7 +172,7 @@
 }
 
 .step__bubble_type_bulleted {
-  --bubble-size: var(--click-stepper-vertical-bulleted-step-size-width);
+  --bubble-inner-size: var(--click-stepper-vertical-bulleted-step-size-width);
   --bubble-radii: var(--click-stepper-vertical-bulleted-step-radii-default);
   --bubble-background-incomplete: var(
     --click-stepper-vertical-bulleted-step-color-background-incomplete
@@ -197,7 +214,7 @@
   content: counter(vertical-stepper);
   box-sizing: content-box;
   color: inherit;
-  font: inherit;
+  font: var(--click-stepper-vertical-numbered-step-typography-number-default);
 }
 
 .step__bubble_type_bulleted.step__bubble_status_complete::after {
@@ -222,21 +239,20 @@
   --label-color: var(--label-color-incomplete);
 
   display: flex;
+  margin-top: max(0px, (var(--step-bubble-outer-size) - 1lh) / 2);
   flex-direction: column;
   gap: inherit;
   color: var(--label-color);
-  font: var(--label-font);
+  font: var(--step-label-font);
 }
 
 .step__label_type_numbered {
-  --label-font: var(--click-stepper-vertical-numbered-typography-title-default);
   --label-color-incomplete: var(--click-stepper-vertical-numbered-color-title-incomplete);
   --label-color-complete: var(--click-stepper-vertical-numbered-color-title-complete);
   --label-color-active: var(--click-stepper-vertical-numbered-color-title-active);
 }
 
 .step__label_type_bulleted {
-  --label-font: var(--click-stepper-vertical-bulleted-typography-title-default);
   --label-color-incomplete: var(--click-stepper-vertical-bulleted-color-title-incomplete);
   --label-color-complete: var(--click-stepper-vertical-bulleted-color-title-complete);
   --label-color-active: var(--click-stepper-vertical-bulleted-color-title-active);
