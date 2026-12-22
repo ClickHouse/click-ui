@@ -16,6 +16,10 @@ import {
   generateTypesContent,
   generateRegistryContent,
 } from './shared/svg-converter-utils.mjs';
+import { svgToWebpDataUri, webpFlagComponent } from './shared/rasterize.mjs';
+
+// A flag whose optimized SVG exceeds this carries emblem/photo detail (coat of arms, calligraphy) invisible at the <=64px sizes flags render, so rasterize it to inline WebP instead of shipping huge vector.
+const FLAG_RASTERIZE_FLOOR = 15_000;
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -411,13 +415,35 @@ if (!skipNormalize) {
 }
 
 const didNormalize = !skipNormalize;
-convertSvgToComponent(
-  svgToConvert,
-  componentName,
-  outputPath,
-  config.defaultSize,
-  didNormalize
-);
+
+const svgSource = fs.readFileSync(svgToConvert, 'utf-8');
+let rasterized = false;
+if (type === 'flags' && svgSource.length > FLAG_RASTERIZE_FLOOR) {
+  console.log('🖼️  Flag over the rasterize floor — trying inline WebP...');
+  try {
+    const dataUri = await svgToWebpDataUri(svgSource, { width: 128, quality: 0.9 });
+    const webpModule = webpFlagComponent(filenameToComponentName(componentName), dataUri);
+    if (webpModule.length < svgSource.length) {
+      fs.writeFileSync(outputPath, webpModule);
+      rasterized = true;
+      console.log('✅ Emitted inline WebP flag');
+    } else {
+      console.log('↩️  WebP was not smaller — keeping SVG');
+    }
+  } catch (error) {
+    console.warn(`⚠️  Rasterization failed (${error.message}) — falling back to SVG`);
+  }
+}
+
+if (!rasterized) {
+  convertSvgToComponent(
+    svgToConvert,
+    componentName,
+    outputPath,
+    config.defaultSize,
+    didNormalize
+  );
+}
 
 if (tempNormalizedPath && fs.existsSync(tempNormalizedPath)) {
   try {
