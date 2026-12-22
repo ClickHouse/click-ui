@@ -6,6 +6,7 @@
   color: var(--click-global-color-text-link-default);
   font: var(--link-font);
   text-decoration: none;
+  transition: var(--transition-default);
 }
 
 .link:hover,
@@ -13,7 +14,6 @@
   color: var(--click-global-color-text-link-hover);
   text-decoration: underline;
   cursor: pointer;
-  transition: var(--transition-default);
 }
 
 .link:visited {
