@@ -2,9 +2,12 @@ import { HTMLAttributes, MouseEventHandler, ReactNode } from 'react';
 
 export type StepperType = 'numbered' | 'bulleted';
 export type StepStatus = 'active' | 'complete' | 'incomplete';
+export type VerticalStepperSize = 'sm' | 'md';
 
 export interface VerticalStepperProps extends HTMLAttributes<HTMLDivElement> {
   type?: StepperType;
+  /** Defaults to `md`. */
+  size?: VerticalStepperSize;
 }
 
 export interface VerticalStepProps extends HTMLAttributes<HTMLElement> {

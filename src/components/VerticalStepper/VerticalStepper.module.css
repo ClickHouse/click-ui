@@ -21,24 +21,7 @@
 }
 
 .step_type_numbered {
-  --step-label-font: var(--click-stepper-vertical-numbered-typography-title-default);
-  --step-bubble-outer-size: calc(
-    var(--click-stepper-vertical-numbered-step-size-width) + 2 *
-      var(--click-stepper-vertical-numbered-step-stroke-default)
-  );
-  --step-gap-y: var(--click-stepper-vertical-numbered-content-space-gap-y);
   --step-gap-x: var(--click-stepper-vertical-numbered-content-space-gap-x);
-  --step-padding-bottom-collapsed: var(
-    --click-stepper-vertical-numbered-content-space-bottom-default
-  );
-  --step-padding-bottom-open: var(
-    --click-stepper-vertical-numbered-content-space-bottom-active
-  );
-  --step-connector-top: var(--click-stepper-vertical-numbered-step-size-height);
-  --step-connector-left: calc(var(--click-stepper-vertical-numbered-step-size-width) / 2);
-  --step-connector-stroke-width: var(
-    --click-stepper-vertical-numbered-connector-size-width
-  );
   --step-connector-stroke-incomplete: var(
     --click-stepper-vertical-numbered-connector-color-stroke-incomplete
   );
@@ -51,13 +34,45 @@
 }
 
 .step_type_bulleted {
+  --step-gap-x: var(--click-stepper-vertical-bulleted-content-space-gap-x);
+  --step-connector-stroke-incomplete: var(
+    --click-stepper-vertical-bulleted-connector-color-stroke-incomplete
+  );
+  --step-connector-stroke-complete: var(
+    --click-stepper-vertical-bulleted-connector-color-stroke-complete
+  );
+  --step-connector-stroke-active: var(
+    --click-stepper-vertical-bulleted-connector-color-stroke-active
+  );
+}
+
+.step_type_numbered.step_size_md {
+  --step-label-font: var(--click-stepper-vertical-numbered-typography-title-default);
+  --step-bubble-outer-size: calc(
+    var(--click-stepper-vertical-numbered-step-size-width) + 2 *
+      var(--click-stepper-vertical-numbered-step-stroke-default)
+  );
+  --step-connector-top: var(--click-stepper-vertical-numbered-step-size-height);
+  --step-gap-y: var(--click-stepper-vertical-numbered-content-space-gap-y);
+  --step-padding-bottom-collapsed: var(
+    --click-stepper-vertical-numbered-content-space-bottom-default
+  );
+  --step-padding-bottom-open: var(
+    --click-stepper-vertical-numbered-content-space-bottom-active
+  );
+  --step-connector-left: calc(var(--click-stepper-vertical-numbered-step-size-width) / 2);
+  --step-connector-stroke-width: var(
+    --click-stepper-vertical-numbered-connector-size-width
+  );
+}
+
+.step_type_bulleted.step_size_md {
   --step-label-font: var(--click-stepper-vertical-bulleted-typography-title-default);
   --step-bubble-outer-size: calc(
     var(--click-stepper-vertical-bulleted-step-size-width) + 2 *
       var(--click-stepper-vertical-bulleted-step-stroke-default)
   );
   --step-gap-y: var(--click-stepper-vertical-bulleted-content-space-gap-y);
-  --step-gap-x: var(--click-stepper-vertical-bulleted-content-space-gap-x);
   --step-padding-bottom-collapsed: var(
     --click-stepper-vertical-bulleted-content-space-bottom-default
   );
@@ -69,14 +84,31 @@
   --step-connector-stroke-width: var(
     --click-stepper-vertical-bulleted-connector-size-width
   );
-  --step-connector-stroke-incomplete: var(
-    --click-stepper-vertical-bulleted-connector-color-stroke-incomplete
+}
+
+.step_size_sm {
+  --step-label-font: var(--typography-styles-product-text-semibold-md);
+  --step-gap-y: var(--spaces-1);
+  --step-padding-bottom-collapsed: var(--spaces-3);
+  --step-padding-bottom-open: var(--spaces-3);
+  --step-connector-top: var(--step-bubble-outer-size);
+  --step-connector-left: calc(
+    var(--step-bubble-outer-size) / 2 - var(--step-connector-stroke-width) / 2
   );
-  --step-connector-stroke-complete: var(
-    --click-stepper-vertical-bulleted-connector-color-stroke-complete
+}
+
+/* At sm the step size token is the bubble's outer size, so the border fits inside it. */
+.step_type_numbered.step_size_sm {
+  --step-bubble-outer-size: var(--click-stepper-vertical-numbered-step-size-width);
+  --step-connector-stroke-width: var(
+    --click-stepper-vertical-numbered-connector-stroke-default
   );
-  --step-connector-stroke-active: var(
-    --click-stepper-vertical-bulleted-connector-color-stroke-active
+}
+
+.step_type_bulleted.step_size_sm {
+  --step-bubble-outer-size: var(--click-stepper-vertical-bulleted-step-size-width);
+  --step-connector-stroke-width: var(
+    --click-stepper-vertical-bulleted-connector-stroke-default
   );
 }
 
@@ -135,7 +167,7 @@
   height: var(--bubble-inner-size);
   margin-top: max(0px, (1lh - var(--step-bubble-outer-size)) / 2);
   flex-shrink: 0;
-  border: 2px solid var(--bubble-stroke);
+  border: var(--bubble-stroke-width) solid var(--bubble-stroke);
   border-radius: var(--bubble-radii);
   background: var(--bubble-background);
   color: var(--bubble-icon);
@@ -146,7 +178,7 @@
 }
 
 .step__bubble_type_numbered {
-  --bubble-inner-size: var(--click-stepper-vertical-numbered-step-size-width);
+  --bubble-stroke-width: var(--click-stepper-vertical-numbered-step-stroke-default);
   --bubble-radii: var(--click-stepper-vertical-numbered-step-radii-default);
   --bubble-background-incomplete: var(
     --click-stepper-vertical-numbered-step-color-background-incomplete
@@ -172,7 +204,7 @@
 }
 
 .step__bubble_type_bulleted {
-  --bubble-inner-size: var(--click-stepper-vertical-bulleted-step-size-width);
+  --bubble-stroke-width: var(--click-stepper-vertical-bulleted-step-stroke-default);
   --bubble-radii: var(--click-stepper-vertical-bulleted-step-radii-default);
   --bubble-background-incomplete: var(
     --click-stepper-vertical-bulleted-step-color-background-incomplete
@@ -195,6 +227,20 @@
   );
   --bubble-icon-complete: var(--click-stepper-vertical-bulleted-step-color-icon-complete);
   --bubble-icon-active: var(--click-stepper-vertical-bulleted-step-color-icon-active);
+}
+
+.step__bubble_type_numbered.step__bubble_size_md {
+  --bubble-inner-size: var(--click-stepper-vertical-numbered-step-size-width);
+}
+
+.step__bubble_type_bulleted.step__bubble_size_md {
+  --bubble-inner-size: var(--click-stepper-vertical-bulleted-step-size-width);
+}
+
+.step__bubble_size_sm {
+  --bubble-inner-size: calc(
+    var(--step-bubble-outer-size) - 2 * var(--bubble-stroke-width)
+  );
 }
 
 .step__bubble_status_complete {
@@ -273,10 +319,14 @@
   flex-direction: column;
 }
 
-.step__content_type_numbered {
+.step__content_type_numbered.step__content_size_md {
   --content-padding-left: var(--click-stepper-vertical-numbered-content-space-left);
 }
 
-.step__content_type_bulleted {
+.step__content_type_bulleted.step__content_size_md {
   --content-padding-left: var(--click-stepper-vertical-bulleted-content-space-left);
+}
+
+.step__content_size_sm {
+  --content-padding-left: calc(var(--step-bubble-outer-size) + var(--step-gap-x));
 }
