@@ -154,6 +154,9 @@ export const useDragAndDrop = ({
     (e: ChangeEvent<HTMLInputElement>) => {
       if (e.target.files && e.target.files.length > 0) {
         const files = Array.from(e.target.files);
+        // Browsers fire no change event when the same file is chosen again, so
+        // clear the input to let a removed or rejected file be chosen again.
+        e.target.value = '';
         processFiles(files);
       }
     },

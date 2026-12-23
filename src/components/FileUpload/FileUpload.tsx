@@ -60,14 +60,11 @@ export const FileUpload = ({
 
   const handleRemoveFile = useCallback(() => {
     setFile(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
 
     if (onFileClose) {
       onFileClose();
     }
-  }, [onFileClose, fileInputRef]);
+  }, [onFileClose]);
 
   const handleRetryUpload = useCallback(() => {
     if (onRetry) {
