@@ -133,6 +133,54 @@ describe('Dropdown', () => {
     expect(queryByText('Content2')).not.toBeNull();
   });
 
+  it('should render Dropdown.Separator as a separator that arrow keys skip', async () => {
+    const { getByText, getByRole } = renderCUI(
+      <Dropdown>
+        <Dropdown.Trigger>Dropdown Trigger</Dropdown.Trigger>
+        <Dropdown.Content>
+          <Dropdown.Item>Rename</Dropdown.Item>
+          <Dropdown.Separator data-testid="separator" />
+          <Dropdown.Item type="danger">Delete</Dropdown.Item>
+        </Dropdown.Content>
+      </Dropdown>
+    );
+
+    await userEvent.click(getByText('Dropdown Trigger'));
+
+    const separator = getByRole('separator');
+    expect(separator).toHaveAttribute('aria-orientation', 'horizontal');
+    expect(separator).toHaveAttribute('data-testid', 'separator');
+    expect(separator).not.toHaveAttribute('tabindex');
+
+    const rename = getByRole('menuitem', { name: 'Rename' });
+    rename.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(getByRole('menuitem', { name: 'Delete' })).toHaveFocus();
+  });
+
+  it('should merge className and forward the ref on Dropdown.Separator', async () => {
+    const ref = createRef<HTMLDivElement>();
+    const { getByText, getByRole } = renderCUI(
+      <Dropdown>
+        <Dropdown.Trigger>Dropdown Trigger</Dropdown.Trigger>
+        <Dropdown.Content>
+          <Dropdown.Item>Rename</Dropdown.Item>
+          <Dropdown.Separator
+            ref={ref}
+            className="custom-separator"
+          />
+          <Dropdown.Item>Delete</Dropdown.Item>
+        </Dropdown.Content>
+      </Dropdown>
+    );
+
+    await userEvent.click(getByText('Dropdown Trigger'));
+
+    const separator = getByRole('separator');
+    expect(separator).toHaveClass('custom-separator');
+    expect(ref.current).toBe(separator);
+  });
+
   it('should render item with danger type', async () => {
     const { getByText, queryByText } = renderCUI(
       <Dropdown>

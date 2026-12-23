@@ -111,6 +111,7 @@ const meta: Meta<typeof DropdownExample> = {
     'Dropdown.Trigger': Dropdown.Trigger as React.ComponentType<unknown>,
     'Dropdown.Content': Dropdown.Content as React.ComponentType<unknown>,
     'Dropdown.Group': Dropdown.Group as React.ComponentType<unknown>,
+    'Dropdown.Separator': Dropdown.Separator as React.ComponentType<unknown>,
     'Dropdown.Sub': Dropdown.Sub as React.ComponentType<unknown>,
     'Dropdown.Item': Dropdown.Item as React.ComponentType<DropdownItemProps>,
   },
@@ -294,5 +295,40 @@ export const TruncatedItems: Story = {
         </Dropdown.Content>
       </Dropdown>
     </div>
+  ),
+};
+
+// Dropdown.Separator draws a line between menu items; here it sets the destructive
+// action apart. It renders role="separator", which arrow-key navigation skips.
+export const WithSeparator: Story = {
+  decorators: [
+    Story => (
+      <div style={{ padding: '2rem', paddingBottom: '6rem', minHeight: 200 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  render: () => (
+    <Dropdown
+      open
+      modal={false}
+    >
+      <Dropdown.Trigger>Branch actions</Dropdown.Trigger>
+      <Dropdown.Content
+        side="bottom"
+        align="start"
+        avoidCollisions={false}
+      >
+        <Dropdown.Item icon="pencil">Rename branch</Dropdown.Item>
+        <Dropdown.Item icon="copy">Copy branch ID</Dropdown.Item>
+        <Dropdown.Separator />
+        <Dropdown.Item
+          type="danger"
+          icon="trash"
+        >
+          Delete branch
+        </Dropdown.Item>
+      </Dropdown.Content>
+    </Dropdown>
   ),
 };
