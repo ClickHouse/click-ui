@@ -14,7 +14,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Portal, PopoverProps, Content, Root, Trigger } from '@radix-ui/react-popover';
+import { Anchor, Portal, PopoverProps, Content, Root } from '@radix-ui/react-popover';
 
 import { HorizontalDirection } from '@/types';
 import { cn } from '@/lib/cva';
@@ -170,9 +170,11 @@ export const AutoComplete = ({
   value = '',
   placeholder = 'Search',
   container,
+  onClick: onClickProp,
   ...props
 }: AutoCompleteProps) => {
   const defaultId = useId();
+  const listboxId = `${defaultId}-listbox`;
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState(false);
 
@@ -183,6 +185,16 @@ export const AutoComplete = ({
   const navigatable = useRef<string[]>([]);
   const valueNode = useRef<Map<string, SelectItemProps>>(new Map());
   const [list, setList] = useState<SelectItemObject[]>([]);
+  const optionIdMap = useMemo(
+    () =>
+      new Map(list.map((item, index) => [item.value, `${defaultId}-option-${index}`])),
+    [list, defaultId]
+  );
+  const getOptionId = useCallback(
+    (optionValue: string) =>
+      optionIdMap.get(optionValue) ?? `${defaultId}-option-${optionValue}`,
+    [optionIdMap, defaultId]
+  );
   const updateElements = useCallback(
     ({ disabled, value, title, heading, nodeProps }: CallbackProps) => {
       if (title.includes(search) || heading?.includes(search)) {
@@ -251,6 +263,16 @@ export const AutoComplete = ({
     [highlighted, list]
   );
 
+  const onSearchChange = useCallback(
+    (nextSearch: string) => {
+      onUpdateSearch(nextSearch);
+      if (!open && !disabled) {
+        onOpenChange(true);
+      }
+    },
+    [onUpdateSearch, open, disabled, onOpenChange]
+  );
+
   const updateList = useCallback(
     (children?: ReactNode, options?: readonly AutoCompleteOptionListItem[]) => {
       const lowerCasedSearch = search.toLowerCase();
@@ -307,41 +329,68 @@ export const AutoComplete = ({
   }, [children, options, updateList]);
 
   const onKeyDown: KeyboardEventHandler<HTMLInputElement> = e => {
-    if (!e.defaultPrevented) {
-      if (e.key === 'Enter') {
+    if (e.defaultPrevented) {
+      return;
+    }
+
+    if (e.key === 'Escape') {
+      if (open) {
+        e.preventDefault();
+        onOpenChange(false);
+        inputRef.current?.focus();
+      }
+      return;
+    }
+
+    if (e.key === 'Enter') {
+      if (open) {
         e.preventDefault();
         if (highlighted) {
           onSelect(highlighted);
         }
-      } else if (['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) {
-        e.preventDefault();
-        let nextHighlightedValue = highlighted;
-        const highlightedIndex = navigatable.current.findIndex(
-          value => value === highlighted
-        );
-        if (e.key === 'ArrowUp') {
-          if (highlightedIndex === 0) {
-            nextHighlightedValue = navigatable.current[navigatable.current.length - 1];
-          } else {
-            nextHighlightedValue = navigatable.current[highlightedIndex - 1];
-          }
-        } else if (e.key === 'ArrowDown') {
-          e.preventDefault();
-          if (highlightedIndex === navigatable.current.length - 1) {
-            nextHighlightedValue = navigatable.current[0];
-          } else {
-            nextHighlightedValue = navigatable.current[highlightedIndex + 1];
-          }
-        } else if (e.key === 'End') {
-          e.preventDefault();
-          nextHighlightedValue = navigatable.current[navigatable.current.length - 1];
-        } else if (e.key === 'Home') {
-          nextHighlightedValue = navigatable.current[0];
-          e.preventDefault();
-        }
-        setHighlighted(nextHighlightedValue);
       }
+      return;
     }
+
+    if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) {
+      return;
+    }
+
+    if (e.key === 'ArrowDown' && !open) {
+      e.preventDefault();
+      if (!disabled) {
+        onOpenChange(true);
+      }
+      return;
+    }
+
+    if (!open) {
+      return;
+    }
+
+    e.preventDefault();
+    let nextHighlightedValue = highlighted;
+    const highlightedIndex = navigatable.current.findIndex(
+      value => value === highlighted
+    );
+    if (e.key === 'ArrowUp') {
+      if (highlightedIndex === 0) {
+        nextHighlightedValue = navigatable.current[navigatable.current.length - 1];
+      } else {
+        nextHighlightedValue = navigatable.current[highlightedIndex - 1];
+      }
+    } else if (e.key === 'ArrowDown') {
+      if (highlightedIndex === navigatable.current.length - 1) {
+        nextHighlightedValue = navigatable.current[0];
+      } else {
+        nextHighlightedValue = navigatable.current[highlightedIndex + 1];
+      }
+    } else if (e.key === 'End') {
+      nextHighlightedValue = navigatable.current[navigatable.current.length - 1];
+    } else if (e.key === 'Home') {
+      nextHighlightedValue = navigatable.current[0];
+    }
+    setHighlighted(nextHighlightedValue);
   };
   const isHidden = useCallback(
     (value?: string) => {
@@ -349,6 +398,8 @@ export const AutoComplete = ({
     },
     [visibleList]
   );
+
+  const activeOptionId = open && highlighted ? getOptionId(highlighted) : undefined;
 
   const optionContextValue = useMemo(() => {
     return {
@@ -358,8 +409,9 @@ export const AutoComplete = ({
       isHidden,
       onSelect,
       selectedValue: value,
+      getOptionId,
     };
-  }, [search, highlighted, isHidden, onSelect, value]);
+  }, [search, highlighted, isHidden, onSelect, value, getOptionId]);
 
   const conditionalProps: Partial<SelectOptionProp> = {};
   if (options) {
@@ -368,24 +420,22 @@ export const AutoComplete = ({
     conditionalProps.children = children;
   }
 
-  const onTriggerClick: MouseEventHandler<HTMLDivElement> = e => {
-    if (open) {
-      e.preventDefault();
-      inputRef.current?.focus();
-    }
-  };
+  const listboxLabel =
+    getTextFromNodes(props.label).trim() ||
+    (typeof props['aria-label'] === 'string' ? props['aria-label'] : '') ||
+    placeholder;
 
   const onFocusOutside = (
     e: CustomEvent<{
       originalEvent: FocusEvent;
     }>
   ) => {
-    const contentElement = (e.target as HTMLElement)?.closest('[aria-haspopup=dialog]');
-    const triggerElement = (e.target as HTMLElement)?.closest(
+    const triggerElement = (e.target as HTMLElement)?.closest('[role="combobox"]');
+    const contentElement = (e.target as HTMLElement)?.closest(
       '[data-radix-popper-content-wrapper]'
     );
 
-    if (contentElement || triggerElement) {
+    if (triggerElement || contentElement) {
       e.preventDefault();
     }
   };
@@ -395,25 +445,35 @@ export const AutoComplete = ({
       open={open}
       onOpenChange={onOpenChange}
     >
-      <Trigger
-        asChild
-        disabled={disabled}
-        data-testid="autocomplete-trigger"
-      >
-        <div onClick={onTriggerClick}>
-          <SearchField
-            ref={inputRef}
-            value={search}
-            onChange={onUpdateSearch}
-            onKeyDown={onKeyDown}
-            disabled={disabled}
-            placeholder={placeholder}
-            {...props}
-          />
-        </div>
-      </Trigger>
+      <Anchor asChild>
+        <SearchField
+          ref={inputRef}
+          {...props}
+          role="combobox"
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-controls={open ? listboxId : undefined}
+          aria-autocomplete="list"
+          aria-activedescendant={activeOptionId}
+          value={search}
+          onChange={onSearchChange}
+          onClick={e => {
+            onClickProp?.(e);
+            if (!open && !disabled) {
+              onOpenChange(true);
+            }
+          }}
+          onKeyDown={onKeyDown}
+          disabled={disabled}
+          placeholder={placeholder}
+          data-testid="autocomplete-trigger"
+        />
+      </Anchor>
       <Portal container={portalContainer}>
         <Content
+          id={listboxId}
+          role="listbox"
+          aria-label={listboxLabel}
           className={styles['popover-content']}
           sideOffset={5}
           onFocus={onFocus}
@@ -486,6 +546,7 @@ export const AutoComplete = ({
 export const Group = forwardRef<HTMLDivElement, SelectGroupProps>(
   ({ children, heading, className, ...props }, forwardedRef) => {
     useSearch();
+    const headingId = useId();
     return (
       <div
         {...props}
@@ -501,9 +562,16 @@ export const Group = forwardRef<HTMLDivElement, SelectGroupProps>(
             node?.setAttribute('aria-hidden', hidden.toString());
           },
         ])}
+        role="group"
+        aria-labelledby={headingId}
         className={cn(styles['select-group-container'], className)}
       >
-        <div className={styles['select-group-name']}>{heading}</div>
+        <div
+          id={headingId}
+          className={styles['select-group-name']}
+        >
+          {heading}
+        </div>
         <div className={styles['select-group-content']}>{children}</div>
       </div>
     );
@@ -528,8 +596,14 @@ export const Item = forwardRef<HTMLDivElement, SelectItemProps>(
     },
     forwardedRef
   ) => {
-    const { highlighted, updateHighlighted, isHidden, selectedValue, onSelect } =
-      useOption();
+    const {
+      highlighted,
+      updateHighlighted,
+      isHidden,
+      selectedValue,
+      onSelect,
+      getOptionId,
+    } = useOption();
     const onSelectValue = () => {
       if (!disabled) {
         onSelect(value);
@@ -556,6 +630,10 @@ export const Item = forwardRef<HTMLDivElement, SelectItemProps>(
       <>
         <GenericMenuItem
           {...props}
+          id={getOptionId(value)}
+          role="option"
+          aria-selected={isChecked}
+          aria-disabled={disabled || undefined}
           data-value={value}
           onClick={onSelectValue}
           onMouseOver={onMouseOver}
@@ -578,6 +656,7 @@ export const Item = forwardRef<HTMLDivElement, SelectItemProps>(
             )}
             name="check"
             size="sm"
+            aria-hidden="true"
           />
         </GenericMenuItem>
         {separator && <Separator size="sm" />}
