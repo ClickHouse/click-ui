@@ -17,6 +17,8 @@
   font: var(--click-datePicker-typography-title-default);
   outline: none;
   cursor: pointer;
+  /* stylelint-disable-next-line property-no-vendor-prefix -- Safari still needs the prefix and the build has no autoprefixer */
+  -webkit-user-select: none;
   user-select: none;
 }
 
@@ -39,6 +41,8 @@
   border-collapse: separate;
   border-spacing: 0;
   table-layout: fixed;
+  /* stylelint-disable-next-line property-no-vendor-prefix -- Safari still needs the prefix and the build has no autoprefixer */
+  -webkit-user-select: none;
   user-select: none;
 }
 
@@ -223,6 +227,8 @@
   padding: 0;
   color: var(--click-datePicker-color-title-default);
   font: var(--click-datePicker-typography-title-default);
+  /* stylelint-disable-next-line property-no-vendor-prefix -- Safari still needs the prefix and the build has no autoprefixer */
+  -webkit-user-select: none;
   user-select: none;
 }
 
