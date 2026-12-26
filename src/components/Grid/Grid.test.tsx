@@ -171,6 +171,86 @@ describe('Grid', () => {
     );
   });
 
+  it.each([0, 100])(
+    'keeps focus on the first row on ArrowUp with rowStart=%i',
+    rowStart => {
+      const onFocusChange = vi.fn();
+      const { getByTestId } = renderGrid({
+        rowStart,
+        rowCount: 3,
+        columnCount: 2,
+        focus: { row: rowStart, column: 0 },
+        onFocusChange,
+      });
+      onFocusChange.mockClear();
+
+      fireEvent.keyDown(getByTestId('grid-outer-element'), { key: 'ArrowUp' });
+
+      expect(onFocusChange).toHaveBeenCalled();
+      onFocusChange.mock.calls.forEach(call => expect(call).toEqual([rowStart, 0]));
+    }
+  );
+
+  it.each([0, 100])(
+    'does not extend a range above the first row with rowStart=%i',
+    rowStart => {
+      const onSelect = vi.fn();
+      const { getByTestId } = renderGrid({
+        rowStart,
+        rowCount: 3,
+        columnCount: 2,
+        focus: { row: rowStart, column: 0 },
+        onSelect,
+      });
+
+      fireEvent.mouseDown(getByTestId(`row-cell-${rowStart}-1`), {
+        buttons: 1,
+        shiftKey: true,
+      });
+      fireEvent.keyDown(getByTestId('grid-outer-element'), {
+        key: 'ArrowUp',
+        shiftKey: true,
+      });
+
+      expect(onSelect).toHaveBeenLastCalledWith(
+        expect.objectContaining({ type: 'shiftSelection', event: 'keypress' }),
+        expect.objectContaining({
+          bounds: { top: rowStart, left: 0, bottom: rowStart, right: 1 },
+        }),
+        { row: rowStart, column: 0 }
+      );
+    }
+  );
+
+  it.each([0, 100])(
+    'extends from the first row after select all with rowStart=%i',
+    rowStart => {
+      const onSelect = vi.fn();
+      const { container, getByTestId } = renderGrid({
+        rowStart,
+        rowCount: 3,
+        columnCount: 2,
+        focus: { row: rowStart, column: 0 },
+        onSelect,
+      });
+      const selectedRows = () => onSelect.mock.lastCall?.[1].rows;
+
+      fireEvent.mouseDown(
+        container.querySelector('[data-grid-row="-1"][data-grid-column="-1"]')!,
+        { buttons: 1 }
+      );
+      expect(selectedRows()).toEqual(new Set([rowStart, rowStart + 1, rowStart + 2]));
+
+      const grid = getByTestId('grid-outer-element');
+      fireEvent.keyDown(grid, { key: 'ArrowDown', shiftKey: true });
+      expect(selectedRows()).toEqual(new Set([rowStart, rowStart + 1]));
+
+      fireEvent.keyDown(grid, { key: 'ArrowUp', shiftKey: true });
+      fireEvent.keyDown(grid, { key: 'ArrowUp', shiftKey: true });
+      expect(selectedRows()).toEqual(new Set([rowStart]));
+    }
+  );
+
   it('copies the current selection from the context menu without getMenuOptions', async () => {
     vi.mocked(copyGridElements).mockClear();
     const { getByTestId, findByRole } = renderCUI(
