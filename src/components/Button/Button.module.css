@@ -14,6 +14,7 @@
   font: var(--click-button-basic-typography-label-default);
   white-space: nowrap;
   cursor: pointer;
+  transition: var(--transition-default);
 }
 
 .button_align-center {
@@ -46,7 +47,6 @@
   border-color: var(--click-button-basic-color-primary-stroke-hover);
   background-color: var(--click-button-basic-color-primary-background-hover);
   font: var(--click-button-basic-typography-label-hover);
-  transition: var(--click-transition-default);
 }
 
 .button_primary:focus-visible:not(:disabled) {
@@ -83,7 +83,6 @@
   border-color: var(--click-button-basic-color-secondary-stroke-hover);
   background-color: var(--click-button-basic-color-secondary-background-hover);
   font: var(--click-button-basic-typography-label-hover);
-  transition: var(--click-transition-default);
 }
 
 .button_secondary:focus-visible:not(:disabled) {
@@ -119,7 +118,6 @@
   border-color: var(--click-button-basic-color-empty-stroke-hover);
   background-color: var(--click-button-basic-color-empty-background-hover);
   font: var(--click-button-basic-typography-label-hover);
-  transition: var(--click-transition-default);
 }
 
 .button_empty:focus-visible:not(:disabled) {
@@ -155,7 +153,6 @@
   border-color: var(--click-button-basic-color-danger-stroke-hover);
   background-color: var(--click-button-basic-color-danger-background-hover);
   font: var(--click-button-basic-typography-label-hover);
-  transition: var(--click-transition-default);
 }
 
 .button_danger:focus-visible:not(:disabled) {
