@@ -53,6 +53,22 @@ export interface TableColumnConfigProps extends HTMLAttributes<HTMLTableCellElem
 /** @deprecated The TableHeaderType field have been deprecated to favour TableColumnConfigProps */
 export type TableHeaderType = TableColumnConfigProps;
 
+/**
+ * Keys that identify each column in the resize state. A label is used when it is a non-empty
+ * string that no other column has; otherwise the key is the column's position.
+ */
+const getColumnKeys = (headers: readonly TableColumnConfigProps[]): string[] => {
+  const labelCounts = new Map<ReactNode, number>();
+  headers.forEach(({ label }) => {
+    labelCounts.set(label, (labelCounts.get(label) ?? 0) + 1);
+  });
+  return headers.map(({ label }, index) =>
+    typeof label === 'string' && label !== '' && labelCounts.get(label) === 1
+      ? label
+      : `__index_${index}`
+  );
+};
+
 const headerVariants = cva(styles.table__header, {
   variants: {
     size: {
@@ -235,6 +251,7 @@ const TableHeader = ({
 };
 interface TheadProps {
   headers: readonly TableColumnConfigProps[];
+  columnKeys: readonly string[];
   isSelectable?: boolean;
   onSelectAll?: (selectedValues: SelectReturnValue[]) => void;
   actionsList: string[];
@@ -253,6 +270,7 @@ interface TheadProps {
 
 const Thead = ({
   headers,
+  columnKeys,
   isSelectable,
   onSelectAll,
   actionsList,
@@ -293,15 +311,6 @@ const Thead = ({
           </th>
         )}
         {headers.map((headerProps, index) => {
-          const headerLabel =
-            typeof headerProps.label === 'string'
-              ? headerProps.label
-              : `__index_${index}`;
-          const nextHeader = headers[index + 1];
-          const nextHeaderLabel =
-            typeof nextHeader?.label === 'string'
-              ? nextHeader.label
-              : `__index_${index + 1}`;
           return (
             <TableHeader
               key={`table-header-${index}`}
@@ -311,10 +320,8 @@ const Thead = ({
               showResizer={resizableColumns && index < headers.length - 1}
               onResizeStart={onResizeStart?.(index)}
               onKeyboardResize={onKeyboardResize?.(index)}
-              columnWidth={columnWidths?.get(headerLabel)}
-              nextColumnWidth={
-                nextHeader ? columnWidths?.get(nextHeaderLabel) : undefined
-              }
+              columnWidth={columnWidths?.get(columnKeys[index])}
+              nextColumnWidth={columnWidths?.get(columnKeys[index + 1])}
               {...headerProps}
             />
           );
@@ -332,6 +339,7 @@ const Thead = ({
 
 interface ColgroupProps {
   headers: readonly TableColumnConfigProps[];
+  columnKeys: readonly string[];
   isSelectable?: boolean;
   actionsList: string[];
   resizableColumns?: boolean;
@@ -340,6 +348,7 @@ interface ColgroupProps {
 
 const Colgroup = ({
   headers,
+  columnKeys,
   isSelectable,
   actionsList,
   resizableColumns,
@@ -348,9 +357,7 @@ const Colgroup = ({
   <colgroup className={cn(styles.table__colgroup)}>
     {isSelectable && <col width={48} />}
     {headers.map((headerProps, index) => {
-      const headerLabel =
-        typeof headerProps.label === 'string' ? headerProps.label : `__index_${index}`;
-      const widthFromMap = columnWidths?.get(headerLabel);
+      const widthFromMap = columnWidths?.get(columnKeys[index]);
       return (
         <col
           key={`header-col-${index}`}
@@ -687,8 +694,8 @@ const SkeletonRows = ({ rowCount, columnCount, size, rowHeight }: SkeletonRowsPr
 
 interface ResizeState {
   isResizing: boolean;
-  columnLabel: string | null;
-  nextColumnLabel: string | null;
+  columnKey: string | null;
+  nextColumnKey: string | null;
   startX: number;
   startWidth: number;
   nextStartWidth: number;
@@ -724,6 +731,7 @@ const Table = forwardRef<HTMLTableElement, TableProps>(
 
     const [columnWidths, setColumnWidths] = useState<Map<string, number> | null>(null);
     const theadRef = useRef<HTMLTableSectionElement>(null);
+    const columnKeys = useMemo(() => getColumnKeys(headers), [headers]);
 
     useLayoutEffect(() => {
       if (!resizableColumns || columnWidths !== null || !theadRef.current) {
@@ -739,10 +747,8 @@ const Table = forwardRef<HTMLTableElement, TableProps>(
 
       let headerIndex = 0;
       for (let i = startIndex; i < endIndex; i++) {
-        const header = headers[headerIndex];
-        if (header) {
-          const key =
-            typeof header.label === 'string' ? header.label : `__index_${headerIndex}`;
+        const key = columnKeys[headerIndex];
+        if (key !== undefined) {
           widths.set(key, headerCells[i].getBoundingClientRect().width);
         }
         headerIndex++;
@@ -753,21 +759,15 @@ const Table = forwardRef<HTMLTableElement, TableProps>(
       }
     }, [resizableColumns, columnWidths, isSelectable, isDeletable, isEditable]);
 
-    const headerKey = useMemo(
-      () =>
-        headers
-          .map((h, i) => (typeof h.label === 'string' ? h.label : `__index_${i}`))
-          .join(','),
-      [headers]
-    );
+    const headerKey = columnKeys.join(',');
     useEffect(() => {
       setColumnWidths(null);
     }, [headerKey]);
 
     const resizeStateRef = useRef<ResizeState>({
       isResizing: false,
-      columnLabel: null,
-      nextColumnLabel: null,
+      columnKey: null,
+      nextColumnKey: null,
       startX: 0,
       startWidth: 0,
       nextStartWidth: 0,
@@ -778,10 +778,10 @@ const Table = forwardRef<HTMLTableElement, TableProps>(
         return;
       }
 
-      const { columnLabel, nextColumnLabel, startX, startWidth, nextStartWidth } =
+      const { columnKey, nextColumnKey, startX, startWidth, nextStartWidth } =
         resizeStateRef.current;
 
-      if (!columnLabel || !nextColumnLabel) {
+      if (!columnKey || !nextColumnKey) {
         return;
       }
 
@@ -803,8 +803,8 @@ const Table = forwardRef<HTMLTableElement, TableProps>(
             return prev;
           }
           const updated = new Map(prev);
-          updated.set(columnLabel, newWidth);
-          updated.set(nextColumnLabel, newNextWidth);
+          updated.set(columnKey, newWidth);
+          updated.set(nextColumnKey, newNextWidth);
           return updated;
         });
       }
@@ -836,24 +836,10 @@ const Table = forwardRef<HTMLTableElement, TableProps>(
           return;
         }
 
-        const currentHeader = headers[columnIndex];
-        const nextHeader = headers[columnIndex + 1];
-
-        if (!currentHeader || !nextHeader) {
-          return;
-        }
-
-        const currentLabel =
-          typeof currentHeader.label === 'string'
-            ? currentHeader.label
-            : `__index_${columnIndex}`;
-        const nextLabel =
-          typeof nextHeader.label === 'string'
-            ? nextHeader.label
-            : `__index_${columnIndex + 1}`;
-
-        const startWidth = columnWidths.get(currentLabel);
-        const nextStartWidth = columnWidths.get(nextLabel);
+        const currentKey = columnKeys[columnIndex];
+        const nextKey = columnKeys[columnIndex + 1];
+        const startWidth = columnWidths.get(currentKey);
+        const nextStartWidth = columnWidths.get(nextKey);
 
         if (startWidth === undefined || nextStartWidth === undefined) {
           return;
@@ -861,14 +847,14 @@ const Table = forwardRef<HTMLTableElement, TableProps>(
 
         resizeStateRef.current = {
           isResizing: true,
-          columnLabel: currentLabel,
-          nextColumnLabel: nextLabel,
+          columnKey: currentKey,
+          nextColumnKey: nextKey,
           startX: e.clientX,
           startWidth,
           nextStartWidth,
         };
       },
-      [headers, columnWidths]
+      [columnKeys, columnWidths]
     );
 
     const onRowSelect =
@@ -909,28 +895,15 @@ const Table = forwardRef<HTMLTableElement, TableProps>(
             return;
           }
 
-          const currentHeader = headers[columnIndex];
-          const nextHeader = headers[columnIndex + 1];
-
-          if (!currentHeader || !nextHeader) {
-            return;
-          }
-
-          const currentLabel =
-            typeof currentHeader.label === 'string'
-              ? currentHeader.label
-              : `__index_${columnIndex}`;
-          const nextLabel =
-            typeof nextHeader.label === 'string'
-              ? nextHeader.label
-              : `__index_${columnIndex + 1}`;
+          const currentKey = columnKeys[columnIndex];
+          const nextKey = columnKeys[columnIndex + 1];
 
           const increment = 2;
           const multiplier = direction === 'right' ? 1 : -1;
           const diff = increment * multiplier;
 
-          const currentWidth = columnWidths.get(currentLabel);
-          const nextWidth = columnWidths.get(nextLabel);
+          const currentWidth = columnWidths.get(currentKey);
+          const nextWidth = columnWidths.get(nextKey);
 
           if (currentWidth === undefined || nextWidth === undefined) {
             return;
@@ -950,12 +923,12 @@ const Table = forwardRef<HTMLTableElement, TableProps>(
               return prev;
             }
             const updated = new Map(prev);
-            updated.set(currentLabel, newWidth);
-            updated.set(nextLabel, newNextWidth);
+            updated.set(currentKey, newWidth);
+            updated.set(nextKey, newNextWidth);
             return updated;
           });
         },
-      [columnWidths, headers]
+      [columnWidths, columnKeys]
     );
 
     return (
@@ -984,6 +957,7 @@ const Table = forwardRef<HTMLTableElement, TableProps>(
           >
             <Colgroup
               headers={headers}
+              columnKeys={columnKeys}
               isSelectable={isSelectable}
               actionsList={actionsList}
               resizableColumns={resizableColumns}
@@ -992,6 +966,7 @@ const Table = forwardRef<HTMLTableElement, TableProps>(
             {showHeader && (
               <Thead
                 headers={headers}
+                columnKeys={columnKeys}
                 isSelectable={isSelectable}
                 onSelectAll={onSelect}
                 actionsList={actionsList}
