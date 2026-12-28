@@ -39,9 +39,8 @@
   color: var(--click-button-iconButton-color-primary-text-hover);
 }
 
-.iconbutton_type_primary:not([disabled]):focus,
 .iconbutton_type_primary:not([disabled]):active,
-.iconbutton_type_primary:not([disabled]):focus-within {
+.iconbutton_type_primary:not([disabled]):focus-visible {
   border-color: var(--click-button-iconButton-color-primary-stroke-active);
   background-color: var(--click-button-iconButton-color-primary-background-active);
   color: var(--click-button-iconButton-color-primary-text-active);
@@ -63,9 +62,8 @@
   color: var(--click-button-iconButton-color-secondary-text-hover);
 }
 
-.iconbutton_type_secondary:not([disabled]):focus,
 .iconbutton_type_secondary:not([disabled]):active,
-.iconbutton_type_secondary:not([disabled]):focus-within {
+.iconbutton_type_secondary:not([disabled]):focus-visible {
   border-color: var(--click-button-iconButton-color-secondary-stroke-active);
   background-color: var(--click-button-iconButton-color-secondary-background-active);
   color: var(--click-button-iconButton-color-secondary-text-active);
@@ -87,9 +85,8 @@
   color: var(--click-button-iconButton-color-ghost-text-hover);
 }
 
-.iconbutton_type_ghost:not([disabled]):focus,
 .iconbutton_type_ghost:not([disabled]):active,
-.iconbutton_type_ghost:not([disabled]):focus-within {
+.iconbutton_type_ghost:not([disabled]):focus-visible {
   border-color: var(--click-button-iconButton-color-ghost-stroke-active);
   background-color: var(--click-button-iconButton-color-ghost-background-active);
   color: var(--click-button-iconButton-color-ghost-text-active);
@@ -111,9 +108,8 @@
   color: var(--click-button-iconButton-color-danger-text-hover);
 }
 
-.iconbutton_type_danger:not([disabled]):focus,
 .iconbutton_type_danger:not([disabled]):active,
-.iconbutton_type_danger:not([disabled]):focus-within {
+.iconbutton_type_danger:not([disabled]):focus-visible {
   border-color: var(--click-button-iconButton-color-danger-stroke-active);
   background-color: var(--click-button-iconButton-color-danger-background-active);
   color: var(--click-button-iconButton-color-danger-text-active);
@@ -135,9 +131,8 @@
   color: var(--click-button-iconButton-color-info-text-hover);
 }
 
-.iconbutton_type_info:not([disabled]):focus,
 .iconbutton_type_info:not([disabled]):active,
-.iconbutton_type_info:not([disabled]):focus-within {
+.iconbutton_type_info:not([disabled]):focus-visible {
   border-color: var(--click-button-iconButton-color-info-stroke-active);
   background-color: var(--click-button-iconButton-color-info-background-active);
   color: var(--click-button-iconButton-color-info-text-active);
