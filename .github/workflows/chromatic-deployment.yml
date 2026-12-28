@@ -25,7 +25,7 @@ jobs:
         run: yarn install --immutable
 
       - name: Publish to Chromatic
-        uses: chromaui/action@v18
+        uses: chromaui/action@v19
         with:
           # Chromatic project tokens are write-only, it's safe in plaintext for
           # open-source forks (https://www.chromatic.com/docs/github-actions/).
