@@ -404,6 +404,47 @@ describe('Table', () => {
       rect.mockRestore();
     }
   });
+
+  describe('resizing columns whose labels cannot identify them', () => {
+    beforeEach(() => {
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+        width: 200,
+      } as DOMRect);
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    const getWidths = (container: HTMLElement) =>
+      Array.from(container.querySelectorAll('col')).map(col => col.getAttribute('width'));
+
+    it.each([
+      ['repeated', ['id', 'id', 'name']],
+      ['empty', ['', 'id', 'name']],
+      ['several empty', ['', '', 'name']],
+    ])('resizes with the mouse and the keyboard when labels are %s', (_, labels) => {
+      const { container, getAllByRole } = renderCUI(
+        <Table
+          headers={labels.map(label => ({ label }))}
+          rows={rows}
+          resizableColumns
+        />
+      );
+      const resizer = getAllByRole('separator')[0];
+
+      expect(resizer).toHaveAttribute('tabIndex', '0');
+
+      fireEvent.mouseDown(resizer, { clientX: 200 });
+      fireEvent.mouseMove(document, { clientX: 230 });
+      fireEvent.mouseUp(document);
+      expect(getWidths(container)).toEqual(['230px', '170px', null]);
+
+      fireEvent.keyDown(resizer, { key: 'ArrowRight' });
+      expect(getWidths(container)).toEqual(['232px', '168px', null]);
+    });
+  });
+
   describe('loading', () => {
     it('shows the spinner message by default', () => {
       const { getByText, getByRole } = renderCUI(
