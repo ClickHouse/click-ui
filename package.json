@@ -466,7 +466,7 @@
     "eslint-plugin-react-refresh": "0.5.8",
     "eslint-plugin-storybook": "^10.1.10",
     "fs-extra": "^11.3.4",
-    "glob": "^14.0.2",
+    "glob": "^15.0.0",
     "globals": "^16.5.0",
     "jsdom": "^24.0.0",
     "postcss": "^8.5.8",
