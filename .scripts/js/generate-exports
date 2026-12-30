@@ -75,6 +75,15 @@ try {
     require: './dist/cjs/hooks/index.cjs',
   };
 
+  // The providers have no component folder, so they get one subpath for the
+  // providers barrel. It lets consumers import ClickUIProvider without the
+  // root entry, which also loads every component.
+  exports['./providers'] = {
+    types: './dist/types/providers/index.d.ts',
+    import: './dist/esm/providers/index.js',
+    require: './dist/cjs/providers/index.cjs',
+  };
+
   // Warn: Explicitly block internal hooks from being imported
   // e.g. modern bundlers should error and no types declared for path (typescript)
   exports['./hooks/internal'] = null;
