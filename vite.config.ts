@@ -35,6 +35,8 @@ const createEntryFileNames = (ext: 'js' | 'cjs') => {
 const toCommonJsSyntaxHighlighterPath = (id: string) =>
   id.replace('react-syntax-highlighter/dist/esm/', 'react-syntax-highlighter/dist/cjs/');
 
+const useClientEntries = new Set(['index', 'hooks/index', 'providers/index']);
+
 const buildOptions: BuildOptions = {
   target: 'esnext',
   emptyOutDir: true,
@@ -47,6 +49,7 @@ const buildOptions: BuildOptions = {
     entry: {
       index: path.resolve(srcDir, 'index.ts'),
       'hooks/index': path.resolve(srcDir, 'hooks/index.ts'),
+      'providers/index': path.resolve(srcDir, 'providers/index.ts'),
     },
   },
   rollupOptions: {
@@ -59,8 +62,7 @@ const buildOptions: BuildOptions = {
         entryFileNames: createEntryFileNames('js'),
         chunkFileNames: '[name].js',
         // NOTE: assetFileNames is set at build level (Vite requires same pattern for all outputs)
-        banner: chunk =>
-          chunk.name === 'index' || chunk.name === 'hooks/index' ? `'use client';` : '',
+        banner: chunk => (useClientEntries.has(chunk.name) ? `'use client';` : ''),
       },
       {
         format: 'cjs',
@@ -70,8 +72,7 @@ const buildOptions: BuildOptions = {
         entryFileNames: createEntryFileNames('cjs'),
         chunkFileNames: '[name].cjs',
         // NOTE: assetFileNames is set at build level (Vite requires same pattern for all outputs)
-        banner: chunk =>
-          chunk.name === 'index' || chunk.name === 'hooks/index' ? `'use client';` : '',
+        banner: chunk => (useClientEntries.has(chunk.name) ? `'use client';` : ''),
         exports: 'named',
         strict: true,
         paths: toCommonJsSyntaxHighlighterPath,

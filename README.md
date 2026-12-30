@@ -439,6 +439,12 @@ import { Button } from '@clickhouse/click-ui/Button';
 
 The exports map is auto-generated from the public API defined in `src/index.ts`, learn to manage by reading the [Public API](#public-api) section.
 
+The providers have their own subpath. It loads only the providers, not every component:
+
+```ts
+import { ClickUIProvider } from '@clickhouse/click-ui/providers';
+```
+
 > [!WARNING]
 > Some components depend on the theme provider. These will fail if used outside of `ClickUIProvider`. In next versions, this will change and consumer apps will have the ability to use them without the provider wrapping.
 

@@ -354,6 +354,11 @@
       "import": "./dist/esm/hooks/index.js",
       "require": "./dist/cjs/hooks/index.cjs"
     },
+    "./providers": {
+      "types": "./dist/types/providers/index.d.ts",
+      "import": "./dist/esm/providers/index.js",
+      "require": "./dist/cjs/providers/index.cjs"
+    },
     "./hooks/internal": null
   },
   "keywords": [
