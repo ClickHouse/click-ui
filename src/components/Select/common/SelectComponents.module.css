@@ -96,9 +96,7 @@
   border: 1px solid var(--click-genericMenu-item-color-default-stroke-default);
   border-radius: 0.25rem;
   background: var(--click-genericMenu-item-color-default-background-default);
-  box-shadow:
-    0 1px 3px 0 rgb(16 24 40 / 10%),
-    0 1px 2px 0 rgb(16 24 40 / 6%);
+  box-shadow: var(--click-genericMenu-panel-shadow-default);
   pointer-events: auto;
 }
 
