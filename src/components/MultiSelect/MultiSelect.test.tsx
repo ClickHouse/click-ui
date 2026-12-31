@@ -233,15 +233,13 @@ describe('MultiSelect', () => {
     expect(onSelect).toHaveBeenCalledWith(['content0', 'content1'], undefined, undefined);
   });
 
-  it('reorders chips into a new array and leaves the value prop untouched', () => {
-    const onSelect = vi.fn();
-    const value = Object.freeze(['content0', 'content1', 'content3'] as const);
-    const { getByTestId } = renderSelect({ value, onSelect, sortable: true });
-
+  const dragChip = (
+    trigger: HTMLElement,
+    oldDraggableIndex: number,
+    newDraggableIndex: number
+  ) => {
     // jsdom can't run a SortableJS drag, so call the onEnd handler react-sortablejs registers.
-    let list: HTMLElement | null = within(getByTestId('select-trigger')).getByText(
-      'Content0'
-    );
+    let list: HTMLElement | null = within(trigger).getByText('Content0');
     while (list && !Sortable.get(list)) {
       list = list.parentElement;
     }
@@ -249,16 +247,44 @@ describe('MultiSelect', () => {
     expect(onEnd).toBeTypeOf('function');
 
     act(() => {
-      onEnd?.({ oldDraggableIndex: 0, newDraggableIndex: 2 } as Sortable.SortableEvent);
+      onEnd?.({ oldDraggableIndex, newDraggableIndex } as Sortable.SortableEvent);
     });
+  };
+
+  it('reorders chips into a new array and leaves the value prop untouched', () => {
+    const onSelect = vi.fn();
+    const value = Object.freeze(['content0', 'content1', 'content3'] as const);
+    const { getByTestId } = renderSelect({ value, onSelect, sortable: true });
+
+    dragChip(getByTestId('select-trigger'), 0, 2);
 
     expect(onSelect).toHaveBeenCalledWith(
-      ['content3', 'content1', 'content0'],
+      ['content1', 'content3', 'content0'],
       undefined,
       undefined
     );
     expect(onSelect.mock.calls[0][0]).not.toBe(value);
   });
+
+  it.each([
+    { from: 0, to: 3, expected: ['content1', 'content3', 'content4', 'content0'] },
+    { from: 3, to: 0, expected: ['content4', 'content0', 'content1', 'content3'] },
+    { from: 1, to: 2, expected: ['content0', 'content3', 'content1', 'content4'] },
+  ])(
+    'moves a chip from position $from to $to and keeps the order of the others',
+    ({ from, to, expected }) => {
+      const onSelect = vi.fn();
+      const { getByTestId } = renderSelect({
+        value: ['content0', 'content1', 'content3', 'content4'],
+        onSelect,
+        sortable: true,
+      });
+
+      dragChip(getByTestId('select-trigger'), from, to);
+
+      expect(onSelect).toHaveBeenCalledWith(expected, undefined, undefined);
+    }
+  );
 
   describe('onSearch enabled', () => {
     it('on open show all options', () => {

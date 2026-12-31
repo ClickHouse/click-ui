@@ -62,8 +62,8 @@ export const MultiSelectValue = ({
           oldDraggableIndex !== newDraggableIndex
         ) {
           const nextValues = [...selectedValues];
-          nextValues[oldDraggableIndex] = selectedValues[newDraggableIndex];
-          nextValues[newDraggableIndex] = selectedValues[oldDraggableIndex];
+          const [movedValue] = nextValues.splice(oldDraggableIndex, 1);
+          nextValues.splice(newDraggableIndex, 0, movedValue);
           onChange(nextValues);
         }
       }}
