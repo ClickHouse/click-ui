@@ -75,7 +75,7 @@
 
 .arrow {
   fill: var(--click-genericMenu-panel-color-background-default);
-  filter: drop-shadow(rgb(0 0 0 / 10%) 0 4px 6px);
+  filter: drop-shadow(var(--click-global-color-shadow-default) 0 4px 6px);
   stroke: var(--click-genericMenu-panel-color-stroke-default);
 }
 
