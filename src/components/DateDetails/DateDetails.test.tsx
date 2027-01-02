@@ -109,6 +109,33 @@ describe('DateDetails', () => {
     expect(getByText(String(oneYearAgo.getTime() / 1000))).toBeInTheDocument();
   });
 
+  it('shows the year for a previous-year UTC date when the local year has not changed', () => {
+    vi.setSystemTime(new Date('2025-01-01T00:10:00Z'));
+    const { getByRole, getByText } = renderCUI(
+      <DateDetails date={new Date('2024-12-31T23:55:00Z')} />
+    );
+
+    fireEvent.click(getByRole('button', { name: '15 minutes ago' }));
+
+    expect(getByText('Dec 31, 2024, 11:55 p.m.')).toBeInTheDocument();
+    expect(getByText(/Dec 31, 6:55 p\.m\..*(EST|GMT-5)/)).toBeInTheDocument();
+  });
+
+  it('omits the year for a same-year system date when the local year has not changed', () => {
+    vi.setSystemTime(new Date('2025-01-01T00:10:00Z'));
+    const { getByRole, getByText } = renderCUI(
+      <DateDetails
+        date={new Date('2025-01-01T00:05:00Z')}
+        systemTimeZone="Asia/Kolkata"
+      />
+    );
+
+    fireEvent.click(getByRole('button', { name: '5 minutes ago' }));
+
+    expect(getByText(/Jan 1, 5:35 a\.m\..*GMT\+5:30/)).toBeInTheDocument();
+    expect(getByText('Jan 1, 12:05 a.m.')).toBeInTheDocument();
+  });
+
   it('handles Daylight Savings Time', () => {
     const baseDate = new Date('2024-07-04T11:45:00');
     const systemTimeZone = 'America/Los_Angeles';

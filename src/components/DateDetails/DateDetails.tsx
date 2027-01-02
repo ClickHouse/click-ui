@@ -8,7 +8,8 @@ import { Container } from '@/components/Container';
 import { dayjs, Dayjs, formatTimezone } from '@/utils/date';
 
 const formatDateDetails = (date: Dayjs, timezone?: string): string => {
-  const isCurrentYear = dayjs().year() === date.year();
+  const now = timezone ? dayjs().tz(timezone) : dayjs();
+  const isCurrentYear = now.year() === date.year();
   const formatForCurrentYear = 'MMM D, h:mm a';
   const formatForPastYear = 'MMM D, YYYY, h:mm a';
 
